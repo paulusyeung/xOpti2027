@@ -472,7 +472,7 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                     .BorderColor(Colors.Black)
                     .Table(table =>
                     {
-                        InvoiceColumns(table, 61, 29, 79, 35, 192, 33, 55, 42);
+                        InvoiceColumns(table, 61, 25, 79, 35, 186, 33, 55, 52);
                         InvoiceGridRow(table, new[]
                         {
                             "Line No.", "Qty", "SKU Code", "Type", "Description",
@@ -488,8 +488,8 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                                 string.Empty,
                                 line.Description ?? string.Empty,
                                 line.TaxCode ?? string.Empty,
-                                line.UnitPrice.ToString("0.00"),
-                                line.Amount.ToString("0.00"),
+                                InvoiceMoney(line.UnitPrice),
+                                InvoiceMoney(line.Amount),
                             }, boxed: false, rightAlignLastTwo: true);
                         }
                     });
@@ -775,7 +775,7 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                     .BorderColor(Colors.Black)
                     .Table(table =>
                     {
-                        InvoiceColumns(table, 61, 29, 79, 35, 192, 33, 55, 42);
+                        InvoiceColumns(table, 61, 25, 79, 35, 186, 33, 55, 52);
                         InvoiceGridRow(table, new[]
                         {
                             "Line No.", "Qty", "SKU Code", "Type", "Description",
@@ -791,8 +791,8 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                                 string.Empty,
                                 line.Description ?? string.Empty,
                                 line.TaxCode ?? string.Empty,
-                                line.UnitPrice.ToString("0.00"),
-                                line.Amount.ToString("0.00"),
+                                InvoiceMoney(line.UnitPrice),
+                                InvoiceMoney(line.Amount),
                             }, boxed: false, rightAlignLastTwo: true);
                         }
                     });
