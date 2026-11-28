@@ -51,6 +51,10 @@ const rxSelected = ref<number | null>(null)
 const rxSearching = ref(false)
 const rxPrinting = ref(false)
 const rxError = ref<string | null>(null)
+const rxTxDialogOpen = ref(false)
+const rxTxNumber = ref('')
+const rxTxPrinting = ref(false)
+const rxTxError = ref<string | null>(null)
 
 const selectedReport = computed(() => REPORTS.find((report) => report.title === selected.value))
 
@@ -89,6 +93,11 @@ function open(): void {
     rxResults.value = []
     rxSelected.value = null
     rxDialogOpen.value = true
+    return
+  }
+  if (selected.value === 'Prescription - By Order/Invoice Number') {
+    rxTxError.value = null
+    rxTxDialogOpen.value = true
     return
   }
   if (selectedReport.value) {
@@ -264,6 +273,30 @@ async function printPrescription(): Promise<void> {
     rxError.value = caught instanceof Error ? caught.message : fallback
   } finally {
     rxPrinting.value = false
+  }
+}
+
+async function printPrescriptionByTx(): Promise<void> {
+  const reference = rxTxNumber.value.trim()
+  if (!reference) return
+  rxTxPrinting.value = true
+  rxTxError.value = null
+  const fallback = 'The prescription could not be generated.'
+  try {
+    const response = await api.request('/api/v1/special-reports/prescription-by-tx/print', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ referenceNumber: reference, reason: 'prescription print' }),
+    })
+    if (!response.ok) throw new Error(await problemMessage(response, fallback))
+    await response.blob()
+    const params = new URLSearchParams({ referenceNumber: reference })
+    openPdfPreview(`/api/v1/special-reports/prescription-by-tx/preview?${params}`)
+    rxTxDialogOpen.value = false
+  } catch (caught) {
+    rxTxError.value = caught instanceof Error ? caught.message : fallback
+  } finally {
+    rxTxPrinting.value = false
   }
 }
 
@@ -559,6 +592,42 @@ function exit(): void {
             :loading="rxPrinting"
             data-testid="rx-print"
             @click="printPrescription"
+          >Print</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="rxTxDialogOpen" max-width="480">
+      <v-card rounded="xl" data-testid="rx-tx-dialog">
+        <v-card-title>Reference Number</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model="rxTxNumber"
+            label="Enter Reference No."
+            data-testid="rx-tx-number"
+            hide-details
+          />
+          <p class="text-caption text-medium-emphasis mt-3 mb-0">
+            Enter an order or invoice number, for example SA18075 or RC00023934.
+          </p>
+          <v-alert v-if="rxTxError" type="error" variant="tonal" class="mt-3">{{ rxTxError }}</v-alert>
+          <div
+            v-if="rxTxPrinting"
+            class="d-flex align-center justify-center py-4"
+            data-testid="rx-tx-printing"
+          >
+            <v-progress-circular indeterminate color="primary" size="28" />
+            <span class="text-caption ml-3">Preparing PDF…</span>
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" data-testid="rx-tx-cancel" @click="rxTxDialogOpen = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            :loading="rxTxPrinting"
+            data-testid="rx-tx-print"
+            @click="printPrescriptionByTx"
           >Print</v-btn>
         </v-card-actions>
       </v-card>

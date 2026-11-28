@@ -49,6 +49,8 @@ public interface ICustomerLookupStore
 public interface IPrescriptionReportStore
 {
     Task<PrescriptionReportDto?> GetAsync(int customerId, CancellationToken cancellationToken);
+
+    Task<PrescriptionReportDto?> GetByTxAsync(string txNumber, CancellationToken cancellationToken);
 }
 
 public sealed record SearchPrescriptionCustomersQuery(string? Phone, string? FullName)
@@ -94,6 +96,55 @@ public sealed class PrintPrescriptionReportHandler(
         if (report is null)
         {
             throw new DomainRuleException($"No prescription found for customer {request.CustomerId}.");
+        }
+
+        var letterhead = ReportLetterheadDto.From(await preferences.GetAsync(cancellationToken));
+        return renderer.RenderPrescriptionReport(report, letterhead);
+    }
+}
+
+/// <summary>Legacy RxTxNum report, selected by order/invoice number.</summary>
+public sealed record PrintPrescriptionByTxCommand(string ReferenceNumber, string Reason)
+    : ICommand<RenderedDocument>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.ReportFinancial };
+
+    public static string Normalize(string value)
+    {
+        var trimmed = value.Trim();
+        if (!trimmed.StartsWith("RC", StringComparison.OrdinalIgnoreCase))
+            return trimmed.ToUpperInvariant();
+        var digits = trimmed[2..];
+        return int.TryParse(digits, out var number) && number > 0
+            ? $"RC{number:D8}"
+            : trimmed.ToUpperInvariant();
+    }
+}
+
+public sealed class PrintPrescriptionByTxCommandValidator
+    : AbstractValidator<PrintPrescriptionByTxCommand>
+{
+    public PrintPrescriptionByTxCommandValidator()
+    {
+        RuleFor(x => x.ReferenceNumber).NotEmpty().MaximumLength(20);
+        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+    }
+}
+
+public sealed class PrintPrescriptionByTxHandler(
+    IPrescriptionReportStore store,
+    IReportRenderer renderer,
+    IPreferencesStore preferences)
+    : IRequestHandler<PrintPrescriptionByTxCommand, RenderedDocument>
+{
+    public async Task<RenderedDocument> Handle(
+        PrintPrescriptionByTxCommand request, CancellationToken cancellationToken)
+    {
+        var txNumber = PrintPrescriptionByTxCommand.Normalize(request.ReferenceNumber);
+        var report = await store.GetByTxAsync(txNumber, cancellationToken);
+        if (report is null)
+        {
+            throw new DomainRuleException($"No prescription found for '{txNumber}'.");
         }
 
         var letterhead = ReportLetterheadDto.From(await preferences.GetAsync(cancellationToken));

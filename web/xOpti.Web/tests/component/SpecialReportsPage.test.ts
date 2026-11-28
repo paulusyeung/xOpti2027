@@ -304,4 +304,51 @@ describe('SpecialReportsPage', () => {
     wrapper.unmount()
   })
 
+  it('opens the Reference Number prompt for Prescription - By Order/Invoice Number', async () => {
+    const { wrapper, router } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+
+    await wrapper.findComponent({ name: 'VSelect' }).setValue('Prescription - By Order/Invoice Number')
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    expect(document.body.querySelector('[data-testid="rx-tx-dialog"]')).not.toBeNull()
+    expect(push).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('opens the by-reference prescription in a new tab', async () => {
+    let resolveResponse!: (response: Response) => void
+    const pending = new Promise<Response>((resolve) => { resolveResponse = resolve })
+    vi.spyOn(api, 'request').mockReturnValue(pending)
+    const preview = { opener: window, focus: vi.fn() } as unknown as Window
+    const open = vi.spyOn(window, 'open').mockReturnValue(preview)
+
+    const { wrapper } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    await wrapper.findComponent({ name: 'VSelect' }).setValue('Prescription - By Order/Invoice Number')
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    await dialogField('rx-tx-number').setValue('SA18075')
+    await dialogField('rx-tx-print').trigger('click')
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-testid="rx-tx-printing"]')).not.toBeNull()
+
+    resolveResponse(new Response(new Uint8Array([1, 2, 3]), { status: 200 }))
+    await flushPromises()
+
+    expect(open).toHaveBeenCalledWith(
+      '/api/v1/special-reports/prescription-by-tx/preview?referenceNumber=SA18075',
+      '_blank',
+    )
+    expect(document.body.querySelector('[data-testid="rx-tx-printing"]')).toBeNull()
+    wrapper.unmount()
+  })
+
 })

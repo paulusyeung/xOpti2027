@@ -38,8 +38,22 @@ public sealed class EfPrescriptionReportStore(XOptiDbContext context) : ICustome
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<PrescriptionReportDto?> GetAsync(
-        int customerId, CancellationToken cancellationToken)
+    public Task<PrescriptionReportDto?> GetAsync(
+        int customerId, CancellationToken cancellationToken) =>
+        BuildAsync(customerId, null, cancellationToken);
+
+    public async Task<PrescriptionReportDto?> GetByTxAsync(
+        string txNumber, CancellationToken cancellationToken)
+    {
+        var header = await context.TxHeaders.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.TxNumber == txNumber, cancellationToken);
+        return header is null
+            ? null
+            : await BuildAsync(header.CustomerId, header, cancellationToken);
+    }
+
+    private async Task<PrescriptionReportDto?> BuildAsync(
+        int customerId, TxHeader? onlyHeader, CancellationToken cancellationToken)
     {
         var customer = await context.Customers.AsNoTracking()
             .Where(row => row.Id == customerId)
@@ -50,12 +64,14 @@ public sealed class EfPrescriptionReportStore(XOptiDbContext context) : ICustome
         var doctors = await context.Doctors.AsNoTracking()
             .ToDictionaryAsync(row => row.Id, row => row.DoctorName, cancellationToken);
 
-        var headers = await context.TxHeaders.AsNoTracking()
-            .Where(row => row.CustomerId == customerId && ReferenceTypes.Contains(row.TxType))
-            .OrderByDescending(row => row.DateOfEntry)
-            .ThenByDescending(row => row.TxNumber)
-            .Take(2)
-            .ToListAsync(cancellationToken);
+        var headers = onlyHeader is not null
+            ? [onlyHeader]
+            : await context.TxHeaders.AsNoTracking()
+                .Where(row => row.CustomerId == customerId && ReferenceTypes.Contains(row.TxType))
+                .OrderByDescending(row => row.DateOfEntry)
+                .ThenByDescending(row => row.TxNumber)
+                .Take(2)
+                .ToListAsync(cancellationToken);
 
         var pages = new List<RxPrescriptionPage>();
         foreach (var header in headers)

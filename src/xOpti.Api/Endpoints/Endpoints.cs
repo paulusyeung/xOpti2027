@@ -1206,6 +1206,30 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
 
+        v1.MapPost("/special-reports/prescription-by-tx/print", async (
+            PrintPrescriptionByTxRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new PrintPrescriptionByTxCommand(
+                request.ReferenceNumber, request.Reason ?? "prescription print"), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/special-reports/prescription-by-tx/preview", async (
+            string referenceNumber,
+            IRequestDispatcher dispatcher,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new PrintPrescriptionByTxCommand(
+                referenceNumber, "prescription preview"), cancellationToken);
+            http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
+            return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
         v1.MapPost("/reports/{reportId}/export", async (
             string reportId, ReportExportRequest request, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
@@ -2343,6 +2367,8 @@ public sealed record InvoiceReportPrintRequest(string InvoiceNumber, string? Rea
 public sealed record OrderReportPrintRequest(string OrderNumber, string? Reason);
 
 public sealed record PrintPrescriptionReportRequest(int CustomerId, string? Reason);
+
+public sealed record PrintPrescriptionByTxRequest(string ReferenceNumber, string? Reason);
 
 public sealed record SaveAnalyticsViewRequest(
     string ViewKey, string Name, bool IsShared, string ConfigJson, string Reason);
