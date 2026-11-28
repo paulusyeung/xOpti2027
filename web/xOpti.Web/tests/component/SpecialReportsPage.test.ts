@@ -242,4 +242,66 @@ describe('SpecialReportsPage', () => {
     wrapper.unmount()
   })
 
+  it('opens the Rx Customer lookup for Prescription - By Customer', async () => {
+    const { wrapper, router } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+
+    await wrapper.findComponent({ name: 'VSelect' }).setValue('Prescription - By Customer')
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    expect(document.body.querySelector('[data-testid="rx-customer-dialog"]')).not.toBeNull()
+    expect(push).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('searches customers by phone and prints their prescription', async () => {
+    const customers = [
+      {
+        id: 1156,
+        fullName: 'TESSA LEUNG',
+        lastName: 'LEUNG',
+        firstName: 'TESSA',
+        homePhone: '',
+        bizPhone: '4393113',
+      },
+    ]
+    vi.spyOn(api, 'request').mockImplementation(async (path: string) => {
+      if (path.includes('/prescription/customers')) {
+        return new Response(JSON.stringify(customers), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(new Uint8Array([1, 2, 3]), { status: 200 })
+    })
+    const preview = { opener: window, focus: vi.fn() } as unknown as Window
+    const open = vi.spyOn(window, 'open').mockReturnValue(preview)
+
+    const { wrapper } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    await wrapper.findComponent({ name: 'VSelect' }).setValue('Prescription - By Customer')
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    await dialogField('rx-phone').setValue('4393113')
+    await dialogField('rx-find-phone').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="rx-customer-1156"]')).not.toBeNull()
+    await dialogField('rx-customer-1156').trigger('click')
+
+    await dialogField('rx-print').trigger('click')
+    await flushPromises()
+
+    expect(open).toHaveBeenCalledWith(
+      '/api/v1/special-reports/prescription/preview?customerId=1156',
+      '_blank',
+    )
+    wrapper.unmount()
+  })
+
 })

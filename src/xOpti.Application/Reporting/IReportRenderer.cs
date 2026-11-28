@@ -25,4 +25,7 @@ public interface IReportRenderer
     RenderedDocument RenderInvoiceReport(InvoiceReport report, ReportLetterheadDto letterhead);
 
     RenderedDocument RenderOrderReport(OrderReport report, ReportLetterheadDto letterhead);
+
+    RenderedDocument RenderPrescriptionReport(
+        PrescriptionReportDto report, ReportLetterheadDto letterhead);
 }

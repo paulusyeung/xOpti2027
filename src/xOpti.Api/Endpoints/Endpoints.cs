@@ -1172,6 +1172,40 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
 
+        v1.MapGet("/special-reports/prescription/customers", async (
+            string? phone, string? fullName, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new SearchPrescriptionCustomersQuery(phone, fullName), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapPost("/special-reports/prescription/print", async (
+            PrintPrescriptionReportRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new PrintPrescriptionReportCommand(
+                request.CustomerId, request.Reason ?? "prescription print"), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/special-reports/prescription/preview", async (
+            int customerId,
+            IRequestDispatcher dispatcher,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new PrintPrescriptionReportCommand(
+                customerId, "prescription preview"), cancellationToken);
+            http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
+            return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
         v1.MapPost("/reports/{reportId}/export", async (
             string reportId, ReportExportRequest request, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
@@ -2307,6 +2341,8 @@ public sealed record ClaimReceiptReportPrintRequest(string OrderInvoiceNumber, s
 public sealed record InvoiceReportPrintRequest(string InvoiceNumber, string? Reason);
 
 public sealed record OrderReportPrintRequest(string OrderNumber, string? Reason);
+
+public sealed record PrintPrescriptionReportRequest(int CustomerId, string? Reason);
 
 public sealed record SaveAnalyticsViewRequest(
     string ViewKey, string Name, bool IsShared, string ConfigJson, string Reason);

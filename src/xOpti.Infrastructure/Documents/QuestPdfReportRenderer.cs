@@ -405,7 +405,7 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                         row.ConstantItem(160).Column(logo =>
                         {
                             logo.Item().AlignRight().Width(60).Height(60).Image(OpticalCentreLogo);
-                            logo.Item().AlignRight().PaddingRight(2).Text("TM").FontSize(6);
+                            logo.Item().Width(60).AlignRight().PaddingRight(2).Text("TM").FontSize(6);
                         });
                     });
 
@@ -704,7 +704,7 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                         row.ConstantItem(160).Column(logo =>
                         {
                             logo.Item().AlignRight().Width(60).Height(60).Image(OpticalCentreLogo);
-                            logo.Item().AlignRight().PaddingRight(2).Text("TM").FontSize(6);
+                            logo.Item().Width(60).AlignRight().PaddingRight(2).Text("TM").FontSize(6);
                         });
                     });
 
@@ -897,6 +897,239 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
 
         return new RenderedDocument(pdf, "application/pdf", $"{report.TxNumber}-order.pdf");
     }
+
+    public RenderedDocument RenderPrescriptionReport(
+        PrescriptionReportDto report, ReportLetterheadDto letterhead)
+    {
+        _ = new QuestPdfDocumentRenderer(options);
+
+        var pages = report.Pages.Count == 0
+            ? new[] { new RxPrescriptionPage(string.Empty, RxPrescriptionTable.Empty, RxPrescriptionTable.Empty) }
+            : report.Pages;
+
+        var pdf = Document.Create(container =>
+        {
+            foreach (var entry in pages)
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.Letter);
+                    page.MarginLeft(64f);
+                    page.MarginRight(64f);
+                    page.MarginTop(57f);
+                    page.MarginBottom(40f);
+                    page.DefaultTextStyle(style => style.FontFamily(ReportFontFamily).FontSize(8.5f));
+
+                    page.Content().Column(column =>
+                    {
+                        // Shop letterhead.
+                        column.Item().Row(row =>
+                        {
+                            row.ConstantItem(100).Column(logo =>
+                            {
+                                logo.Item().Width(60).Height(56).Image(OpticalCentreLogo);
+                                logo.Item().Width(60).AlignRight().PaddingRight(2).Text("TM").FontSize(6);
+                            });
+                            row.RelativeItem().Column(header =>
+                            {
+                                header.Item().AlignCenter()
+                                    .Text(letterhead.ShopName.ToUpperInvariant()).Bold().FontSize(14.5f);
+                                header.Item().AlignCenter()
+                                    .Text(letterhead.LegalName.ToUpperInvariant()).FontSize(10);
+                                header.Item().AlignCenter().Text(letterhead.Address).FontSize(10);
+                                header.Item().AlignCenter()
+                                    .Text($"Phone: {letterhead.Phone}       Fax: {letterhead.Fax}").FontSize(10);
+                                header.Item().AlignCenter()
+                                    .Text($"G.S.T. NO. {letterhead.GstNumber}").FontSize(10);
+                            });
+                        });
+
+                        column.Item().PaddingTop(19).AlignCenter()
+                            .Text($"The Optical Centre, Robson - Customer's Prescription")
+                            .Bold().FontSize(14.5f);
+
+                        column.Item().PaddingTop(13).Row(row =>
+                        {
+                            row.RelativeItem().Column(party =>
+                            {
+                                party.Item().Text(report.LastName).FontSize(10);
+                                party.Item().LineHorizontal(0.75f);
+                                party.Item().Text("LAST").Bold().FontSize(10);
+                            });
+                            row.RelativeItem().Column(party =>
+                            {
+                                party.Item().Text(report.FirstName).FontSize(10);
+                                party.Item().LineHorizontal(0.75f);
+                                party.Item().Text("FIRST").Bold().FontSize(10);
+                            });
+                            row.RelativeItem().Column(party =>
+                            {
+                                party.Item().Text(report.HomePhone ?? string.Empty).FontSize(10);
+                                party.Item().LineHorizontal(0.75f);
+                                party.Item().Text("HOME PHONE").Bold().FontSize(10);
+                            });
+                        });
+
+                        column.Item().PaddingTop(6).Row(row =>
+                        {
+                            row.ConstantItem(90).Text("Reference No.:").Bold().FontSize(10);
+                            row.RelativeItem().Text(entry.ReferenceText).FontSize(10);
+                        });
+
+                        column.Item().PaddingTop(4).Text("I. Lens").Bold().FontSize(10);
+                        RxEyeTable(column, entry.Lens, includeStyle: true);
+
+                        column.Item().PaddingTop(4).Text("II. Contact/Disposal Lens").Bold().FontSize(10);
+                        RxContactTable(column, entry.Contact);
+
+                        column.Item().PaddingTop(4).Column(notes =>
+                        {
+                            foreach (var label in new[]
+                            {
+                                "History:", "Medications:", "Allergies:", "Reason for fitting:",
+                                "Evaluation and diagnosis:", "Vision test with spectacles:",
+                            })
+                            {
+                                notes.Item().Row(note =>
+                                {
+                                    note.ConstantItem(170).Text(label).FontSize(8.5f);
+                                    note.RelativeItem().BorderBottom(0.5f).BorderColor(Colors.Black);
+                                });
+                            }
+                        });
+
+                        column.Item().PaddingTop(16).Text("Latest prescription details as per our record:")
+                            .Bold().FontSize(11);
+
+                        column.Item().PaddingTop(6).Text(
+                            "I. Lens" + RxIssue(report.LatestLens)).Bold().FontSize(10);
+                        RxEyeTable(column, report.LatestLens, includeStyle: false);
+
+                        column.Item().PaddingTop(6).Text(
+                            "II. Contact/Disposal Lens" + RxIssue(report.LatestContact))
+                            .Bold().FontSize(10);
+                        RxContactTable(column, report.LatestContact);
+                    });
+                });
+            }
+        })
+        .WithMetadata(new DocumentMetadata
+        {
+            Title = $"Prescription customer {report.CustomerId}",
+            Author = "xOpti",
+            Subject = "Customer's Prescription",
+            Creator = "xOpti Reporting",
+            Producer = "QuestPDF",
+            CreationDate = DateTime.UtcNow,
+        })
+        .GeneratePdf();
+
+        return new RenderedDocument(pdf, "application/pdf", $"customer-{report.CustomerId}-prescription.pdf");
+    }
+
+    private static string RxIssue(RxPrescriptionTable table)
+    {
+        var text = string.Empty;
+        if (!string.IsNullOrWhiteSpace(table.IssuedBy)) text += " - issued by " + table.IssuedBy;
+        if (table.IssuedOn is { } date) text += " dated " + date.ToString("MMM dd, yyyy");
+        return text;
+    }
+
+    private static void RxTable(
+        ColumnDescriptor column, float[] widths, IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        column.Item().Table(table =>
+        {
+            table.ColumnsDefinition(columns =>
+            {
+                foreach (var width in widths) columns.ConstantColumn(width);
+            });
+            for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+            {
+                for (var index = 0; index < rows[rowIndex].Count; index++)
+                {
+                    var cell = table.Cell().Border(0.75f).BorderColor(Colors.Black)
+                        .PaddingHorizontal(3).PaddingVertical(3);
+                    if (rowIndex == 0) cell = cell.AlignCenter();
+                    else if (index > 0) cell = cell.AlignRight();
+                    cell.Text(rows[rowIndex][index]).FontSize(9);
+                }
+            }
+        });
+    }
+
+    private static void RxEyeTable(ColumnDescriptor column, RxPrescriptionTable table, bool includeStyle)
+    {
+        RxTable(column, new float[] { 30, 45, 54, 42, 44, 48, 40, 47, 42 },
+        [
+            ["Rx", "Sphere", "Cylinder", "Axis", "PD Dist", "PD Near", "Prism", "Add", "Pupil"],
+            ["R", table.Right.Sphere ?? "", table.Right.Cylinder ?? "", table.Right.Axis ?? "",
+                table.Right.PdDist ?? "", table.Right.PdNear ?? "", table.Right.Prism ?? "",
+                table.Right.Add ?? "", table.Right.Pupil ?? ""],
+            ["L", table.Left.Sphere ?? "", table.Left.Cylinder ?? "", table.Left.Axis ?? "",
+                table.Left.PdDist ?? "", table.Left.PdNear ?? "", table.Left.Prism ?? "",
+                table.Left.Add ?? "", table.Left.Pupil ?? ""],
+        ]);
+        if (includeStyle)
+        {
+            // The legacy sheet merges the Sphere/Cylinder/Axis columns into one
+            // wide "Lens Style" cell on both the heading and R/L rows.
+            column.Item().Table(styleTable =>
+            {
+                styleTable.ColumnsDefinition(columns =>
+                {
+                    foreach (var width in new float[] { 30, 45, 54, 42, 44, 48, 40, 47, 42 })
+                        columns.ConstantColumn(width);
+                });
+                RxStyleCell(styleTable.Cell(), string.Empty, center: true);
+                RxStyleCell(styleTable.Cell().ColumnSpan(3), "Lens Style", center: true);
+                RxStyleCell(styleTable.Cell(), "Seg HT", center: true);
+                RxStyleCell(styleTable.Cell(), "OC", center: true);
+                RxStyleCell(styleTable.Cell(), "Base", center: true);
+                RxStyleCell(styleTable.Cell(), "VD", center: true);
+                RxStyleCell(styleTable.Cell(), string.Empty, center: true);
+
+                RxStyleCell(styleTable.Cell(), "R");
+                RxStyleCell(styleTable.Cell().ColumnSpan(3), table.Right.Style ?? string.Empty);
+                RxStyleCell(styleTable.Cell(), table.Right.SegHt ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), table.Right.Oc ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), table.Right.Base ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), table.Right.Vd ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), string.Empty);
+
+                RxStyleCell(styleTable.Cell(), "L");
+                RxStyleCell(styleTable.Cell().ColumnSpan(3), table.Left.Style ?? string.Empty);
+                RxStyleCell(styleTable.Cell(), table.Left.SegHt ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), table.Left.Oc ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), table.Left.Base ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), table.Left.Vd ?? string.Empty, right: true);
+                RxStyleCell(styleTable.Cell(), string.Empty);
+            });
+        }
+    }
+
+    private static void RxStyleCell(IContainer container, string text,
+        bool center = false, bool right = false)
+    {
+        var cell = container.Border(0.75f).BorderColor(Colors.Black)
+            .PaddingHorizontal(3).PaddingVertical(3);
+        if (center) cell = cell.AlignCenter();
+        else if (right) cell = cell.AlignRight();
+        cell.Text(text).FontSize(9);
+    }
+
+    private static void RxContactTable(ColumnDescriptor column, RxPrescriptionTable table) =>
+        RxTable(column, new float[] { 30, 50, 55, 38, 70, 70, 60, 60, 50 },
+        [
+            ["Rx", "Sphere", "Cylinder", "Axis", "K-ReadingV", "K-ReadingH", "Palp Apert.",
+                "Corn Dia.", "Pupil"],
+            ["R", table.Right.Sphere ?? "", table.Right.Cylinder ?? "", table.Right.Axis ?? "",
+                table.Right.KReadingV ?? "", table.Right.KReadingH ?? "", table.Right.Palp ?? "",
+                table.Right.CornDia ?? "", table.Right.Pupil ?? ""],
+            ["L", table.Left.Sphere ?? "", table.Left.Cylinder ?? "", table.Left.Axis ?? "",
+                table.Left.KReadingV ?? "", table.Left.KReadingH ?? "", table.Left.Palp ?? "",
+                table.Left.CornDia ?? "", table.Left.Pupil ?? ""],
+        ]);
 
     public RenderedDocument RenderClaimReceiptReport(
         ClaimReceiptReport report, ReportLetterheadDto letterhead)

@@ -37,6 +37,20 @@ const orderDialogOpen = ref(false)
 const orderNumber = ref('')
 const orderPrinting = ref(false)
 const orderError = ref<string | null>(null)
+interface PrescriptionCustomer {
+  id: number
+  fullName: string | null
+  homePhone: string | null
+  bizPhone: string | null
+}
+const rxDialogOpen = ref(false)
+const rxPhone = ref('')
+const rxFullName = ref('')
+const rxResults = ref<PrescriptionCustomer[]>([])
+const rxSelected = ref<number | null>(null)
+const rxSearching = ref(false)
+const rxPrinting = ref(false)
+const rxError = ref<string | null>(null)
 
 const selectedReport = computed(() => REPORTS.find((report) => report.title === selected.value))
 
@@ -68,6 +82,13 @@ function open(): void {
   if (selected.value === 'Order') {
     orderError.value = null
     orderDialogOpen.value = true
+    return
+  }
+  if (selected.value === 'Prescription - By Customer') {
+    rxError.value = null
+    rxResults.value = []
+    rxSelected.value = null
+    rxDialogOpen.value = true
     return
   }
   if (selectedReport.value) {
@@ -201,6 +222,48 @@ async function printOrder(): Promise<void> {
     orderError.value = caught instanceof Error ? caught.message : fallback
   } finally {
     orderPrinting.value = false
+  }
+}
+
+async function searchRxCustomers(by: 'phone' | 'name'): Promise<void> {
+  rxError.value = null
+  const params = new URLSearchParams()
+  if (by === 'phone' && rxPhone.value.trim()) params.set('phone', rxPhone.value.trim())
+  if (by === 'name' && rxFullName.value.trim()) params.set('fullName', rxFullName.value.trim())
+  if ([...params].length === 0) return
+  rxSearching.value = true
+  try {
+    const response = await api.request(`/api/v1/special-reports/prescription/customers?${params}`)
+    if (!response.ok) throw new Error('The customer search failed.')
+    rxResults.value = await response.json() as PrescriptionCustomer[]
+    rxSelected.value = null
+  } catch (caught) {
+    rxError.value = caught instanceof Error ? caught.message : 'The customer search failed.'
+  } finally {
+    rxSearching.value = false
+  }
+}
+
+async function printPrescription(): Promise<void> {
+  if (rxSelected.value === null) return
+  rxPrinting.value = true
+  rxError.value = null
+  const fallback = 'The prescription could not be generated.'
+  try {
+    const response = await api.request('/api/v1/special-reports/prescription/print', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ customerId: rxSelected.value, reason: 'prescription print' }),
+    })
+    if (!response.ok) throw new Error(await problemMessage(response, fallback))
+    await response.blob()
+    const params = new URLSearchParams({ customerId: String(rxSelected.value) })
+    openPdfPreview(`/api/v1/special-reports/prescription/preview?${params}`)
+    rxDialogOpen.value = false
+  } catch (caught) {
+    rxError.value = caught instanceof Error ? caught.message : fallback
+  } finally {
+    rxPrinting.value = false
   }
 }
 
@@ -402,6 +465,101 @@ function exit(): void {
           >
             Print
           </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="rxDialogOpen" max-width="760">
+      <v-card rounded="xl" data-testid="rx-customer-dialog">
+        <v-card-title>Rx Customer</v-card-title>
+        <v-card-text>
+          <div class="text-subtitle-2 mb-2">Lookup Selection</div>
+          <v-row dense align="center">
+            <v-col cols="4">
+              <v-text-field
+                v-model="rxPhone"
+                label="Phone Number"
+                data-testid="rx-phone"
+                hide-details
+                @keyup.enter="searchRxCustomers('phone')"
+              />
+            </v-col>
+            <v-col cols="2">
+              <v-btn
+                variant="text"
+                :loading="rxSearching"
+                data-testid="rx-find-phone"
+                @click="searchRxCustomers('phone')"
+              >Find</v-btn>
+            </v-col>
+            <v-col cols="4">
+              <v-text-field
+                v-model="rxFullName"
+                label="Full Name"
+                data-testid="rx-full-name"
+                hide-details
+                @keyup.enter="searchRxCustomers('name')"
+              />
+            </v-col>
+            <v-col cols="2">
+              <v-btn
+                variant="text"
+                :loading="rxSearching"
+                data-testid="rx-find-name"
+                @click="searchRxCustomers('name')"
+              >Find</v-btn>
+            </v-col>
+          </v-row>
+
+          <v-table class="mt-3" density="compact" data-testid="rx-results">
+            <thead>
+              <tr><th></th><th>Name</th><th>Home Phone</th><th>Business Phone</th></tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="customer in rxResults"
+                :key="customer.id"
+                :data-testid="`rx-customer-${customer.id}`"
+                @click="rxSelected = customer.id"
+              >
+                <td>
+                  <v-radio
+                    :model-value="rxSelected === customer.id"
+                    value="true"
+                    hide-details
+                    @update:model-value="rxSelected = customer.id"
+                  />
+                </td>
+                <td>{{ customer.fullName }}</td>
+                <td>{{ customer.homePhone }}</td>
+                <td>{{ customer.bizPhone }}</td>
+              </tr>
+              <tr v-if="rxResults.length === 0">
+                <td colspan="4" class="text-caption text-medium-emphasis">No customers found.</td>
+              </tr>
+            </tbody>
+          </v-table>
+
+          <v-alert v-if="rxError" type="error" variant="tonal" class="mt-3">{{ rxError }}</v-alert>
+          <div
+            v-if="rxPrinting"
+            class="d-flex align-center justify-center py-4"
+            data-testid="rx-printing"
+          >
+            <v-progress-circular indeterminate color="primary" size="28" />
+            <span class="text-caption ml-3">Preparing PDF…</span>
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" data-testid="rx-cancel" @click="rxDialogOpen = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            :disabled="rxSelected === null"
+            :loading="rxPrinting"
+            data-testid="rx-print"
+            @click="printPrescription"
+          >Print</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
