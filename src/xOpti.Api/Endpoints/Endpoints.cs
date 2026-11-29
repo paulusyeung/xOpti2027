@@ -1254,6 +1254,30 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
 
+        v1.MapPost("/special-reports/stock-received/print", async (
+            StockReceivedPrintRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new PrintStockReceivedCommand(
+                request.TransactionNumber, request.Reason ?? "stock received print"), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/special-reports/stock-received/preview", async (
+            string txNumber,
+            IRequestDispatcher dispatcher,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new PrintStockReceivedCommand(
+                txNumber, "stock received preview"), cancellationToken);
+            http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
+            return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
         v1.MapPost("/reports/{reportId}/export", async (
             string reportId, ReportExportRequest request, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
@@ -2395,6 +2419,8 @@ public sealed record PrintPrescriptionReportRequest(int CustomerId, string? Reas
 public sealed record PrintPrescriptionByTxRequest(string ReferenceNumber, string? Reason);
 
 public sealed record StockAdjustmentPrintRequest(string TransactionNumber, string? Reason);
+
+public sealed record StockReceivedPrintRequest(string TransactionNumber, string? Reason);
 
 public sealed record SaveAnalyticsViewRequest(
     string ViewKey, string Name, bool IsShared, string ConfigJson, string Reason);

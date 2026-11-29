@@ -3033,6 +3033,50 @@
         }
       }
     },
+    "/api/v1/special-reports/stock-received/print": {
+      "post": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockReceivedPrintRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/special-reports/stock-received/preview": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "txNumber",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/reports/{reportId}/export": {
       "post": {
         "tags": [
@@ -15046,6 +15090,24 @@
             ]
           },
           "taxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "StockReceivedPrintRequest": {
+        "required": [
+          "transactionNumber",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "transactionNumber": {
+            "type": "string"
+          },
+          "reason": {
             "type": [
               "null",
               "string"

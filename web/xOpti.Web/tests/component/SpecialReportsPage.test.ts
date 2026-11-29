@@ -351,6 +351,22 @@ describe('SpecialReportsPage', () => {
     wrapper.unmount()
   })
 
+  it('opens the Stock Received Reference Number prompt', async () => {
+    const { wrapper, router } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+
+    await wrapper.findComponent({ name: 'VSelect' }).setValue('Stock Received')
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    expect(document.body.querySelector('[data-testid="stock-received-dialog"]')).not.toBeNull()
+    expect(push).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
   it('opens the Stock Adjustment Reference Number prompt', async () => {
     const { wrapper, router } = await mountInApp(SpecialReportsPage, {
       path: '/admin/special-reports',
@@ -418,6 +434,9 @@ describe('SpecialReportsPage', () => {
     ['Stock Adjustment', ['stock-adjustment-number'], ['3163'],
       '/api/v1/special-reports/stock-adjustment/print',
       '/api/v1/special-reports/stock-adjustment/preview?txNumber=3163'],
+    ['Stock Received', ['stock-received-number'], ['114996'],
+      '/api/v1/special-reports/stock-received/print',
+      '/api/v1/special-reports/stock-received/preview?txNumber=114996'],
   ])('prints %s when Enter is pressed in the prompt', async (
     report, fields, values, printUrl, previewUrl,
   ) => {

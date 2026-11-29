@@ -1265,6 +1265,221 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
         return new RenderedDocument(pdf, "application/pdf", $"{report.TxNumber}-stock-adjustment.pdf");
     }
 
+    public RenderedDocument RenderStockReceived(StockReceivedReport report)
+    {
+        _ = new QuestPdfDocumentRenderer(options);
+
+        var now = DateTime.Now;
+        var amPm = now.Hour < 12 ? "AM" : "PM";
+        var headerColor = Color.FromARGB(255, 192, 192, 192);
+
+        var pdf = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.Letter.Landscape());
+                page.MarginLeft(18f);
+                page.MarginRight(18f);
+                page.MarginTop(54f);
+                page.MarginBottom(30f);
+                page.DefaultTextStyle(style => style.FontFamily(ReportFontFamily).FontSize(9));
+
+                page.Header().Column(header =>
+                {
+                    header.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text(text => text.Span("Rpt: Stock Received").Bold());
+                        row.RelativeItem().AlignRight().Text(text =>
+                        {
+                            text.Span($"Printed on: {now:MMM dd, yyyy}  {now:hh:mm} {amPm}").Bold();
+                            text.Span("       Page : ").Bold();
+                            text.CurrentPageNumber();
+                        });
+                    });
+
+                    header.Item().PaddingTop(7).Text(
+                        "The Optical Centre, Richmond - Stock Received Journal")
+                        .Bold().FontSize(11);
+
+                    header.Item().PaddingTop(37).Table(table =>
+                    {
+                        StockReceivedColumns(table);
+                        StockReceivedHeaderCell(table, "Received", "Number");
+                        StockReceivedHeaderCell(table, "Staff", "Code");
+                        StockReceivedHeaderCell(table, "Invoice", "Number");
+                        StockReceivedHeaderCell(table, "Purchase", "Number");
+                        StockReceivedHeaderCell(table, string.Empty, "Supplier");
+                        StockReceivedHeaderCell(table, string.Empty, "Qty");
+                        StockReceivedHeaderCell(table, "Unit", "LSP");
+                        StockReceivedHeaderCell(table, "Unit", "Cost");
+                        StockReceivedHeaderCell(table, "Net", "Purchase", 0, true);
+                        StockReceivedHeaderCell(table, "All", "Tax", 0, true);
+                        StockReceivedHeaderCell(table, string.Empty, "Frieght", 0, true);
+                        StockReceivedHeaderCell(table, "Gross", "Purchase", 0, true);
+                    });
+                });
+
+                page.Content().Column(column =>
+                {
+                    column.Item().PreventPageBreak().Column(block =>
+                    {
+                        block.Item().PaddingTop(4).Row(row =>
+                        {
+                            row.ConstantItem(75).Border(0.75f).BorderColor(Colors.Black)
+                                .AlignMiddle().AlignCenter()
+                                .Text(text => text.Span(
+                                    report.DateOfEntry.ToString("MMM dd, yyyy")).Bold());
+                        });
+
+                        block.Item().PaddingTop(6).Table(table =>
+                        {
+                            StockReceivedColumns(table);
+                            StockReceivedDataCell(table, report.TxNumber, false);
+                            StockReceivedDataCell(table, report.StaffCode ?? string.Empty, false);
+                            StockReceivedDataCell(table, report.InvoiceNumber ?? string.Empty, false);
+                            StockReceivedDataCell(table, report.PurchaseNumber ?? string.Empty, false);
+                            StockReceivedDataCell(table, report.SupplierName ?? string.Empty, false, 8);
+                            StockReceivedDataCell(table, string.Empty, true);
+                            StockReceivedDataCell(table, string.Empty, true);
+                            StockReceivedDataCell(table, string.Empty, true);
+                            StockReceivedDataCell(table, StockReceivedMoney(report.NetPurchase), true);
+                            StockReceivedDataCell(table, StockReceivedMoney(report.AllTax), true);
+                            StockReceivedDataCell(table, StockReceivedMoney(report.Freight), true);
+                            StockReceivedDataCell(table, StockReceivedMoney(report.GrossPurchase), true);
+                        });
+                    });
+
+                    column.Item().PaddingTop(2);
+
+                    foreach (var line in report.Lines)
+                    {
+                        column.Item().Row(row =>
+                        {
+                            row.ConstantItem(382).Text(line.Description);
+                            row.ConstantItem(25).AlignRight().PaddingRight(8).Text(line.Qty.ToString());
+                            row.ConstantItem(47).AlignRight().PaddingRight(4)
+                                .Text(StockReceivedMoney(line.UnitLsp));
+                            row.ConstantItem(53).AlignRight().PaddingRight(3)
+                                .Text(StockReceivedMoney(line.UnitCost));
+                            row.RelativeItem();
+                        });
+                    }
+
+                    column.Item().PaddingTop(9).PreventPageBreak().Column(totals =>
+                    {
+                        totals.Item().Row(row =>
+                        {
+                            row.ConstantItem(248);
+                            StockReceivedBox(row, 75, report.DateOfEntry.ToString("MMM dd, yyyy"), false);
+                            row.ConstantItem(31);
+                            StockReceivedBox(row, 52, report.TotalQty.ToString(), true, 7);
+                            row.ConstantItem(98);
+                            StockReceivedBox(row, 76,
+                                StockReceivedMoney(report.NetPurchase), true);
+                            row.ConstantItem(2);
+                            StockReceivedBox(row, 52,
+                                StockReceivedMoney(report.AllTax, true), true, 7);
+                            row.ConstantItem(2);
+                            StockReceivedBox(row, 58,
+                                StockReceivedMoney(report.Freight, true), true, 7);
+                            row.ConstantItem(8);
+                            StockReceivedBox(row, 54,
+                                StockReceivedMoney(report.GrossPurchase, true), true);
+                        });
+                        totals.Item().PaddingTop(3).PaddingLeft(330).LineHorizontal(3.5f);
+
+                        totals.Item().PaddingTop(9).Row(row =>
+                        {
+                            row.ConstantItem(246);
+                            row.ConstantItem(57).AlignRight().Text(text => text.Span("Grand Total:").Bold());
+                            row.ConstantItem(49);
+                            row.ConstantItem(52).AlignRight().PaddingRight(5).Text(text => text.Span(report.TotalQty.ToString()).Bold());
+                            row.ConstantItem(98);
+                            row.ConstantItem(76).AlignRight()
+                                .Text(text => text.Span(StockReceivedMoney(report.NetPurchase)).Bold());
+                            row.ConstantItem(2);
+                            row.ConstantItem(52).AlignRight().PaddingRight(3)
+                                .Text(text => text.Span(StockReceivedMoney(report.AllTax, true)).Bold());
+                            row.ConstantItem(2);
+                            row.ConstantItem(58).AlignRight().PaddingRight(3)
+                                .Text(text => text.Span(StockReceivedMoney(report.Freight, true)).Bold());
+                            row.ConstantItem(8);
+                            row.ConstantItem(54).AlignRight()
+                                .Text(text => text.Span(StockReceivedMoney(report.GrossPurchase, true)).Bold());
+                        });
+                        totals.Item().PaddingTop(3).PaddingLeft(330).LineHorizontal(3.5f);
+                    });
+                });
+            });
+        })
+        .WithMetadata(new DocumentMetadata
+        {
+            Title = $"Stock received {report.TxNumber}",
+            Author = "xOpti",
+            Subject = "Stock Received",
+            Creator = "xOpti Reporting",
+            Producer = "QuestPDF",
+            CreationDate = DateTime.UtcNow,
+        })
+        .GeneratePdf();
+
+        return new RenderedDocument(pdf, "application/pdf", $"{report.TxNumber}-stock-received.pdf");
+    }
+
+    private static void StockReceivedColumns(TableDescriptor table)
+    {
+        table.ColumnsDefinition(columns =>
+        {
+            columns.ConstantColumn(95);
+            columns.ConstantColumn(37);
+            columns.ConstantColumn(72);
+            columns.ConstantColumn(78);
+            columns.ConstantColumn(104);
+            columns.ConstantColumn(45);
+            columns.ConstantColumn(54);
+            columns.ConstantColumn(49);
+            columns.ConstantColumn(42);
+            columns.ConstantColumn(55);
+            columns.ConstantColumn(60);
+            columns.ConstantColumn(65);
+        });
+    }
+
+    private static void StockReceivedHeaderCell(
+        TableDescriptor table, string first, string second,
+        float rightPadding = 0, bool right = false)
+    {
+        IContainer cell = table.Cell()
+            .Background(Color.FromARGB(255, 192, 192, 192)).PaddingVertical(3);
+        if (rightPadding > 0 || right) cell = cell.PaddingRight(rightPadding).AlignRight();
+        cell.Text(text => text.Span(
+            second.Length > 0 ? first + "\n" + second : first).Bold().FontSize(9));
+    }
+
+    private static void StockReceivedDataCell(
+        TableDescriptor table, string value, bool right, float size = 9, float rightPadding = 0)
+    {
+        IContainer cell = table.Cell();
+        if (rightPadding > 0) cell = cell.PaddingRight(rightPadding);
+        if (right) cell = cell.AlignRight();
+        cell.Text(text => text.Span(value).Bold().FontSize(size));
+    }
+
+    private static void StockReceivedBox(
+        RowDescriptor row, float width, string value, bool right, float rightPadding = 3)
+    {
+        IContainer cell = row.ConstantItem(width)
+            .BorderTop(0.75f).BorderLeft(0.75f).BorderBottom(1f).BorderRight(1f)
+            .BorderColor(Colors.Black).PaddingLeft(3).PaddingRight(rightPadding)
+            .PaddingVertical(1);
+        if (right) cell = cell.AlignRight();
+        cell.Text(text => text.Span(value).Bold());
+    }
+
+    private static string StockReceivedMoney(decimal value, bool currency = false) =>
+        (currency ? "$" : string.Empty)
+        + value.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);
+
     private static void StockAdjustmentRow(TableDescriptor table,
         string first, string second, string third, string fourth, string fifth, string sixth)
     {

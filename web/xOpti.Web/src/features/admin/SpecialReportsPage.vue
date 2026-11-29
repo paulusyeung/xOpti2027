@@ -59,6 +59,10 @@ const saDialogOpen = ref(false)
 const saNumber = ref('')
 const saPrinting = ref(false)
 const saError = ref<string | null>(null)
+const srDialogOpen = ref(false)
+const srNumber = ref('')
+const srPrinting = ref(false)
+const srError = ref<string | null>(null)
 
 const selectedReport = computed(() => REPORTS.find((report) => report.title === selected.value))
 
@@ -107,6 +111,11 @@ function open(): void {
   if (selected.value === 'Stock Adjustment') {
     saError.value = null
     saDialogOpen.value = true
+    return
+  }
+  if (selected.value === 'Stock Received') {
+    srError.value = null
+    srDialogOpen.value = true
     return
   }
   if (selectedReport.value) {
@@ -330,6 +339,30 @@ async function printStockAdjustment(): Promise<void> {
     saError.value = caught instanceof Error ? caught.message : fallback
   } finally {
     saPrinting.value = false
+  }
+}
+
+async function printStockReceived(): Promise<void> {
+  const transaction = srNumber.value.trim()
+  if (!transaction || srPrinting.value) return
+  srPrinting.value = true
+  srError.value = null
+  const fallback = 'The stock received journal could not be generated.'
+  try {
+    const response = await api.request('/api/v1/special-reports/stock-received/print', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ transactionNumber: transaction, reason: 'stock received print' }),
+    })
+    if (!response.ok) throw new Error(await problemMessage(response, fallback))
+    await response.blob()
+    const params = new URLSearchParams({ txNumber: transaction })
+    openPdfPreview(`/api/v1/special-reports/stock-received/preview?${params}`)
+    srDialogOpen.value = false
+  } catch (caught) {
+    srError.value = caught instanceof Error ? caught.message : fallback
+  } finally {
+    srPrinting.value = false
   }
 }
 
@@ -704,6 +737,43 @@ function exit(): void {
             :loading="saPrinting"
             data-testid="stock-adjustment-print"
             @click="printStockAdjustment"
+          >Print</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="srDialogOpen" max-width="480">
+      <v-card rounded="xl" data-testid="stock-received-dialog">
+        <v-card-title>Stock Received Reference Number</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model="srNumber"
+            label="Enter Stock Received No."
+            data-testid="stock-received-number"
+            hide-details
+            @keyup.enter.prevent="printStockReceived()"
+          />
+          <p class="text-caption text-medium-emphasis mt-3 mb-0">
+            Enter the number with or without the SR prefix, for example 114996 (printed as SR00114996).
+          </p>
+          <v-alert v-if="srError" type="error" variant="tonal" class="mt-3">{{ srError }}</v-alert>
+          <div
+            v-if="srPrinting"
+            class="d-flex align-center justify-center py-4"
+            data-testid="stock-received-printing"
+          >
+            <v-progress-circular indeterminate color="primary" size="28" />
+            <span class="text-caption ml-3">Preparing PDF…</span>
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" data-testid="stock-received-cancel" @click="srDialogOpen = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            :loading="srPrinting"
+            data-testid="stock-received-print"
+            @click="printStockReceived"
           >Print</v-btn>
         </v-card-actions>
       </v-card>
