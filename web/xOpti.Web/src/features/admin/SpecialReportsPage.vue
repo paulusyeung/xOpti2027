@@ -63,6 +63,10 @@ const srDialogOpen = ref(false)
 const srNumber = ref('')
 const srPrinting = ref(false)
 const srError = ref<string | null>(null)
+const rjDialogOpen = ref(false)
+const rjNumber = ref('')
+const rjPrinting = ref(false)
+const rjError = ref<string | null>(null)
 
 const selectedReport = computed(() => REPORTS.find((report) => report.title === selected.value))
 
@@ -116,6 +120,11 @@ function open(): void {
   if (selected.value === 'Stock Received') {
     srError.value = null
     srDialogOpen.value = true
+    return
+  }
+  if (selected.value === 'Stock Rejected') {
+    rjError.value = null
+    rjDialogOpen.value = true
     return
   }
   if (selectedReport.value) {
@@ -363,6 +372,30 @@ async function printStockReceived(): Promise<void> {
     srError.value = caught instanceof Error ? caught.message : fallback
   } finally {
     srPrinting.value = false
+  }
+}
+
+async function printStockRejected(): Promise<void> {
+  const transaction = rjNumber.value.trim()
+  if (!transaction || rjPrinting.value) return
+  rjPrinting.value = true
+  rjError.value = null
+  const fallback = 'The stock rejected journal could not be generated.'
+  try {
+    const response = await api.request('/api/v1/special-reports/stock-rejected/print', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ transactionNumber: transaction, reason: 'stock rejected print' }),
+    })
+    if (!response.ok) throw new Error(await problemMessage(response, fallback))
+    await response.blob()
+    const params = new URLSearchParams({ txNumber: transaction })
+    openPdfPreview(`/api/v1/special-reports/stock-rejected/preview?${params}`)
+    rjDialogOpen.value = false
+  } catch (caught) {
+    rjError.value = caught instanceof Error ? caught.message : fallback
+  } finally {
+    rjPrinting.value = false
   }
 }
 
@@ -774,6 +807,43 @@ function exit(): void {
             :loading="srPrinting"
             data-testid="stock-received-print"
             @click="printStockReceived"
+          >Print</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="rjDialogOpen" max-width="480">
+      <v-card rounded="xl" data-testid="stock-rejected-dialog">
+        <v-card-title>Stock Rejected Reference Number</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model="rjNumber"
+            label="Enter Stock Rejected No."
+            data-testid="stock-rejected-number"
+            hide-details
+            @keyup.enter.prevent="printStockRejected()"
+          />
+          <p class="text-caption text-medium-emphasis mt-3 mb-0">
+            Enter the number with or without the RJ prefix, for example 1549 (printed as RJ00001549).
+          </p>
+          <v-alert v-if="rjError" type="error" variant="tonal" class="mt-3">{{ rjError }}</v-alert>
+          <div
+            v-if="rjPrinting"
+            class="d-flex align-center justify-center py-4"
+            data-testid="stock-rejected-printing"
+          >
+            <v-progress-circular indeterminate color="primary" size="28" />
+            <span class="text-caption ml-3">Preparing PDF…</span>
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" data-testid="stock-rejected-cancel" @click="rjDialogOpen = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            :loading="rjPrinting"
+            data-testid="stock-rejected-print"
+            @click="printStockRejected"
           >Print</v-btn>
         </v-card-actions>
       </v-card>

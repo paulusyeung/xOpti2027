@@ -32,4 +32,6 @@ public interface IReportRenderer
     RenderedDocument RenderStockAdjustment(StockAdjustmentReport report);
 
     RenderedDocument RenderStockReceived(StockReceivedReport report);
+
+    RenderedDocument RenderStockRejected(StockRejectedReport report);
 }

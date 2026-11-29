@@ -1426,6 +1426,205 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
         return new RenderedDocument(pdf, "application/pdf", $"{report.TxNumber}-stock-received.pdf");
     }
 
+    public RenderedDocument RenderStockRejected(StockRejectedReport report)
+    {
+        _ = new QuestPdfDocumentRenderer(options);
+
+        var now = DateTime.Now;
+        var amPm = now.Hour < 12 ? "AM" : "PM";
+
+        var pdf = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.Letter.Landscape());
+                page.MarginLeft(18f);
+                page.MarginRight(18f);
+                page.MarginTop(54f);
+                page.MarginBottom(30f);
+                page.DefaultTextStyle(style => style.FontFamily(ReportFontFamily).FontSize(10));
+
+                page.Header().Column(header =>
+                {
+                    header.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text(text => text.Span("Rpt: Stock Rejected").Bold());
+                        row.RelativeItem().AlignRight().Text(text =>
+                        {
+                            text.Span($"Printed on: {now:MMM dd, yyyy}  {now:hh:mm} {amPm}").Bold();
+                            text.Span("       Page : ").Bold();
+                            text.CurrentPageNumber();
+                        });
+                    });
+
+                    header.Item().PaddingTop(7).Text(text => text.Span(
+                        "The Optical Centre, Robson - Stock Rejected Journal").Bold().FontSize(11));
+
+                    header.Item().PaddingTop(29).Table(table =>
+                    {
+                        StockRejectedColumns(table);
+                        StockRejectedHeaderCell(table, "Reject", "Number");
+                        StockRejectedHeaderCell(table, "Staff", "Code");
+                        StockRejectedHeaderCell(table, "Purchase", "Number");
+                        StockRejectedHeaderCell(table, string.Empty, "Supplier");
+                        StockRejectedHeaderCell(table, string.Empty, string.Empty);
+                        StockRejectedHeaderCell(table, string.Empty, "SKU Brief Note");
+                        StockRejectedHeaderCell(table, string.Empty, "Quantity");
+                        StockRejectedHeaderCell(table, "Unit", "Cost", false, 0, 26);
+                        StockRejectedHeaderCell(table, "Net", "Amounts", true);
+                        StockRejectedHeaderCell(table, string.Empty, "GST", true, 1);
+                        StockRejectedHeaderCell(table, string.Empty, "PST", true);
+                        StockRejectedHeaderCell(table, "Gross", "Amounts", true);
+                    });
+                });
+
+                page.Content().Column(column =>
+                {
+                    column.Item().PaddingTop(2).Row(row =>
+                    {
+                        row.ConstantItem(3);
+                        row.ConstantItem(72).Border(0.75f).BorderColor(Colors.Black)
+                            .AlignMiddle()
+                            .Text(text => text.Span(
+                                report.DateOfEntry.ToString("MMM dd, yyyy")).Bold());
+                    });
+
+                    column.Item().PaddingTop(4);
+
+                    foreach (var line in report.Lines)
+                    {
+                        column.Item().PaddingBottom(1).BorderBottom(0.75f).BorderColor(Colors.Black).Row(row =>
+                        {
+                            row.ConstantItem(60).Text(report.TxNumber);
+                            row.ConstantItem(37).Text(report.StaffCode ?? string.Empty);
+                            row.ConstantItem(66).Text(report.PurchaseNumber ?? string.Empty);
+                            row.ConstantItem(65).Text(report.SupplierName ?? string.Empty);
+                            row.ConstantItem(44);
+                            row.ConstantItem(162).Text(line.Description);
+                            row.ConstantItem(41).AlignRight().PaddingRight(4)
+                                .Text(line.Qty.ToString());
+                            row.ConstantItem(50).AlignRight().PaddingRight(4)
+                                .Text(StockRejectedMoney(line.UnitCost));
+                            row.ConstantItem(51).AlignRight()
+                                .Text(StockRejectedMoney(line.NetAmount));
+                            row.ConstantItem(61).AlignRight().PaddingRight(4)
+                                .Text(StockRejectedMoney(line.Gst, true));
+                            row.ConstantItem(54).AlignRight().PaddingRight(4)
+                                .Text(StockRejectedMoney(line.Pst, true));
+                            row.ConstantItem(65).AlignRight()
+                                .Text(StockRejectedGross(line.GrossAmount));
+                        });
+                    }
+
+                    column.Item().PaddingTop(3).PreventPageBreak().Column(totals =>
+                    {
+                        totals.Item().Row(row =>
+                        {
+                            row.ConstantItem(329);
+                            StockRejectedBox(row, 71, report.DateOfEntry.ToString("MMM dd, yyyy"));
+                            row.ConstantItem(20);
+                            StockRejectedBox(row, 51, report.TotalQty.ToString());
+                            row.ConstantItem(51);
+                            StockRejectedBox(row, 54, StockRejectedMoney(report.TotalNet));
+                            row.ConstantItem(10.6f);
+                            StockRejectedBox(row, 49.4f, StockRejectedMoney(report.TotalGst, true), 3);
+                            row.ConstantItem(6);
+                            StockRejectedBox(row, 48, StockRejectedMoney(report.TotalPst, true), 3);
+                            row.ConstantItem(6);
+                            StockRejectedBox(row, 60, StockRejectedGross(report.TotalGross), 3);
+                        });
+                        totals.Item().PaddingTop(3).PaddingLeft(330).LineHorizontal(3.5f);
+
+                        totals.Item().PaddingTop(9).Row(row =>
+                        {
+                            row.ConstantItem(334);
+                            row.ConstantItem(62).AlignRight()
+                                .Text(text => text.Span("Grand Total:").Bold());
+                            row.ConstantItem(24);
+                            row.ConstantItem(51).AlignRight()
+                                .Text(text => text.Span(report.TotalQty.ToString()).Bold());
+                            row.ConstantItem(51);
+                            row.ConstantItem(54).AlignRight()
+                                .Text(text => text.Span(StockRejectedMoney(report.TotalNet)).Bold());
+                            row.ConstantItem(10.6f);
+                            row.ConstantItem(49.4f).AlignRight().PaddingRight(3)
+                                .Text(text => text.Span(StockRejectedMoney(report.TotalGst, true)).Bold());
+                            row.ConstantItem(6);
+                            row.ConstantItem(48).AlignRight().PaddingRight(3)
+                                .Text(text => text.Span(StockRejectedMoney(report.TotalPst, true)).Bold());
+                            row.ConstantItem(6);
+                            row.ConstantItem(60).AlignRight()
+                                .Text(text => text.Span(StockRejectedGross(report.TotalGross)).Bold());
+                        });
+                        totals.Item().PaddingTop(3).PaddingLeft(330).LineHorizontal(3.5f);
+                    });
+                });
+            });
+        })
+        .WithMetadata(new DocumentMetadata
+        {
+            Title = $"Stock rejected {report.TxNumber}",
+            Author = "xOpti",
+            Subject = "Stock Rejected",
+            Creator = "xOpti Reporting",
+            Producer = "QuestPDF",
+            CreationDate = DateTime.UtcNow,
+        })
+        .GeneratePdf();
+
+        return new RenderedDocument(pdf, "application/pdf", $"{report.TxNumber}-stock-rejected.pdf");
+    }
+
+    private static void StockRejectedColumns(TableDescriptor table)
+    {
+        table.ColumnsDefinition(columns =>
+        {
+            columns.ConstantColumn(60);
+            columns.ConstantColumn(37);
+            columns.ConstantColumn(66);
+            columns.ConstantColumn(65);
+            columns.ConstantColumn(44);
+            columns.ConstantColumn(162);
+            columns.ConstantColumn(41);
+            columns.ConstantColumn(50);
+            columns.ConstantColumn(51);
+            columns.ConstantColumn(61);
+            columns.ConstantColumn(54);
+            columns.ConstantColumn(65);
+        });
+    }
+
+    private static void StockRejectedHeaderCell(
+        TableDescriptor table, string first, string second,
+        bool right = false, float rightPadding = 0, float leftPadding = 0)
+    {
+        IContainer cell = table.Cell()
+            .Background(Color.FromARGB(255, 192, 192, 192)).PaddingVertical(3);
+        if (leftPadding > 0) cell = cell.PaddingLeft(leftPadding);
+        if (right || rightPadding > 0) cell = cell.PaddingRight(rightPadding);
+        if (right) cell = cell.AlignRight();
+        cell.Text(text => text.Span(
+            second.Length > 0 ? first + "\n" + second : first).Bold().FontSize(10));
+    }
+
+    private static void StockRejectedBox(
+        RowDescriptor row, float width, string value, float rightPadding = 0)
+    {
+        row.ConstantItem(width)
+            .BorderTop(0.75f).BorderLeft(0.75f).BorderBottom(1f).BorderRight(1f)
+            .BorderColor(Colors.Black).PaddingRight(rightPadding).PaddingVertical(1)
+            .AlignRight().Text(text => text.Span(value).Bold());
+    }
+
+    private static string StockRejectedMoney(decimal value, bool currency = false) =>
+        (currency && value >= 0 ? "$" : string.Empty)
+        + value.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string StockRejectedGross(decimal value) =>
+        value < 0
+            ? $"(${Math.Abs(value):#,##0.00})"
+            : $"${value:#,##0.00}";
+
     private static void StockReceivedColumns(TableDescriptor table)
     {
         table.ColumnsDefinition(columns =>
