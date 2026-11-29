@@ -28,4 +28,6 @@ public interface IReportRenderer
 
     RenderedDocument RenderPrescriptionReport(
         PrescriptionReportDto report, ReportLetterheadDto letterhead);
+
+    RenderedDocument RenderStockAdjustment(StockAdjustmentReport report);
 }

@@ -351,4 +351,97 @@ describe('SpecialReportsPage', () => {
     wrapper.unmount()
   })
 
+  it('opens the Stock Adjustment Reference Number prompt', async () => {
+    const { wrapper, router } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+
+    await wrapper.findComponent({ name: 'VSelect' }).setValue('Stock Adjustment')
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    expect(document.body.querySelector('[data-testid="stock-adjustment-dialog"]')).not.toBeNull()
+    expect(push).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('opens the stock adjustment in a new tab', async () => {
+    let resolveResponse!: (response: Response) => void
+    const pending = new Promise<Response>((resolve) => { resolveResponse = resolve })
+    vi.spyOn(api, 'request').mockReturnValue(pending)
+    const preview = { opener: window, focus: vi.fn() } as unknown as Window
+    const open = vi.spyOn(window, 'open').mockReturnValue(preview)
+
+    const { wrapper } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    await wrapper.findComponent({ name: 'VSelect' }).setValue('Stock Adjustment')
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    await dialogField('stock-adjustment-number').setValue('00003136')
+    await dialogField('stock-adjustment-print').trigger('click')
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-testid="stock-adjustment-printing"]')).not.toBeNull()
+
+    resolveResponse(new Response(new Uint8Array([1, 2, 3]), { status: 200 }))
+    await flushPromises()
+
+    expect(open).toHaveBeenCalledWith(
+      '/api/v1/special-reports/stock-adjustment/preview?txNumber=00003136',
+      '_blank',
+    )
+    expect(document.body.querySelector('[data-testid="stock-adjustment-printing"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+
+  it.each([
+    ['Bar Code Tag', ['barcode-from-number', 'barcode-to-number'], ['34203', '34215'],
+      '/api/v1/special-reports/bar-code-tag/print',
+      '/api/v1/special-reports/bar-code-tag/preview?fromNumber=34203&toNumber=34215'],
+    ['Claims Receipt', ['claim-order-invoice-number'], ['RC00023372'],
+      '/api/v1/special-reports/claim-receipt/print',
+      '/api/v1/special-reports/claim-receipt/preview?orderInvoiceNumber=RC00023372'],
+    ['Invoice', ['invoice-number'], ['RC00038263'],
+      '/api/v1/special-reports/invoice/print',
+      '/api/v1/special-reports/invoice/preview?invoiceNumber=RC00038263'],
+    ['Order', ['order-number'], ['SA370151B'],
+      '/api/v1/special-reports/order/print',
+      '/api/v1/special-reports/order/preview?orderNumber=SA370151B'],
+    ['Prescription - By Order/Invoice Number', ['rx-tx-number'], ['SA18075'],
+      '/api/v1/special-reports/prescription-by-tx/print',
+      '/api/v1/special-reports/prescription-by-tx/preview?referenceNumber=SA18075'],
+    ['Stock Adjustment', ['stock-adjustment-number'], ['3163'],
+      '/api/v1/special-reports/stock-adjustment/print',
+      '/api/v1/special-reports/stock-adjustment/preview?txNumber=3163'],
+  ])('prints %s when Enter is pressed in the prompt', async (
+    report, fields, values, printUrl, previewUrl,
+  ) => {
+    vi.spyOn(api, 'request').mockResolvedValue(
+      new Response(new Uint8Array([1, 2, 3]), { status: 200 }))
+    const preview = { opener: window, focus: vi.fn() } as unknown as Window
+    const open = vi.spyOn(window, 'open').mockReturnValue(preview)
+
+    const { wrapper } = await mountInApp(SpecialReportsPage, {
+      path: '/admin/special-reports',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+    await wrapper.findComponent({ name: 'VSelect' }).setValue(report)
+    await wrapper.get('[data-testid="special-report-ok"]').trigger('click')
+    for (let index = 0; index < fields.length; index += 1) {
+      await dialogField(fields[index]).setValue(values[index])
+    }
+    await dialogField(fields[fields.length - 1]).trigger('keyup.enter')
+    await flushPromises()
+
+    expect(api.request).toHaveBeenCalledWith(printUrl, expect.objectContaining({ method: 'POST' }))
+    expect(open).toHaveBeenCalledWith(previewUrl, '_blank')
+    wrapper.unmount()
+  })
+
 })

@@ -89,6 +89,8 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfPrescriptionReportStore>();
         services.AddScoped<xOpti.Application.Reporting.IPrescriptionReportStore,
             Repositories.EfPrescriptionReportStore>();
+        services.AddScoped<xOpti.Application.Reporting.IStockAdjustmentStore,
+            Repositories.EfStockAdjustmentStore>();
         services.AddScoped<xOpti.Application.Inventory.GetInventorySummary.IInventorySummaryRepository,
             Repositories.EfInventorySummaryRepository>();
         services.AddScoped<xOpti.Application.Reference.IReferenceDirectory, Repositories.EfReferenceDirectory>();

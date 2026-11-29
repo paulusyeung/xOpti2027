@@ -55,6 +55,10 @@ const rxTxDialogOpen = ref(false)
 const rxTxNumber = ref('')
 const rxTxPrinting = ref(false)
 const rxTxError = ref<string | null>(null)
+const saDialogOpen = ref(false)
+const saNumber = ref('')
+const saPrinting = ref(false)
+const saError = ref<string | null>(null)
 
 const selectedReport = computed(() => REPORTS.find((report) => report.title === selected.value))
 
@@ -100,6 +104,11 @@ function open(): void {
     rxTxDialogOpen.value = true
     return
   }
+  if (selected.value === 'Stock Adjustment') {
+    saError.value = null
+    saDialogOpen.value = true
+    return
+  }
   if (selectedReport.value) {
     void router.push(selectedReport.value.to)
   }
@@ -133,7 +142,7 @@ async function problemMessage(response: Response, fallback: string): Promise<str
 async function printBarCodeTags(): Promise<void> {
   const from = fromNumber.value.trim()
   const to = toNumber.value.trim()
-  if (!from || !to) return
+  if (!from || !to || printing.value) return
   printing.value = true
   error.value = null
   const fallback = 'The bar code tag report could not be generated.'
@@ -164,7 +173,7 @@ async function printBarCodeTags(): Promise<void> {
 
 async function printClaimReceipt(): Promise<void> {
   const orderInvoice = orderInvoiceNumber.value.trim()
-  if (!orderInvoice) return
+  if (!orderInvoice || claimPrinting.value) return
   claimPrinting.value = true
   claimError.value = null
   const fallback = 'The claims receipt could not be generated.'
@@ -188,7 +197,7 @@ async function printClaimReceipt(): Promise<void> {
 
 async function printInvoice(): Promise<void> {
   const invoice = invoiceNumber.value.trim()
-  if (!invoice) return
+  if (!invoice || invoicePrinting.value) return
   invoicePrinting.value = true
   invoiceError.value = null
   const fallback = 'The invoice could not be generated.'
@@ -212,7 +221,7 @@ async function printInvoice(): Promise<void> {
 
 async function printOrder(): Promise<void> {
   const order = orderNumber.value.trim()
-  if (!order) return
+  if (!order || orderPrinting.value) return
   orderPrinting.value = true
   orderError.value = null
   const fallback = 'The order could not be generated.'
@@ -278,7 +287,7 @@ async function printPrescription(): Promise<void> {
 
 async function printPrescriptionByTx(): Promise<void> {
   const reference = rxTxNumber.value.trim()
-  if (!reference) return
+  if (!reference || rxTxPrinting.value) return
   rxTxPrinting.value = true
   rxTxError.value = null
   const fallback = 'The prescription could not be generated.'
@@ -297,6 +306,30 @@ async function printPrescriptionByTx(): Promise<void> {
     rxTxError.value = caught instanceof Error ? caught.message : fallback
   } finally {
     rxTxPrinting.value = false
+  }
+}
+
+async function printStockAdjustment(): Promise<void> {
+  const transaction = saNumber.value.trim()
+  if (!transaction || saPrinting.value) return
+  saPrinting.value = true
+  saError.value = null
+  const fallback = 'The stock adjustment could not be generated.'
+  try {
+    const response = await api.request('/api/v1/special-reports/stock-adjustment/print', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ transactionNumber: transaction, reason: 'stock adjustment print' }),
+    })
+    if (!response.ok) throw new Error(await problemMessage(response, fallback))
+    await response.blob()
+    const params = new URLSearchParams({ txNumber: transaction })
+    openPdfPreview(`/api/v1/special-reports/stock-adjustment/preview?${params}`)
+    saDialogOpen.value = false
+  } catch (caught) {
+    saError.value = caught instanceof Error ? caught.message : fallback
+  } finally {
+    saPrinting.value = false
   }
 }
 
@@ -342,6 +375,7 @@ function exit(): void {
                 label="From"
                 data-testid="barcode-from-number"
                 hide-details
+                @keyup.enter.prevent="printBarCodeTags()"
               />
             </v-col>
             <v-col cols="12" sm="2">
@@ -353,6 +387,7 @@ function exit(): void {
                 label="To"
                 data-testid="barcode-to-number"
                 hide-details
+                @keyup.enter.prevent="printBarCodeTags()"
               />
             </v-col>
           </v-row>
@@ -394,6 +429,7 @@ function exit(): void {
             label="Order/Invoice No."
             data-testid="claim-order-invoice-number"
             hide-details
+            @keyup.enter.prevent="printClaimReceipt()"
           />
           <p class="text-caption text-medium-emphasis mt-3 mb-0">
             Enter the RC order/invoice number printed on the claim, for example RC00023372.
@@ -433,6 +469,7 @@ function exit(): void {
             label="Enter Invoice No."
             data-testid="invoice-number"
             hide-details
+            @keyup.enter.prevent="printInvoice()"
           />
           <p class="text-caption text-medium-emphasis mt-3 mb-0">
             Enter the RC invoice number, for example RC00038263.
@@ -472,6 +509,7 @@ function exit(): void {
             label="Enter Order No."
             data-testid="order-number"
             hide-details
+            @keyup.enter.prevent="printOrder()"
           />
           <p class="text-caption text-medium-emphasis mt-3 mb-0">
             Enter the SA order number, for example SA370151B.
@@ -606,6 +644,7 @@ function exit(): void {
             label="Enter Reference No."
             data-testid="rx-tx-number"
             hide-details
+            @keyup.enter.prevent="printPrescriptionByTx()"
           />
           <p class="text-caption text-medium-emphasis mt-3 mb-0">
             Enter an order or invoice number, for example SA18075 or RC00023934.
@@ -628,6 +667,43 @@ function exit(): void {
             :loading="rxTxPrinting"
             data-testid="rx-tx-print"
             @click="printPrescriptionByTx"
+          >Print</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="saDialogOpen" max-width="480">
+      <v-card rounded="xl" data-testid="stock-adjustment-dialog">
+        <v-card-title>Stock Adjustment Reference Number</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model="saNumber"
+            label="Enter Stock Adjustment No."
+            data-testid="stock-adjustment-number"
+            hide-details
+            @keyup.enter.prevent="printStockAdjustment()"
+          />
+          <p class="text-caption text-medium-emphasis mt-3 mb-0">
+            Enter the number with or without the SJ prefix, for example 3163 (printed as SJ00003163).
+          </p>
+          <v-alert v-if="saError" type="error" variant="tonal" class="mt-3">{{ saError }}</v-alert>
+          <div
+            v-if="saPrinting"
+            class="d-flex align-center justify-center py-4"
+            data-testid="stock-adjustment-printing"
+          >
+            <v-progress-circular indeterminate color="primary" size="28" />
+            <span class="text-caption ml-3">Preparing PDF…</span>
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" data-testid="stock-adjustment-cancel" @click="saDialogOpen = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            :loading="saPrinting"
+            data-testid="stock-adjustment-print"
+            @click="printStockAdjustment"
           >Print</v-btn>
         </v-card-actions>
       </v-card>

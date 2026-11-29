@@ -1131,6 +1131,154 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                 table.Left.CornDia ?? "", table.Left.Pupil ?? ""],
         ]);
 
+    public RenderedDocument RenderStockAdjustment(StockAdjustmentReport report)
+    {
+        _ = new QuestPdfDocumentRenderer(options);
+
+        var now = DateTime.Now;
+        var amPm = now.Hour < 12 ? "AM" : "PM";
+
+        var pdf = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.Letter);
+                page.MarginLeft(54f);
+                page.MarginRight(66f);
+                page.MarginTop(50f);
+                page.MarginBottom(40f);
+                page.DefaultTextStyle(style => style.FontFamily(ReportFontFamily).FontSize(9));
+
+                page.Header().Column(header =>
+                {
+                    header.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text("Rpt: Stock Adjustment");
+                        row.RelativeItem().AlignRight().Text(text =>
+                        {
+                            text.Span($"Printed on: {now:MMM dd, yyyy}  {now:hh:mm} {amPm}");
+                            text.Span("        Page : ");
+                            text.CurrentPageNumber();
+                        });
+                    });
+
+                    header.Item().PaddingTop(9).Text(
+                        "The Optical Centre, Richmond - Stock Adjustment").Bold().FontSize(11);
+
+                    header.Item().PaddingTop(21).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.ConstantColumn(90);
+                            columns.ConstantColumn(36);
+                            columns.ConstantColumn(72);
+                            columns.RelativeColumn();
+                            columns.ConstantColumn(55);
+                            columns.ConstantColumn(50);
+                        });
+                        StockAdjustmentRow(table,
+                            "Adjustment", "Staff", "Reference", string.Empty, string.Empty, string.Empty);
+                        StockAdjustmentRow(table,
+                            "Number", "Code", "Number", "Particulars", "Quantity", "Amount");
+                    });
+                });
+
+                page.Content().Column(column =>
+                {
+                    column.Item().PreventPageBreak().Column(block =>
+                    {
+                        block.Item().PaddingTop(3).Text(
+                            report.DateOfEntry.ToString("MMM dd, yyyy"));
+
+                        block.Item().PaddingTop(7).Table(table =>
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.ConstantColumn(90);
+                                columns.ConstantColumn(36);
+                                columns.ConstantColumn(72);
+                                columns.RelativeColumn();
+                                columns.ConstantColumn(55);
+                                columns.ConstantColumn(50);
+                            });
+                            StockAdjustmentRow(table,
+                                report.TxNumber, report.StaffCode ?? string.Empty,
+                                report.RefNumber ?? string.Empty, string.Empty, string.Empty, string.Empty);
+                        });
+                    });
+
+                    foreach (var line in report.Lines)
+                    {
+                        column.Item().Row(row =>
+                        {
+                            row.ConstantItem(48);
+                            row.RelativeItem().Text(line.Description);
+                            row.ConstantItem(9);
+                            row.ConstantItem(55).AlignRight().Text(line.Qty.ToString());
+                            row.ConstantItem(50).AlignRight()
+                                .Text(StockAdjustmentMoney(line.Amount));
+                        });
+                    }
+
+                    column.Item().PreventPageBreak().Column(totals =>
+                    {
+                        totals.Item().PaddingTop(4).PaddingLeft(300).LineHorizontal(0.75f);
+
+                        totals.Item().PaddingTop(3).Row(row =>
+                        {
+                            row.RelativeItem();
+                            row.ConstantItem(117).AlignRight()
+                                .Text(report.DateOfEntry.ToString("MMM dd, yyyy"));
+                            row.ConstantItem(55).AlignRight().Text(report.TotalQty.ToString());
+                            row.ConstantItem(50).AlignRight()
+                                .Text(StockAdjustmentMoney(report.TotalAmount));
+                        });
+
+                        totals.Item().PaddingTop(4).PaddingLeft(300).LineHorizontal(0.75f);
+
+                        totals.Item().PaddingTop(9).Row(row =>
+                        {
+                            row.RelativeItem();
+                            row.ConstantItem(117).AlignRight().Text("Grand Total:");
+                            row.ConstantItem(55).AlignRight().Text(report.TotalQty.ToString());
+                            row.ConstantItem(50).AlignRight()
+                                .Text(StockAdjustmentMoney(report.TotalAmount));
+                        });
+
+                        totals.Item().PaddingTop(4).PaddingLeft(300).LineHorizontal(0.75f);
+                        totals.Item().PaddingTop(2.5f).PaddingLeft(300).LineHorizontal(0.75f);
+                    });
+                });
+            });
+        })
+        .WithMetadata(new DocumentMetadata
+        {
+            Title = $"Stock adjustment {report.TxNumber}",
+            Author = "xOpti",
+            Subject = "Stock Adjustment",
+            Creator = "xOpti Reporting",
+            Producer = "QuestPDF",
+            CreationDate = DateTime.UtcNow,
+        })
+        .GeneratePdf();
+
+        return new RenderedDocument(pdf, "application/pdf", $"{report.TxNumber}-stock-adjustment.pdf");
+    }
+
+    private static void StockAdjustmentRow(TableDescriptor table,
+        string first, string second, string third, string fourth, string fifth, string sixth)
+    {
+        table.Cell().Text(first);
+        table.Cell().Text(second);
+        table.Cell().Text(third);
+        table.Cell().Text(fourth);
+        table.Cell().AlignRight().Text(fifth);
+        table.Cell().AlignRight().Text(sixth);
+    }
+
+    private static string StockAdjustmentMoney(decimal value) =>
+        value.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);
+
     public RenderedDocument RenderClaimReceiptReport(
         ClaimReceiptReport report, ReportLetterheadDto letterhead)
     {
