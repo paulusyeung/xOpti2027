@@ -13,6 +13,7 @@ interface ReferenceItem {
   name: string
   parent?: string | null
   detail?: string | null
+  phoneCode?: string | null
 }
 
 interface DialogPayload {
@@ -32,6 +33,7 @@ const columns = computed<GridColumn[]>(() => [
   { key: 'key', title: page.value.keyLabel, sortable: true },
   { key: 'name', title: page.value.nameLabel, sortable: true },
   ...(page.value.parentLabel ? [{ key: 'parent', title: page.value.parentLabel, sortable: true }] : []),
+  ...(page.value.phoneCodeLabel ? [{ key: 'phoneCode', title: page.value.phoneCodeLabel, sortable: true }] : []),
   ...(page.value.detailLabel ? [{ key: 'detail', title: page.value.detailLabel, sortable: true }] : []),
 ])
 

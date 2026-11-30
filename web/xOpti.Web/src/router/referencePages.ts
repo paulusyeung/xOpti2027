@@ -14,6 +14,7 @@ export interface ReferencePage {
   nameLabel: string
   parentLabel?: string
   detailLabel?: string
+  phoneCodeLabel?: string
 }
 
 export const REFERENCE_PAGES: readonly ReferencePage[] = [
@@ -101,6 +102,7 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
     label: 'City', id: 'cities', kind: 'City',
     title: 'Cities', subtitle: 'Maintain the cities used in customer, supplier and doctor addresses.',
     keyLabel: 'Code', nameLabel: 'City', parentLabel: 'Province / Country',
+    phoneCodeLabel: 'Phone Code',
   },
   {
     label: 'Province', id: 'provinces', kind: 'Province',

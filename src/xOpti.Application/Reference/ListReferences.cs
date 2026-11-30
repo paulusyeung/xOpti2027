@@ -35,7 +35,8 @@ public sealed record ReferenceItemDto(
     string Key,
     string Name,
     string? Parent = null,
-    string? Detail = null);
+    string? Detail = null,
+    string? PhoneCode = null);
 
 public sealed record ListReferencesQuery(
     ReferenceKind Kind,

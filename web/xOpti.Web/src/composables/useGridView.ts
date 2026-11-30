@@ -12,9 +12,15 @@ export interface GridViewSettings {
 }
 
 const STORAGE_PREFIX = 'xopti.grid.view.'
+const STORAGE_VERSION = 2
 
 const DIRECTIONS: readonly GridSortDirection[] = ['asc', 'desc']
 const VIEW_MODES: readonly GridViewMode[] = ['table', 'card']
+
+interface StoredViewSettings extends Partial<GridViewSettings> {
+  version?: number
+  knownColumns?: string[]
+}
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
@@ -27,11 +33,25 @@ export function useGridView(viewId: string, defaults: GridViewSettings) {
     try {
       const raw = localStorage.getItem(storageKey)
       if (raw) {
-        const parsed = JSON.parse(raw) as Partial<GridViewSettings>
+        const parsed = JSON.parse(raw) as StoredViewSettings
+        const storedVisible = isStringArray(parsed.visibleColumns) && parsed.visibleColumns.length > 0
+          ? parsed.visibleColumns
+          : null
+        const knownColumns = isStringArray(parsed.knownColumns) ? parsed.knownColumns : null
+        const visibleColumns = storedVisible ? [...storedVisible] : [...defaults.visibleColumns]
+
+        // Columns added to a grid after the user last saved it start visible.
+        // Version 1 stored no column inventory, so re-show every available
+        // column once to migrate existing users.
+        const additions = parsed.version === STORAGE_VERSION && knownColumns
+          ? defaults.visibleColumns.filter((column) => !knownColumns.includes(column))
+          : defaults.visibleColumns
+        for (const column of additions) {
+          if (!visibleColumns.includes(column)) visibleColumns.push(column)
+        }
+
         return {
-          visibleColumns: isStringArray(parsed.visibleColumns) && parsed.visibleColumns.length > 0
-            ? parsed.visibleColumns
-            : [...defaults.visibleColumns],
+          visibleColumns,
           sortKey: typeof parsed.sortKey === 'string' ? parsed.sortKey : defaults.sortKey,
           sortDirection: DIRECTIONS.includes(parsed.sortDirection as GridSortDirection)
             ? parsed.sortDirection as GridSortDirection
@@ -65,7 +85,11 @@ export function useGridView(viewId: string, defaults: GridViewSettings) {
 
   watch(settings, (value) => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(value))
+      localStorage.setItem(storageKey, JSON.stringify({
+        version: STORAGE_VERSION,
+        knownColumns: [...defaults.visibleColumns],
+        ...value,
+      }))
     } catch {
       // Customisation still applies for this session when storage is blocked.
     }

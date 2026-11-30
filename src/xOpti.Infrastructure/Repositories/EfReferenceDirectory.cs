@@ -63,7 +63,8 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
             query = query.Where(city => EF.Functions.ILike(city.CityName, term)
                 || EF.Functions.ILike(city.Code.ToString(), term)
                 || EF.Functions.ILike(city.ProvinceCode, term)
-                || EF.Functions.ILike(city.CountryCode, term));
+                || EF.Functions.ILike(city.CountryCode, term)
+                || (city.CityPhoneCode != null && EF.Functions.ILike(city.CityPhoneCode, term)));
         }
 
         if (int.TryParse(afterKey, out var afterCode))
@@ -76,7 +77,8 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
             nameof(ReferenceKind.City),
             city.Code.ToString(),
             city.CityName,
-            $"{city.ProvinceCode}/{city.CountryCode}")).ToList();
+            $"{city.ProvinceCode}/{city.CountryCode}",
+            PhoneCode: city.CityPhoneCode)).ToList();
     }
 
     private async Task<IReadOnlyList<ReferenceItemDto>> ProvincesAsync(

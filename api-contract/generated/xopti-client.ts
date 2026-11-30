@@ -8081,6 +8081,7 @@ export interface components {
             name: string;
             parent?: null | string;
             detail?: null | string;
+            phoneCode?: null | string;
         };
         /** @enum {unknown} */
         ReferenceKind: "City" | "Province" | "Country" | "Department" | "Class" | "Category" | "Brand" | "Material" | "TaxMethod" | "PaymentMethod" | "Add" | "Doctor" | "Branch" | "JobTitle" | "JobNature" | "Salutation";

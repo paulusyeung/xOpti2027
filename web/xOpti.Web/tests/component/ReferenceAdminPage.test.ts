@@ -12,7 +12,7 @@ import {
 } from '@/router/referencePages'
 
 const page = {
-  items: [{ kind: 'Brand', key: 'B1', name: 'Beta Brand', parent: null, detail: null }],
+  items: [{ kind: 'Brand', key: 'B1', name: 'Beta Brand', parent: null, detail: null, phoneCode: '416' }],
   nextCursor: null,
 }
 
@@ -318,6 +318,42 @@ describe('ReferenceAdminPage', () => {
 
     expect(dialogWrapper().find('[data-testid="reference-referenced-hint"]').exists()).toBe(true)
     expect(dialogWrapper().text()).toContain('referenced by 2 record')
+    wrapper.unmount()
+  })
+
+  it('shows the phone code column on the city page', async () => {
+    stubApi()
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/cities',
+      pinia,
+    })
+    await flushPromises()
+
+    const headers = wrapper.findAll('thead th').map((th) => th.text())
+    expect(headers).toEqual(['Code', 'City', 'Province / Country', 'Phone Code'])
+    expect(wrapper.get('[data-testid="grid-row-B1"]').text()).toContain('416')
+    wrapper.unmount()
+  })
+
+  it('shows newly added columns for views saved before the column existed', async () => {
+    localStorage.setItem('xopti.grid.view.cities', JSON.stringify({
+      visibleColumns: ['key', 'name', 'parent'],
+      sortKey: 'name',
+      sortDirection: 'asc',
+      checkboxMode: false,
+      viewMode: 'table',
+    }))
+    stubApi()
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/cities',
+      pinia,
+    })
+    await flushPromises()
+
+    const headers = wrapper.findAll('thead th').map((th) => th.text())
+    expect(headers).toEqual(['Code', 'City', 'Province / Country', 'Phone Code'])
     wrapper.unmount()
   })
 

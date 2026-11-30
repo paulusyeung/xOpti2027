@@ -13026,6 +13026,12 @@
               "null",
               "string"
             ]
+          },
+          "phoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
