@@ -320,6 +320,34 @@ describe('ReferenceAdminPage', () => {
     expect(dialogWrapper().text()).toContain('referenced by 2 record')
     wrapper.unmount()
   })
+
+  it('closes the sorting menu after choosing a direction', async () => {
+    stubApi()
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/countries',
+      pinia,
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="grid-sort-button"]').trigger('click')
+    await flushPromises()
+
+    const directionButtons = Array.from(
+      document.body.querySelectorAll('[data-testid="grid-sort-direction"] .v-btn'),
+    ) as HTMLElement[]
+    const ascending = directionButtons.find((button) => button.textContent?.includes('Ascending'))
+    expect(ascending).toBeDefined()
+
+    ascending!.click()
+    await flushPromises()
+
+    const overlay = document.body
+      .querySelector('[data-testid="grid-sort-direction"]')
+      ?.closest('.v-overlay') as HTMLElement | null
+    expect(overlay === null || !overlay.classList.contains('v-overlay--active')).toBe(true)
+    wrapper.unmount()
+  })
 })
 
 describe('reference pages', () => {

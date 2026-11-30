@@ -45,6 +45,13 @@ const view: GridView = useGridView(props.viewId, {
   viewMode: 'table',
 })
 
+const sortMenuOpen = ref(false)
+
+function selectSortDirection(direction: 'asc' | 'desc'): void {
+  view.sortDirection.value = direction
+  sortMenuOpen.value = false
+}
+
 const searchModel = computed({
   get: () => props.search,
   set: (value: string | null) => emit('update:search', value ?? ''),
@@ -203,7 +210,7 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
             </v-list>
           </v-menu>
 
-          <v-menu location="bottom" :close-on-content-click="false">
+          <v-menu location="bottom" :close-on-content-click="false" v-model="sortMenuOpen">
             <template #activator="{ props: activatorProps }">
               <v-btn
                 v-bind="activatorProps"
@@ -237,8 +244,8 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
                 data-testid="grid-sort-direction"
                 @update:model-value="view.sortDirection.value = $event"
               >
-                <v-btn value="asc">Ascending</v-btn>
-                <v-btn value="desc">Descending</v-btn>
+                <v-btn value="asc" @click="selectSortDirection('asc')">Ascending</v-btn>
+                <v-btn value="desc" @click="selectSortDirection('desc')">Descending</v-btn>
               </v-btn-toggle>
             </v-card>
           </v-menu>
