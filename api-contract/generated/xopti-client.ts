@@ -1236,6 +1236,7 @@ export interface paths {
                     search?: string;
                     cursor?: string;
                     pageSize?: number | string;
+                    country?: string;
                 };
                 header?: never;
                 path: {
@@ -8096,6 +8097,7 @@ export interface components {
             paymentNameShort: null | string;
             /** Format: double */
             exchangeRate: null | number | string;
+            phoneCode: null | string;
             reason: string;
         };
         RefundableInvoiceDto: {

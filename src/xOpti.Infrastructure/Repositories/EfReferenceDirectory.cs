@@ -13,6 +13,7 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
         string? search,
         string? afterKey,
         int limit,
+        string? country,
         CancellationToken cancellationToken)
     {
         var retired = await context.EntityRetirements.AsNoTracking()
@@ -20,7 +21,7 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
             .Select(row => row.EntityKey)
             .ToListAsync(cancellationToken);
 
-        var rows = await FetchAsync(kind, search, afterKey, limit + retired.Count, cancellationToken);
+        var rows = await FetchAsync(kind, search, afterKey, limit + retired.Count, country, cancellationToken);
         return retired.Count == 0
             ? rows
             : rows.Where(row => !retired.Contains(row.Key, StringComparer.Ordinal)).Take(limit).ToList();
@@ -31,11 +32,12 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
         string? search,
         string? afterKey,
         int limit,
+        string? country,
         CancellationToken cancellationToken) =>
         kind switch
         {
             ReferenceKind.City => CitiesAsync(search, afterKey, limit, cancellationToken),
-            ReferenceKind.Province => ProvincesAsync(search, afterKey, limit, cancellationToken),
+            ReferenceKind.Province => ProvincesAsync(search, afterKey, limit, country, cancellationToken),
             ReferenceKind.Country => CountriesAsync(search, afterKey, limit, cancellationToken),
             ReferenceKind.Department => DepartmentsAsync(search, afterKey, limit, cancellationToken),
             ReferenceKind.Class => ClassesAsync(search, afterKey, limit, cancellationToken),
@@ -82,9 +84,16 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
     }
 
     private async Task<IReadOnlyList<ReferenceItemDto>> ProvincesAsync(
-        string? search, string? afterKey, int limit, CancellationToken ct)
+        string? search, string? afterKey, int limit, string? country, CancellationToken ct)
     {
         var query = context.Provinces.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(country))
+        {
+            var countryCode = country.Trim().ToUpperInvariant();
+            query = query.Where(row => context.Cities.Any(city =>
+                city.CountryCode == countryCode && city.ProvinceCode == row.ProvinceCode));
+        }
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = $"%{search.Trim()}%";

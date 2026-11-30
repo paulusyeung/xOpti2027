@@ -18,7 +18,8 @@ public sealed record ReferenceMutation(
     string? InventoryMethod = null,
     string? TaxMethod = null,
     string? PaymentNameShort = null,
-    double? ExchangeRate = null);
+    double? ExchangeRate = null,
+    string? PhoneCode = null);
 
 public sealed record ReferenceRecord(
     ReferenceKind Kind,
@@ -30,7 +31,8 @@ public sealed record ReferenceRecord(
     string? InventoryMethod,
     string? TaxMethod,
     string? PaymentNameShort,
-    double? ExchangeRate);
+    double? ExchangeRate,
+    string? PhoneCode = null);
 
 public interface IReferenceWriter
 {
@@ -115,7 +117,14 @@ public sealed class ReferenceMutationValidator : AbstractValidator<ReferenceMuta
         });
 
         When(x => x.Kind == ReferenceKind.City, () =>
-            RuleFor(x => x.Key).Must(key => int.TryParse(key, out _)).WithMessage("City key must be numeric."));
+        {
+            RuleFor(x => x.Key).Must(key => int.TryParse(key, out _)).WithMessage("City key must be numeric.");
+            RuleFor(x => x.PhoneCode).MaximumLength(4);
+            RuleFor(x => x.Parent)
+                .NotEmpty()
+                .Matches(@"^[^/]+/[^/]+$")
+                .WithMessage("City province/country must be entered as province/country.");
+        });
 
         When(x => x.Kind == ReferenceKind.Doctor, () =>
             RuleFor(x => x.Key).Must(key => int.TryParse(key, out _)).WithMessage("Doctor key must be numeric."));
@@ -146,7 +155,7 @@ public sealed class CreateReferenceCommandValidator : AbstractValidator<CreateRe
     public CreateReferenceCommandValidator()
     {
         RuleFor(x => x.Input).NotNull().SetValidator(new ReferenceMutationValidator());
-        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleFor(x => x.Reason).MaximumLength(500);
     }
 }
 
@@ -155,7 +164,7 @@ public sealed class UpdateReferenceCommandValidator : AbstractValidator<UpdateRe
     public UpdateReferenceCommandValidator()
     {
         RuleFor(x => x.Input).NotNull().SetValidator(new ReferenceMutationValidator());
-        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleFor(x => x.Reason).MaximumLength(500);
     }
 }
 
@@ -209,7 +218,8 @@ public sealed class CreateReferenceHandler(
             mutation.Parent,
             mutation.Kind == ReferenceKind.Category
                 ? $"costing {mutation.CostingMethod}, inventory {mutation.InventoryMethod}, tax {mutation.TaxMethod}"
-                : null);
+                : null,
+            mutation.Kind == ReferenceKind.City ? mutation.PhoneCode : null);
 }
 
 public sealed class UpdateReferenceHandler(
@@ -238,7 +248,7 @@ public sealed class UpdateReferenceHandler(
     private static ReferenceMutation ToMutation(ReferenceRecord record) =>
         new(record.Kind, record.Key, record.Name, record.Parent, record.SummaryFlag,
             record.CostingMethod, record.InventoryMethod, record.TaxMethod,
-            record.PaymentNameShort, record.ExchangeRate);
+            record.PaymentNameShort, record.ExchangeRate, record.PhoneCode);
 }
 
 public sealed class RetireReferenceHandler(
@@ -285,5 +295,5 @@ public sealed class RetireReferenceHandler(
     private static ReferenceMutation ToMutation(ReferenceRecord record) =>
         new(record.Kind, record.Key, record.Name, record.Parent, record.SummaryFlag,
             record.CostingMethod, record.InventoryMethod, record.TaxMethod,
-            record.PaymentNameShort, record.ExchangeRate);
+            record.PaymentNameShort, record.ExchangeRate, record.PhoneCode);
 }

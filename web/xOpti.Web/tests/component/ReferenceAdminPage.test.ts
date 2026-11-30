@@ -29,8 +29,10 @@ function stubApi(handler: (url: string, method: string) => Response | undefined 
     const url = request ? request.url : String(input)
     const method = request ? request.method : (init?.method ?? 'GET')
     if (url.includes('/api/v1/auth/csrf-token')) return json({ token: 'csrf' })
+    const custom = handler(url, method)
+    if (custom) return custom
     if (url.includes('/api/v1/admin/reference') && method === 'GET') return json(page)
-    return handler(url, method) ?? json({}, 404)
+    return json({}, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -354,6 +356,80 @@ describe('ReferenceAdminPage', () => {
 
     const headers = wrapper.findAll('thead th').map((th) => th.text())
     expect(headers).toEqual(['Code', 'City', 'Province / Country', 'Phone Code'])
+    wrapper.unmount()
+  })
+
+  it('edits city phone code with country-filtered province options', async () => {
+    const fetchMock = stubApi((url, method) => {
+      if (url.includes('/admin/reference/City') && method === 'GET') {
+        return json({
+          items: [{
+            kind: 'City', key: '1001', name: 'TORONTO', parent: 'ON/CA', detail: null, phoneCode: '416',
+          }],
+          nextCursor: null,
+        })
+      }
+      if (url.includes('/admin/reference/Country') && method === 'GET') {
+        return json({
+          items: [
+            { kind: 'Country', key: 'CA', name: 'Canada', parent: null, detail: null, phoneCode: null },
+            { kind: 'Country', key: 'UR', name: 'United States', parent: null, detail: null, phoneCode: null },
+          ],
+          nextCursor: null,
+        })
+      }
+      if (url.includes('/admin/reference/Province') && method === 'GET') {
+        const country = new URL(url).searchParams.get('country')
+        return json({
+          items: country === 'CA'
+            ? [{ kind: 'Province', key: 'ON', name: 'Ontario', parent: null, detail: null, phoneCode: null }]
+            : [{ kind: 'Province', key: 'NY', name: 'New York', parent: null, detail: null, phoneCode: null }],
+          nextCursor: null,
+        })
+      }
+      if (method === 'PUT') {
+        return json({ kind: 'City', key: '1001', name: 'TORONTO', parent: 'ON/CA', phoneCode: '905' })
+      }
+      return undefined
+    })
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/cities',
+      pinia,
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="grid-link-1001"]').trigger('click')
+    await flushPromises()
+    await flushPromises()
+
+    const dialog = dialogWrapper()
+    expect((dialog.get('[data-testid="reference-phone-code"] input').element as HTMLInputElement).value)
+      .toBe('416')
+    expect(dialog.get('[data-testid="reference-country"]').text()).toContain('Canada')
+
+    const calls = fetchMock.mock.calls.map(([input, init]) => {
+      const request = input instanceof Request ? input : null
+      return { url: request ? request.url : String(input), method: request ? request.method : (init?.method ?? 'GET') }
+    })
+    expect(calls.some((call) => call.url.includes('/Province') && call.url.includes('country=CA'))).toBe(true)
+
+    await dialog.get('[data-testid="reference-phone-code"] input').setValue('905')
+    await dialog.get('[data-testid="reference-submit"]').trigger('click')
+    await flushPromises()
+
+    const putCall = fetchMock.mock.calls.find(([input, init]) => {
+      const request = input instanceof Request ? input : null
+      return (request ? request.method : init?.method) === 'PUT'
+    })
+    const putInput = putCall![0]
+    const rawBody = putInput instanceof Request
+      ? await putInput.clone().text()
+      : String((putCall![1] as RequestInit).body)
+    const body = JSON.parse(rawBody)
+    expect(body.phoneCode).toBe('905')
+    expect(body.parent).toBe('ON/CA')
+    expect(body.reason).toBe('')
     wrapper.unmount()
   })
 

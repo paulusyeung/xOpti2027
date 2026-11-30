@@ -16,7 +16,8 @@ public sealed class EfReferenceWriter(XOptiDbContext context) : IReferenceWriter
                 if (!int.TryParse(key, out var cityCode)) return null;
                 var city = await context.Cities.AsNoTracking().SingleOrDefaultAsync(x => x.Code == cityCode, ct);
                 return city is null ? null : new ReferenceRecord(kind, key, city.CityName,
-                    $"{city.ProvinceCode}/{city.CountryCode}", null, null, null, null, null, null);
+                    $"{city.ProvinceCode}/{city.CountryCode}", null, null, null, null, null, null,
+                    city.CityPhoneCode);
             case ReferenceKind.Province:
                 var province = await context.Provinces.AsNoTracking().SingleOrDefaultAsync(x => x.ProvinceCode == key, ct);
                 return province is null ? null : new ReferenceRecord(kind, key, province.ProvinceName,
@@ -184,6 +185,7 @@ public sealed class EfReferenceWriter(XOptiDbContext context) : IReferenceWriter
                 {
                     Code = int.Parse(m.Key), CityName = m.Name,
                     ProvinceCode = cityParent[0], CountryCode = cityParent[1],
+                    CityPhoneCode = m.PhoneCode,
                 });
                 break;
             case ReferenceKind.Province:
@@ -263,7 +265,15 @@ public sealed class EfReferenceWriter(XOptiDbContext context) : IReferenceWriter
         switch (m.Kind)
         {
             case ReferenceKind.City when int.TryParse(m.Key, out var code):
-                (await context.Cities.SingleAsync(x => x.Code == code, ct)).CityName = m.Name;
+                var city = await context.Cities.SingleAsync(x => x.Code == code, ct);
+                city.CityName = m.Name;
+                city.CityPhoneCode = m.PhoneCode;
+                if (m.Parent is not null)
+                {
+                    var cityParent = Split(m.Parent, 2);
+                    city.ProvinceCode = cityParent[0];
+                    city.CountryCode = cityParent[1];
+                }
                 break;
             case ReferenceKind.Province:
                 (await context.Provinces.SingleAsync(x => x.ProvinceCode == m.Key, ct)).ProvinceName = m.Name;

@@ -582,11 +582,12 @@ public static class Endpoints
             string? search,
             string? cursor,
             int? pageSize,
+            string? country,
             IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new ListReferencesQuery(kind, search, cursor, pageSize ?? 50), cancellationToken);
+                new ListReferencesQuery(kind, search, cursor, pageSize ?? 50, country), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
@@ -2360,11 +2361,12 @@ public sealed record ReferenceMutationRequest(
     string? TaxMethod,
     string? PaymentNameShort,
     double? ExchangeRate,
+    string? PhoneCode,
     string Reason)
 {
     public ReferenceMutation ToMutation(ReferenceKind kind) => new(
         kind, Key, Name, Parent, SummaryFlag, CostingMethod, InventoryMethod, TaxMethod,
-        PaymentNameShort, ExchangeRate);
+        PaymentNameShort, ExchangeRate, PhoneCode);
 }
 
 public sealed record RetireReferenceRequest(string Key, string Reason, bool ConfirmReferenced);

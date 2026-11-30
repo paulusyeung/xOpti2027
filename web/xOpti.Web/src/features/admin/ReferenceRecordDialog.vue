@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, reactive, watch } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { api, unwrap } from '@/api/client'
 import type { ReferencePage } from '@/router/referencePages'
 
 interface RecordLike {
@@ -7,6 +8,12 @@ interface RecordLike {
   name: string
   parent?: string | null
   detail?: string | null
+  phoneCode?: string | null
+}
+
+interface SelectOption {
+  value: string
+  title: string
 }
 
 const props = withDefaults(defineProps<{
@@ -30,6 +37,7 @@ const emit = defineEmits<{
     key: string
     name: string
     parent: string | null
+    phoneCode: string | null
     reason: string
     confirmReferenced: boolean
   }]
@@ -83,9 +91,70 @@ const form = reactive({
   key: '',
   name: '',
   parent: '',
+  phoneCode: '',
+  provinceCode: '',
+  countryCode: '',
   reason: '',
   confirmReferenced: false,
 })
+
+const countryOptions = ref<SelectOption[]>([])
+const provinceOptions = ref<SelectOption[]>([])
+const allProvinceOptions = ref<SelectOption[]>([])
+const optionsLoading = ref(false)
+
+async function fetchOptions(kind: 'Country' | 'Province', country?: string): Promise<SelectOption[]> {
+  const result = await unwrap(await api.client.GET('/api/v1/admin/reference/{kind}', {
+    params: {
+      path: { kind },
+      query: { pageSize: 200, ...(country ? { country } : {}) },
+    },
+  }))
+  return result.items.map((item) => ({ value: item.key, title: item.name }))
+}
+
+async function loadProvinceOptions(countryCode: string): Promise<void> {
+  if (allProvinceOptions.value.length === 0) {
+    allProvinceOptions.value = await fetchOptions('Province')
+  }
+  if (!countryCode) {
+    provinceOptions.value = allProvinceOptions.value
+    return
+  }
+  const filtered = await fetchOptions('Province', countryCode)
+  // The migrated province table has no country column; when the selected
+  // country has no cities yet, keep the full list selectable.
+  provinceOptions.value = filtered.length > 0 ? filtered : allProvinceOptions.value
+}
+
+async function loadLocationOptions(): Promise<void> {
+  optionsLoading.value = true
+  try {
+    if (countryOptions.value.length === 0) {
+      countryOptions.value = await fetchOptions('Country')
+    }
+    await loadProvinceOptions(form.countryCode)
+  } catch {
+    // Leave the selects empty when the lookup fails; save still reports errors.
+  } finally {
+    optionsLoading.value = false
+  }
+}
+
+async function onCountryChange(value: string | null): Promise<void> {
+  form.countryCode = value ?? ''
+  optionsLoading.value = true
+  try {
+    await loadProvinceOptions(form.countryCode)
+    if (!provinceOptions.value.some((option) => option.value === form.provinceCode)) {
+      form.provinceCode = ''
+    }
+  } catch {
+    // Keep the previous province options when the lookup fails.
+  } finally {
+    optionsLoading.value = false
+  }
+}
 
 watch(
   () => [props.modelValue, props.mode, props.record] as const,
@@ -94,11 +163,16 @@ watch(
     form.key = record?.key ?? ''
     form.name = record?.name ?? ''
     form.parent = record?.parent ?? ''
+    form.phoneCode = record?.phoneCode ?? ''
+    const [provinceCode = '', countryCode = ''] = (record?.parent ?? '').split('/')
+    form.provinceCode = provinceCode
+    form.countryCode = countryCode
     form.reason = ''
     form.confirmReferenced = false
     if (mode === 'view') {
       form.confirmReferenced = false
     }
+    if (props.page.kind === 'City') void loadLocationOptions()
   },
   { immediate: true },
 )
@@ -108,10 +182,14 @@ function close(): void {
 }
 
 function submit(): void {
+  const cityParent = form.provinceCode && form.countryCode
+    ? `${form.provinceCode}/${form.countryCode}`
+    : null
   emit('save', {
     key: form.key,
     name: form.name,
-    parent: form.parent || null,
+    parent: props.page.kind === 'City' ? cityParent : form.parent || null,
+    phoneCode: props.page.kind === 'City' ? form.phoneCode.trim() || null : null,
     reason: form.reason,
     confirmReferenced: form.confirmReferenced,
   })
@@ -171,7 +249,43 @@ function submit(): void {
               data-testid="reference-name"
             />
           </v-col>
-          <v-col v-if="page.parentLabel" cols="12">
+          <template v-if="page.kind === 'City'">
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.provinceCode"
+                :items="provinceOptions"
+                item-title="title"
+                item-value="value"
+                label="Province"
+                :readonly="mode === 'view' || mode === 'retire'"
+                :loading="optionsLoading"
+                data-testid="reference-province"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-select
+                :model-value="form.countryCode"
+                :items="countryOptions"
+                item-title="title"
+                item-value="value"
+                label="Country"
+                :readonly="mode === 'view' || mode === 'retire'"
+                :loading="optionsLoading"
+                data-testid="reference-country"
+                @update:model-value="onCountryChange"
+              />
+            </v-col>
+            <v-col cols="12" sm="4">
+              <v-text-field
+                v-model="form.phoneCode"
+                label="Phone Code"
+                maxlength="4"
+                :readonly="mode === 'view' || mode === 'retire'"
+                data-testid="reference-phone-code"
+              />
+            </v-col>
+          </template>
+          <v-col v-else-if="page.parentLabel" cols="12">
             <v-text-field
               v-model="form.parent"
               :label="page.parentLabel"
@@ -201,7 +315,7 @@ function submit(): void {
         <v-text-field
           v-if="mode !== 'view'"
           v-model="form.reason"
-          :label="mode === 'retire' ? 'Retirement reason' : 'Reason (recorded in the audit trail)'"
+          :label="mode === 'retire' ? 'Retirement reason' : 'Reason (optional)'"
           data-testid="reference-reason"
           class="mt-2"
         />

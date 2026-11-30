@@ -20,6 +20,7 @@ interface DialogPayload {
   key: string
   name: string
   parent: string | null
+  phoneCode: string | null
   reason: string
   confirmReferenced: boolean
 }
@@ -146,6 +147,7 @@ function mutationBody(payload: DialogPayload) {
     taxMethod: isCategory.value ? form.taxMethod : null,
     paymentNameShort: isPayment.value ? form.paymentNameShort : null,
     exchangeRate: isPayment.value ? form.exchangeRate : null,
+    phoneCode: payload.phoneCode,
     reason: payload.reason,
   }
 }

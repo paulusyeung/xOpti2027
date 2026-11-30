@@ -1213,6 +1213,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13066,6 +13073,7 @@
           "taxMethod",
           "paymentNameShort",
           "exchangeRate",
+          "phoneCode",
           "reason"
         ],
         "type": "object",
@@ -13120,6 +13128,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "phoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "reason": {
             "type": "string"

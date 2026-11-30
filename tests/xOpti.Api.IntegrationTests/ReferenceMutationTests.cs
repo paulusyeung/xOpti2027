@@ -166,6 +166,43 @@ public sealed class ReferenceMutationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task CityUpdate_PersistsPhoneCodeAndAllowsBlankReason()
+    {
+        using var manager = await SignInAsync("manager");
+        var key = (500000 + Random.Shared.Next(100000)).ToString();
+        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var name = $"Z{suffix}";
+
+        var create = await manager.PostAsync("/api/v1/admin/reference/City", new
+        {
+            key,
+            name,
+            parent = "BC/CA",
+            phoneCode = "604",
+            reason = "",
+        });
+        Assert.True(create.IsSuccessStatusCode, await create.Content.ReadAsStringAsync());
+
+        var update = await manager.PutAsync("/api/v1/admin/reference/City", new
+        {
+            key,
+            name,
+            parent = "ON/CA",
+            phoneCode = "778",
+            reason = "",
+        });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updated = await BodyAsync(update);
+        Assert.Equal("778", updated.GetProperty("phoneCode").GetString());
+        Assert.Equal("ON/CA", updated.GetProperty("parent").GetString());
+
+        var list = await manager.GetAsync($"/api/v1/admin/reference/City?search={name}");
+        using var listBody = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        var item = Assert.Single(listBody.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal("778", item.GetProperty("phoneCode").GetString());
+    }
+
+    [Fact]
     public async Task ReferencedBrand_RequiresExplicitConfirmation()
     {
         using var manager = await SignInAsync("manager");

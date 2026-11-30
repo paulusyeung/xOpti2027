@@ -42,7 +42,8 @@ public sealed record ListReferencesQuery(
     ReferenceKind Kind,
     string? Search,
     string? Cursor,
-    int PageSize)
+    int PageSize,
+    string? Country = null)
     : IQuery<PagedResult<ReferenceItemDto>>,
       IHasPermissions
 {
@@ -58,6 +59,7 @@ public sealed class ListReferencesQueryValidator : AbstractValidator<ListReferen
         RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.PageSize).InclusiveBetween(1, 200);
         RuleFor(x => x.Search).MaximumLength(60);
+        RuleFor(x => x.Country).MaximumLength(3);
     }
 }
 
@@ -73,6 +75,7 @@ public sealed class ListReferencesHandler(IReferenceDirectory directory)
             request.Search,
             request.AfterKey,
             request.PageSize + 1,
+            request.Country,
             cancellationToken);
 
         var hasMore = rows.Count > request.PageSize;
@@ -91,5 +94,6 @@ public interface IReferenceDirectory
         string? search,
         string? afterKey,
         int limit,
+        string? country,
         CancellationToken cancellationToken);
 }

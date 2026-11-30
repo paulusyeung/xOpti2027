@@ -125,6 +125,30 @@ public sealed class ReferenceDirectoryTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task ProvinceDirectory_FiltersByCountry()
+    {
+        await using var context = fixture.NewContext();
+        await context.Database.ExecuteSqlRawAsync("""
+            INSERT INTO public.province (province_code, province_name)
+            VALUES ('ZQ', 'Zed Province')
+            ON CONFLICT (province_code) DO NOTHING;
+
+            INSERT INTO public.city (city_name, province_code, country_code, city_phone_code)
+            VALUES ('ZFILTERCITY', 'ZQ', 'ZZZ', '5555')
+            ON CONFLICT (city_name, province_code, country_code) DO NOTHING;
+            """);
+        using var manager = await SignInAsync("manager");
+
+        var response = await manager.GetAsync(
+            "/api/v1/admin/reference/Province?country=ZZZ&pageSize=200");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var item = Assert.Single(body.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal("ZQ", item.GetProperty("key").GetString());
+    }
+
+    [Fact]
     public async Task CityDirectory_ExposesPhoneCode()
     {
         await using var context = fixture.NewContext();
