@@ -103,6 +103,7 @@ const form = reactive({
 const countryOptions = ref<SelectOption[]>([])
 const provinceOptions = ref<SelectOption[]>([])
 const allProvinceOptions = ref<SelectOption[]>([])
+const departmentOptions = ref<SelectOption[]>([])
 const optionsLoading = ref(false)
 
 async function fetchOptions(kind: 'Country' | 'Province', country?: string): Promise<SelectOption[]> {
@@ -158,6 +159,29 @@ async function onCountryChange(value: string | null): Promise<void> {
   }
 }
 
+async function loadDepartmentOptions(): Promise<void> {
+  if (departmentOptions.value.length > 0) return
+  optionsLoading.value = true
+  try {
+    const result = await unwrap(await api.client.GET('/api/v1/admin/reference/{kind}', {
+      params: { path: { kind: 'Department' }, query: { pageSize: 200 } },
+    }))
+    departmentOptions.value = result.items.map((item) => ({ value: item.key, title: item.name }))
+  } catch {
+    // Leave the select empty when the lookup fails.
+  } finally {
+    optionsLoading.value = false
+  }
+}
+
+function onDepartmentChange(value: string | null): void {
+  form.parent = value ?? ''
+  if (value && props.mode === 'create' && form.key.includes('/')) {
+    const parts = form.key.split('/')
+    form.key = `${value}/${parts.slice(1).join('/')}`
+  }
+}
+
 watch(
   () => [props.modelValue, props.mode, props.record] as const,
   ([open, mode, record]) => {
@@ -175,6 +199,7 @@ watch(
       form.confirmReferenced = false
     }
     if (props.page.kind === 'City') void loadLocationOptions()
+    if (props.page.kind === 'Class') void loadDepartmentOptions()
   },
   { immediate: true },
 )
@@ -279,14 +304,31 @@ function submit(): void {
               />
             </v-col>
           </template>
-          <v-col v-else-if="page.parentLabel" cols="12">
-            <v-text-field
-              v-model="form.parent"
-              :label="page.parentLabel"
-              :readonly="mode === 'view' || mode === 'retire'"
-              data-testid="reference-parent"
-            />
-          </v-col>
+          <template v-else-if="page.kind === 'Class'">
+            <v-col cols="12">
+              <v-select
+                :model-value="form.parent"
+                :items="departmentOptions"
+                item-title="title"
+                item-value="value"
+                label="Department"
+                :readonly="mode === 'view' || mode === 'retire'"
+                :loading="optionsLoading"
+                data-testid="reference-department"
+                @update:model-value="onDepartmentChange"
+              />
+            </v-col>
+          </template>
+          <template v-else-if="page.parentLabel">
+            <v-col cols="12">
+              <v-text-field
+                v-model="form.parent"
+                :label="page.parentLabel"
+                :readonly="mode === 'view' || mode === 'retire'"
+                data-testid="reference-parent"
+              />
+            </v-col>
+          </template>
           <v-col v-if="page.kind === 'City' || page.kind === 'Country'" cols="12" sm="4">
             <v-text-field
               v-model="form.phoneCode"

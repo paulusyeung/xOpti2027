@@ -27,7 +27,7 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   {
     label: 'Class', id: 'classes', kind: 'Class',
     title: 'Classes', subtitle: 'Maintain classes within a department.',
-    keyLabel: 'Code', nameLabel: 'Class', parentLabel: 'Department',
+    keyLabel: 'Code', nameLabel: 'Class', parentLabel: 'Department', detailLabel: 'Department Name',
   },
   {
     label: 'Category', id: 'categories', kind: 'Category',
@@ -84,7 +84,7 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   {
     label: 'Class Code Listing', id: 'class-code-listings', kind: 'Class',
     title: 'Class Code Listings', subtitle: 'Review the classes available to reports.',
-    keyLabel: 'Code', nameLabel: 'Class', parentLabel: 'Department',
+    keyLabel: 'Code', nameLabel: 'Class', parentLabel: 'Department', detailLabel: 'Department Name',
   },
   {
     label: 'Department Code Listing', id: 'department-code-listings', kind: 'Department',

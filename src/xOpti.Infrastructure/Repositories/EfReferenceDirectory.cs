@@ -188,11 +188,16 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
         var rows = await query
             .OrderBy(row => row.Department).ThenBy(row => row.ClassCode)
             .Take(limit).ToListAsync(ct);
+        var departments = await context.Departments.AsNoTracking()
+            .ToDictionaryAsync(row => row.DepartmentCode, row => row.DepartmentName, ct);
         return rows.Select(row => new ReferenceItemDto(
             nameof(ReferenceKind.Class),
             $"{row.Department}/{row.ClassCode}",
             row.ClassName ?? row.ClassCode,
-            row.Department)).ToList();
+            row.Department,
+            departments.TryGetValue(row.Department, out var departmentName) && !string.IsNullOrWhiteSpace(departmentName)
+                ? departmentName
+                : null)).ToList();
     }
 
     private async Task<IReadOnlyList<ReferenceItemDto>> CategoriesAsync(
