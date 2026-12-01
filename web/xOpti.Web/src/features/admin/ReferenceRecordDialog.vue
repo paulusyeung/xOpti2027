@@ -9,6 +9,7 @@ interface RecordLike {
   parent?: string | null
   detail?: string | null
   phoneCode?: string | null
+  retired?: boolean
 }
 
 interface SelectOption {
@@ -43,6 +44,7 @@ const emit = defineEmits<{
   }]
   edit: []
   retire: []
+  restore: []
 }>()
 
 let dragCard: HTMLElement | null = null
@@ -323,6 +325,17 @@ function submit(): void {
       </v-card-text>
 
       <v-card-actions>
+        <v-btn
+          v-if="record?.retired"
+          color="success"
+          variant="text"
+          class="mr-auto"
+          prepend-icon="mdi-restore"
+          data-testid="reference-restore"
+          @click="emit('restore')"
+        >
+          Restore
+        </v-btn>
         <v-btn
           v-if="mode === 'edit' || mode === 'view'"
           color="error"

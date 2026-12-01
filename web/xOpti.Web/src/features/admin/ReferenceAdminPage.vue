@@ -14,6 +14,7 @@ interface ReferenceItem {
   parent?: string | null
   detail?: string | null
   phoneCode?: string | null
+  retired?: boolean
 }
 
 interface DialogPayload {
@@ -47,6 +48,7 @@ const notice = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
 const items = ref<ReferenceItem[]>([])
 const nextCursor = ref<string | null>(null)
+const showRetired = ref(false)
 
 const dialogOpen = ref(false)
 const dialogMode = ref<'view' | 'edit' | 'create' | 'retire'>('view')
@@ -100,13 +102,18 @@ async function load(reset = true): Promise<void> {
             search: (search.value ?? '').trim() || undefined,
             cursor: reset ? undefined : (nextCursor.value ?? undefined),
             pageSize: 50,
+            includeRetired: showRetired.value,
           },
         },
       }),
     )
+    const mapped = (result.items as ReferenceItem[]).map((item) => ({
+      ...item,
+      status: item.retired ? 'Retired' : 'Active',
+    }))
     items.value = reset
-      ? (result.items as ReferenceItem[])
-      : [...items.value, ...(result.items as ReferenceItem[])]
+      ? mapped
+      : [...items.value, ...mapped]
     nextCursor.value = result.nextCursor ?? null
   } catch (error) {
     handleError(error)
@@ -115,6 +122,30 @@ async function load(reset = true): Promise<void> {
   }
 }
 
+function toggleShowRetired(): void {
+  showRetired.value = !showRetired.value
+  void load()
+}
+
+async function restoreRecord(item: ReferenceItem): Promise<void> {
+  saving.value = true
+  clearMessages()
+  try {
+    await unwrap(
+      await api.client.POST('/api/v1/admin/reference/{kind}/unretire', {
+        params: { path: { kind: kind.value } },
+        body: { key: item.key, reason: 'Restored via reference administration' },
+      }),
+    )
+    notice.value = `${page.value.nameLabel} '${item.key}' restored.`
+    dialogOpen.value = false
+    await load()
+  } catch (error) {
+    handleError(error)
+  } finally {
+    saving.value = false
+  }
+}
 function openCreate(): void {
   clearMessages()
   dialogMode.value = 'create'
@@ -187,6 +218,7 @@ async function submit(payload: DialogPayload): Promise<void> {
     }
 
     dialogOpen.value = false
+    if (dialogMode.value === 'retire') showRetired.value = true
     await load()
   } catch (error) {
     handleError(error)
@@ -199,6 +231,7 @@ watch(() => route.fullPath, () => {
   dialogOpen.value = false
   dialogRecord.value = null
   search.value = ''
+  showRetired.value = false
   items.value = []
   nextCursor.value = null
   notice.value = null
@@ -238,6 +271,16 @@ onMounted(() => load())
     >
       <template #toolbar-actions>
         <v-btn
+          variant="outlined"
+          size="small"
+          prepend-icon="mdi-archive-outline"
+          :color="showRetired ? 'primary' : undefined"
+          data-testid="reference-show-retired"
+          @click="toggleShowRetired"
+        >
+          {{ showRetired ? 'Hide retired' : 'Show retired' }}
+        </v-btn>
+        <v-btn
           color="primary"
           size="small"
           prepend-icon="mdi-plus"
@@ -247,6 +290,10 @@ onMounted(() => load())
         >
           New {{ page.nameLabel }}
         </v-btn>
+      </template>
+      <template #cell-name="{ value, item }">
+        {{ value ?? '—' }}
+        <v-chip v-if="item.retired" size="x-small" color="warning" class="ml-1">Retired</v-chip>
       </template>
     </DataGridPanel>
 
@@ -261,6 +308,7 @@ onMounted(() => load())
       @save="submit"
       @edit="dialogMode = 'edit'"
       @retire="openRetire(dialogRecord!)"
+      @restore="restoreRecord(dialogRecord!)"
     />
   </div>
 </template>

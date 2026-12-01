@@ -1220,6 +1220,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "includeRetired",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1330,6 +1337,45 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RetireReferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reference/{kind}/unretire": {
+      "post": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReferenceKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnretireReferenceRequest"
               }
             }
           },
@@ -13039,6 +13085,10 @@
               "null",
               "string"
             ]
+          },
+          "retired": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -15779,6 +15829,21 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "UnretireReferenceRequest": {
+        "required": [
+          "key",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },

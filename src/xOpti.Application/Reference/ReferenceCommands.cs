@@ -52,6 +52,11 @@ public interface IReferenceWriter
         string reason,
         string? actor,
         CancellationToken cancellationToken);
+
+    Task UnretireAsync(
+        ReferenceKind kind,
+        string key,
+        CancellationToken cancellationToken);
 }
 
 public sealed record CreateReferenceCommand(ReferenceMutation Input, string Reason)
@@ -171,12 +176,22 @@ public sealed class UpdateReferenceCommandValidator : AbstractValidator<UpdateRe
     }
 }
 
-public sealed class RetireReferenceCommandValidator : AbstractValidator<RetireReferenceCommand>
+public sealed record UnretireReferenceCommand(
+    ReferenceKind Kind,
+    string Key,
+    string Reason)
+    : ICommand<ReferenceItemDto>,
+      IHasPermissions
 {
-    public RetireReferenceCommandValidator()
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
+public sealed class UnretireReferenceCommandValidator : AbstractValidator<UnretireReferenceCommand>
+{
+    public UnretireReferenceCommandValidator()
     {
         RuleFor(x => x.Key).NotEmpty();
-        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleFor(x => x.Reason).MaximumLength(500);
     }
 }
 
@@ -293,6 +308,34 @@ public sealed class RetireReferenceHandler(
                     before = ToMutation(existing),
                     after = (object?)null,
                 })), ct);
+
+            return CreateReferenceHandler.ToItem(ToMutation(existing));
+        }, cancellationToken);
+
+    private static ReferenceMutation ToMutation(ReferenceRecord record) =>
+        new(record.Kind, record.Key, record.Name, record.Parent, record.SummaryFlag,
+            record.CostingMethod, record.InventoryMethod, record.TaxMethod,
+            record.PaymentNameShort, record.ExchangeRate, record.PhoneCode);
+}
+
+public sealed class UnretireReferenceHandler(
+    IUnitOfWork unitOfWork,
+    IReferenceWriter writer,
+    IAuditRecorder audit)
+    : IRequestHandler<UnretireReferenceCommand, ReferenceItemDto>
+{
+    public Task<ReferenceItemDto> Handle(UnretireReferenceCommand request, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var existing = await writer.FindAsync(request.Kind, request.Key, ct)
+                ?? throw new DomainRuleException($"{request.Kind} key '{request.Key}' was not found.");
+
+            await writer.UnretireAsync(request.Kind, request.Key, ct);
+            await audit.RecordAsync(new AuditRecord(
+                "reference.unretire",
+                $"Reference:{request.Kind}",
+                request.Key,
+                JsonSerializer.Serialize(new { reason = request.Reason })), ct);
 
             return CreateReferenceHandler.ToItem(ToMutation(existing));
         }, cancellationToken);

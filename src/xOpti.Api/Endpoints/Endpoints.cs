@@ -583,11 +583,12 @@ public static class Endpoints
             string? cursor,
             int? pageSize,
             string? country,
+            bool? includeRetired,
             IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new ListReferencesQuery(kind, search, cursor, pageSize ?? 50, country), cancellationToken);
+                new ListReferencesQuery(kind, search, cursor, pageSize ?? 50, country, includeRetired ?? false), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
@@ -628,6 +629,19 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(
                 new RetireReferenceCommand(kind, request.Key, request.Reason, request.ConfirmReferenced),
                 cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<ReferenceItemDto>();
+
+        v1.MapPost("/admin/reference/{kind}/unretire", async (
+            ReferenceKind kind,
+            UnretireReferenceRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new UnretireReferenceCommand(kind, request.Key, request.Reason), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
@@ -2370,6 +2384,7 @@ public sealed record ReferenceMutationRequest(
 }
 
 public sealed record RetireReferenceRequest(string Key, string Reason, bool ConfirmReferenced);
+public sealed record UnretireReferenceRequest(string Key, string Reason);
 
 public sealed record CreateSupplierRequest(
     string SupplierCode, string Name, int? CityCode, string? Province, string? Country,

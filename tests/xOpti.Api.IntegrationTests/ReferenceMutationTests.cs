@@ -237,6 +237,55 @@ public sealed class ReferenceMutationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task RetiredReference_CanBeUnretired()
+    {
+        using var manager = await SignInAsync("manager");
+        var key = UniqueKey("U");
+
+        var create = await manager.PostAsync("/api/v1/admin/reference/Brand", new
+        {
+            key,
+            name = "Undo Brand",
+            reason = "seed",
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        var retire = await manager.PostAsync("/api/v1/admin/reference/Brand/retire", new
+        {
+            key,
+            reason = "oops",
+            confirmReferenced = false,
+        });
+        Assert.Equal(HttpStatusCode.OK, retire.StatusCode);
+
+        var hidden = await manager.GetAsync($"/api/v1/admin/reference/Brand?search=Undo&pageSize=50");
+        using (var hiddenBody = JsonDocument.Parse(await hidden.Content.ReadAsStringAsync()))
+        {
+            Assert.Empty(hiddenBody.RootElement.GetProperty("items").EnumerateArray());
+        }
+
+        var retiredList = await manager.GetAsync(
+            $"/api/v1/admin/reference/Brand?search=Undo&pageSize=50&includeRetired=true");
+        using (var retiredBody = JsonDocument.Parse(await retiredList.Content.ReadAsStringAsync()))
+        {
+            var item = Assert.Single(retiredBody.RootElement.GetProperty("items").EnumerateArray());
+            Assert.True(item.GetProperty("retired").GetBoolean());
+        }
+
+        var restore = await manager.PostAsync("/api/v1/admin/reference/Brand/unretire", new
+        {
+            key,
+            reason = "undo",
+        });
+        Assert.Equal(HttpStatusCode.OK, restore.StatusCode);
+
+        var restored = await manager.GetAsync($"/api/v1/admin/reference/Brand?search=Undo&pageSize=50");
+        using var restoredBody = JsonDocument.Parse(await restored.Content.ReadAsStringAsync());
+        var restoredItem = Assert.Single(restoredBody.RootElement.GetProperty("items").EnumerateArray());
+        Assert.False(restoredItem.GetProperty("retired").GetBoolean());
+    }
+
+    [Fact]
     public async Task ReferencedBrand_RequiresExplicitConfirmation()
     {
         using var manager = await SignInAsync("manager");

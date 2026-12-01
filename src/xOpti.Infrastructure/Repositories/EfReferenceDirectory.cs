@@ -14,17 +14,27 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
         string? afterKey,
         int limit,
         string? country,
+        bool includeRetired,
         CancellationToken cancellationToken)
     {
         var retired = await context.EntityRetirements.AsNoTracking()
             .Where(row => row.EntityType == kind.ToString())
             .Select(row => row.EntityKey)
             .ToListAsync(cancellationToken);
+        var retiredSet = retired.ToHashSet(StringComparer.Ordinal);
 
         var rows = await FetchAsync(kind, search, afterKey, limit + retired.Count, country, cancellationToken);
-        return retired.Count == 0
-            ? rows
-            : rows.Where(row => !retired.Contains(row.Key, StringComparer.Ordinal)).Take(limit).ToList();
+        var mapped = rows.Select(row => row with
+        {
+            Retired = retiredSet.Contains(row.Key),
+        }).ToList();
+
+        if (!includeRetired)
+        {
+            mapped = mapped.Where(row => !row.Retired).ToList();
+        }
+
+        return mapped.Take(limit).ToList();
     }
 
     private Task<IReadOnlyList<ReferenceItemDto>> FetchAsync(

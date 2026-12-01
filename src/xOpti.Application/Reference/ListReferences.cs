@@ -36,14 +36,16 @@ public sealed record ReferenceItemDto(
     string Name,
     string? Parent = null,
     string? Detail = null,
-    string? PhoneCode = null);
+    string? PhoneCode = null,
+    bool Retired = false);
 
 public sealed record ListReferencesQuery(
     ReferenceKind Kind,
     string? Search,
     string? Cursor,
     int PageSize,
-    string? Country = null)
+    string? Country = null,
+    bool IncludeRetired = false)
     : IQuery<PagedResult<ReferenceItemDto>>,
       IHasPermissions
 {
@@ -76,6 +78,7 @@ public sealed class ListReferencesHandler(IReferenceDirectory directory)
             request.AfterKey,
             request.PageSize + 1,
             request.Country,
+            request.IncludeRetired,
             cancellationToken);
 
         var hasMore = rows.Count > request.PageSize;
@@ -95,5 +98,6 @@ public interface IReferenceDirectory
         string? afterKey,
         int limit,
         string? country,
+        bool includeRetired,
         CancellationToken cancellationToken);
 }

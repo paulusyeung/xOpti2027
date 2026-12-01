@@ -371,6 +371,16 @@ public sealed class EfReferenceWriter(XOptiDbContext context) : IReferenceWriter
         await context.SaveChangesAsync(ct);
     }
 
+    public async Task UnretireAsync(ReferenceKind kind, string key, CancellationToken ct)
+    {
+        var type = kind.ToString();
+        var existing = await context.EntityRetirements.FindAsync(new object[] { type, key }, ct);
+        if (existing is not null)
+        {
+            context.EntityRetirements.Remove(existing);
+            await context.SaveChangesAsync(ct);
+        }
+    }
     private static string[] Split(string key, int expected = 0)
     {
         var parts = key.Split('/');

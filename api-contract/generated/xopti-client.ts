@@ -1237,6 +1237,7 @@ export interface paths {
                     cursor?: string;
                     pageSize?: number | string;
                     country?: string;
+                    includeRetired?: boolean;
                 };
                 header?: never;
                 path: {
@@ -1336,6 +1337,47 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RetireReferenceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReferenceItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reference/{kind}/unretire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: components["schemas"]["ReferenceKind"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnretireReferenceRequest"];
                 };
             };
             responses: {
@@ -8083,6 +8125,8 @@ export interface components {
             parent?: null | string;
             detail?: null | string;
             phoneCode?: null | string;
+            /** @default false */
+            retired: boolean;
         };
         /** @enum {unknown} */
         ReferenceKind: "City" | "Province" | "Country" | "Department" | "Class" | "Category" | "Brand" | "Material" | "TaxMethod" | "PaymentMethod" | "Add" | "Doctor" | "Branch" | "JobTitle" | "JobNature" | "Salutation";
@@ -8688,6 +8732,10 @@ export interface components {
             sku: string;
             /** Format: int32 */
             quantity: number | string;
+        };
+        UnretireReferenceRequest: {
+            key: string;
+            reason: string;
         };
         UpdateOrderRequest: {
             /** Format: int32 */

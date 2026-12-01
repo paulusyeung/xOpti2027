@@ -467,6 +467,44 @@ describe('ReferenceAdminPage', () => {
     wrapper.unmount()
   })
 
+  it('shows retired records and restores them', async () => {
+    const fetchMock = stubApi((url, method) => {
+      if (url.includes('/admin/reference/Brand') && method === 'GET') {
+        return json({
+          items: [{ kind: 'Brand', key: 'B1', name: 'Beta Brand', parent: null, detail: null, phoneCode: null, retired: true }],
+          nextCursor: null,
+        })
+      }
+      if (method === 'POST' && url.includes('/unretire')) {
+        return json({ kind: 'Brand', key: 'B1', name: 'Beta Brand', retired: false })
+      }
+      return undefined
+    })
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, { path: '/admin/reference/brands', pinia })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="reference-show-retired"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="grid-link-B1"]').trigger('click')
+    await flushPromises()
+
+    const dialog = dialogWrapper()
+    expect(dialog.find('[data-testid="reference-restore"]').exists()).toBe(true)
+
+    await dialog.get('[data-testid="reference-restore"]').trigger('click')
+    await flushPromises()
+
+    expect(fetchMock.mock.calls.some(([input, init]) => {
+      const request = input instanceof Request ? input : null
+      const url = request ? request.url : String(input)
+      return (request ? request.method : (init?.method ?? 'GET')) === 'POST'
+        && url.includes('/unretire')
+    })).toBe(true)
+    wrapper.unmount()
+  })
+
   it('closes the sorting menu after choosing a direction', async () => {
     stubApi()
     const pinia = authenticatedPinia()
