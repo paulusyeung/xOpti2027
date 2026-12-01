@@ -119,7 +119,8 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
         {
             var term = $"%{search.Trim()}%";
             query = query.Where(row => EF.Functions.ILike(row.CountryName, term)
-                || EF.Functions.ILike(row.CountryCode, term));
+                || EF.Functions.ILike(row.CountryCode, term)
+                || (row.CountryPhoneCode != null && EF.Functions.ILike(row.CountryPhoneCode, term)));
         }
 
         if (!string.IsNullOrEmpty(afterKey))
@@ -129,7 +130,8 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
 
         var rows = await query.OrderBy(row => row.CountryCode).Take(limit).ToListAsync(ct);
         return rows.Select(row => new ReferenceItemDto(
-            nameof(ReferenceKind.Country), row.CountryCode, row.CountryName)).ToList();
+            nameof(ReferenceKind.Country), row.CountryCode, row.CountryName,
+            PhoneCode: row.CountryPhoneCode)).ToList();
     }
 
     private async Task<IReadOnlyList<ReferenceItemDto>> DepartmentsAsync(

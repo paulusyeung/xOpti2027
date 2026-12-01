@@ -25,7 +25,7 @@ public sealed class EfReferenceWriter(XOptiDbContext context) : IReferenceWriter
             case ReferenceKind.Country:
                 var country = await context.Countries.AsNoTracking().SingleOrDefaultAsync(x => x.CountryCode == key, ct);
                 return country is null ? null : new ReferenceRecord(kind, key, country.CountryName,
-                    null, null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, country.CountryPhoneCode);
             case ReferenceKind.Department:
                 var department = await context.Departments.AsNoTracking().SingleOrDefaultAsync(x => x.DepartmentCode == key, ct);
                 return department is null ? null : new ReferenceRecord(kind, key,
@@ -192,7 +192,10 @@ public sealed class EfReferenceWriter(XOptiDbContext context) : IReferenceWriter
                 context.Provinces.Add(new Province { ProvinceCode = m.Key, ProvinceName = m.Name });
                 break;
             case ReferenceKind.Country:
-                context.Countries.Add(new Country { CountryCode = m.Key, CountryName = m.Name });
+                context.Countries.Add(new Country
+                {
+                    CountryCode = m.Key, CountryName = m.Name, CountryPhoneCode = m.PhoneCode,
+                });
                 break;
             case ReferenceKind.Department:
                 context.Departments.Add(new Department
@@ -279,7 +282,9 @@ public sealed class EfReferenceWriter(XOptiDbContext context) : IReferenceWriter
                 (await context.Provinces.SingleAsync(x => x.ProvinceCode == m.Key, ct)).ProvinceName = m.Name;
                 break;
             case ReferenceKind.Country:
-                (await context.Countries.SingleAsync(x => x.CountryCode == m.Key, ct)).CountryName = m.Name;
+                var country = await context.Countries.SingleAsync(x => x.CountryCode == m.Key, ct);
+                country.CountryName = m.Name;
+                country.CountryPhoneCode = m.PhoneCode;
                 break;
             case ReferenceKind.Department:
                 var department = await context.Departments.SingleAsync(x => x.DepartmentCode == m.Key, ct);

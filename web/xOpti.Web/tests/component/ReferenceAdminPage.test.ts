@@ -90,7 +90,7 @@ describe('ReferenceAdminPage', () => {
     await flushPromises()
 
     const headers = wrapper.findAll('thead th').map((th) => th.text())
-    expect(headers).toEqual(['Code', 'Country'])
+    expect(headers).toEqual(['Code', 'Country', 'Phone Code'])
     expect(wrapper.find('[data-testid="reference-kind"]').exists()).toBe(false)
 
     const urls = fetchMock.mock.calls.map(([input]) => {
@@ -430,6 +430,40 @@ describe('ReferenceAdminPage', () => {
     expect(body.phoneCode).toBe('905')
     expect(body.parent).toBe('ON/CA')
     expect(body.reason).toBe('')
+    wrapper.unmount()
+  })
+
+  it('edits the country phone code', async () => {
+    const fetchMock = stubApi((_url, method) => method === 'PUT'
+      ? json({ kind: 'Country', key: 'B1', name: 'Beta Brand', phoneCode: '61' })
+      : undefined)
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/countries',
+      pinia,
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="grid-link-B1"]').trigger('click')
+    await flushPromises()
+
+    const dialog = dialogWrapper()
+    expect((dialog.get('[data-testid="reference-phone-code"] input').element as HTMLInputElement).value)
+      .toBe('416')
+
+    await dialog.get('[data-testid="reference-phone-code"] input').setValue('61')
+    await dialog.get('[data-testid="reference-submit"]').trigger('click')
+    await flushPromises()
+
+    const putCall = fetchMock.mock.calls.find(([input, init]) => {
+      const request = input instanceof Request ? input : null
+      return (request ? request.method : init?.method) === 'PUT'
+    })
+    const putInput = putCall![0]
+    const rawBody = putInput instanceof Request
+      ? await putInput.clone().text()
+      : String((putCall![1] as RequestInit).body)
+    expect(JSON.parse(rawBody).phoneCode).toBe('61')
     wrapper.unmount()
   })
 

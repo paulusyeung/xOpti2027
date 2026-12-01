@@ -203,6 +203,40 @@ public sealed class ReferenceMutationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task CountryUpdate_PersistsPhoneCode()
+    {
+        using var manager = await SignInAsync("manager");
+        var key = "Z" + Guid.NewGuid().ToString("N")[..2].ToUpperInvariant();
+        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var name = $"Z{suffix}";
+
+        var create = await manager.PostAsync("/api/v1/admin/reference/Country", new
+        {
+            key,
+            name,
+            phoneCode = "123",
+            reason = "",
+        });
+        Assert.True(create.IsSuccessStatusCode, await create.Content.ReadAsStringAsync());
+
+        var update = await manager.PutAsync("/api/v1/admin/reference/Country", new
+        {
+            key,
+            name,
+            phoneCode = "456",
+            reason = "",
+        });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updated = await BodyAsync(update);
+        Assert.Equal("456", updated.GetProperty("phoneCode").GetString());
+
+        var list = await manager.GetAsync($"/api/v1/admin/reference/Country?search={name}");
+        using var listBody = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        var item = Assert.Single(listBody.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal("456", item.GetProperty("phoneCode").GetString());
+    }
+
+    [Fact]
     public async Task ReferencedBrand_RequiresExplicitConfirmation()
     {
         using var manager = await SignInAsync("manager");

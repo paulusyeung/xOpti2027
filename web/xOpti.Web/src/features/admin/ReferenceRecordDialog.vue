@@ -185,11 +185,12 @@ function submit(): void {
   const cityParent = form.provinceCode && form.countryCode
     ? `${form.provinceCode}/${form.countryCode}`
     : null
+  const hasPhoneCode = props.page.kind === 'City' || props.page.kind === 'Country'
   emit('save', {
     key: form.key,
     name: form.name,
     parent: props.page.kind === 'City' ? cityParent : form.parent || null,
-    phoneCode: props.page.kind === 'City' ? form.phoneCode.trim() || null : null,
+    phoneCode: hasPhoneCode ? form.phoneCode.trim() || null : null,
     reason: form.reason,
     confirmReferenced: form.confirmReferenced,
   })
@@ -275,15 +276,6 @@ function submit(): void {
                 @update:model-value="onCountryChange"
               />
             </v-col>
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="form.phoneCode"
-                label="Phone Code"
-                maxlength="4"
-                :readonly="mode === 'view' || mode === 'retire'"
-                data-testid="reference-phone-code"
-              />
-            </v-col>
           </template>
           <v-col v-else-if="page.parentLabel" cols="12">
             <v-text-field
@@ -291,6 +283,15 @@ function submit(): void {
               :label="page.parentLabel"
               :readonly="mode === 'view' || mode === 'retire'"
               data-testid="reference-parent"
+            />
+          </v-col>
+          <v-col v-if="page.kind === 'City' || page.kind === 'Country'" cols="12" sm="4">
+            <v-text-field
+              v-model="form.phoneCode"
+              label="Phone Code"
+              maxlength="4"
+              :readonly="mode === 'view' || mode === 'retire'"
+              data-testid="reference-phone-code"
             />
           </v-col>
           <v-col v-if="page.detailLabel && mode === 'view'" cols="12">

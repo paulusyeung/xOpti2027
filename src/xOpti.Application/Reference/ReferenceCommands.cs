@@ -126,6 +126,9 @@ public sealed class ReferenceMutationValidator : AbstractValidator<ReferenceMuta
                 .WithMessage("City province/country must be entered as province/country.");
         });
 
+        When(x => x.Kind == ReferenceKind.Country, () =>
+            RuleFor(x => x.PhoneCode).MaximumLength(4));
+
         When(x => x.Kind == ReferenceKind.Doctor, () =>
             RuleFor(x => x.Key).Must(key => int.TryParse(key, out _)).WithMessage("Doctor key must be numeric."));
 
@@ -219,7 +222,9 @@ public sealed class CreateReferenceHandler(
             mutation.Kind == ReferenceKind.Category
                 ? $"costing {mutation.CostingMethod}, inventory {mutation.InventoryMethod}, tax {mutation.TaxMethod}"
                 : null,
-            mutation.Kind == ReferenceKind.City ? mutation.PhoneCode : null);
+            mutation.Kind == ReferenceKind.City || mutation.Kind == ReferenceKind.Country
+                ? mutation.PhoneCode
+                : null);
 }
 
 public sealed class UpdateReferenceHandler(

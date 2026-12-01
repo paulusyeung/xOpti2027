@@ -113,6 +113,7 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
     label: 'Country', id: 'countries', kind: 'Country',
     title: 'Countries', subtitle: 'Maintain countries used in addresses.',
     keyLabel: 'Code', nameLabel: 'Country',
+    phoneCodeLabel: 'Phone Code',
   },
   {
     label: 'Job Title', id: 'job-titles', kind: 'JobTitle',
