@@ -35,10 +35,25 @@ public sealed class ReferenceDirectoryTests(ApiPostgresFixture fixture)
                 ('Z2', 'Titanium')
             ON CONFLICT (material_code) DO NOTHING;
 
+            INSERT INTO public.department (department_code, department_name)
+            VALUES ('Z1', 'Zeta Department')
+            ON CONFLICT (department_code) DO UPDATE SET department_name = EXCLUDED.department_name;
+
+            INSERT INTO public.class (department, class_code, class_name)
+            VALUES ('Z1', 'Z2', 'Zeta Class')
+            ON CONFLICT (department, class_code) DO UPDATE SET class_name = EXCLUDED.class_name;
+
             INSERT INTO public.category (department_code, class_code, category_code,
                 category_name, costing_method, inventory_method, tax_method)
-            VALUES ('Z1', 'Z2', 'Z3', 'Zeta Category', '1', '1', '1')
+            VALUES ('Z1', 'Z2', 'Z3', 'Zeta Category', '1', '1', 'B')
             ON CONFLICT (department_code, class_code, category_code) DO NOTHING;
+
+            INSERT INTO public.costing_method (costing_code, costing_name)
+            VALUES ('1', 'FIFO') ON CONFLICT (costing_code) DO NOTHING;
+            INSERT INTO public.invt_method (invt_method_code, invt_method_name)
+            VALUES ('1', 'Periodic') ON CONFLICT (invt_method_code) DO NOTHING;
+            INSERT INTO public.tax_method (tax_code, tax_name)
+            VALUES ('B', 'GST/PST') ON CONFLICT DO NOTHING;
             """;
         await command.ExecuteNonQueryAsync();
     }
@@ -93,7 +108,11 @@ public sealed class ReferenceDirectoryTests(ApiPostgresFixture fixture)
         var item = Assert.Single(body.RootElement.GetProperty("items").EnumerateArray());
         Assert.Equal("Z1/Z2/Z3", item.GetProperty("key").GetString());
         Assert.Equal("Z1/Z2", item.GetProperty("parent").GetString());
-        Assert.Contains("costing 1", item.GetProperty("detail").GetString());
+        Assert.Equal("Zeta Department", item.GetProperty("departmentName").GetString());
+        Assert.Equal("Zeta Class", item.GetProperty("className").GetString());
+        Assert.Equal("FIFO", item.GetProperty("costingMethod").GetString());
+        Assert.Equal("Periodic", item.GetProperty("inventoryMethod").GetString());
+        Assert.Equal("GST/PST", item.GetProperty("taxMethod").GetString());
     }
 
     [Theory]
@@ -106,6 +125,8 @@ public sealed class ReferenceDirectoryTests(ApiPostgresFixture fixture)
     [InlineData("Brand")]
     [InlineData("Material")]
     [InlineData("TaxMethod")]
+    [InlineData("CostingMethod")]
+    [InlineData("InventoryMethod")]
     [InlineData("PaymentMethod")]
     [InlineData("Add")]
     [InlineData("Doctor")]

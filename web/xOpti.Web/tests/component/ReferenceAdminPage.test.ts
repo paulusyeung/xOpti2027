@@ -323,6 +323,116 @@ describe('ReferenceAdminPage', () => {
     wrapper.unmount()
   })
 
+  it('shows category relationships in separate columns', async () => {
+    stubApi((url, method) => {
+      if (url.includes('/admin/reference/Category') && method === 'GET') {
+        return json({
+          items: [{
+            kind: 'Category', key: 'Z1/Z2/Z3', name: 'Zeta Category', parent: 'Z1/Z2',
+            detail: null, phoneCode: null, retired: false,
+            departmentName: 'Zeta Department', className: 'Zeta Class',
+            costingMethod: 'FIFO', inventoryMethod: 'Periodic', taxMethod: 'GST/PST',
+          }],
+          nextCursor: null,
+        })
+      }
+      return undefined
+    })
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/categories',
+      pinia,
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
+      'Code', 'Category', 'Department Name', 'Class Name',
+      'Costing Method', 'Inventory Method', 'Tax Method',
+    ])
+    expect(wrapper.get('[data-testid="grid-row-Z1/Z2/Z3"]').text()).toContain('Zeta Department')
+    wrapper.unmount()
+  })
+
+  it('edits category methods with named dropdowns', async () => {
+    const fetchMock = stubApi((url, method) => {
+      if (method !== 'GET') {
+        return method === 'PUT'
+          ? json({ kind: 'Category', key: 'Z1/Z2/Z3', name: 'Zeta Category' })
+          : undefined
+      }
+      if (url.includes('/admin/reference/Category')) {
+        return json({
+          items: [{
+            kind: 'Category', key: 'Z1/Z2/Z3', name: 'Zeta Category', parent: 'Z1/Z2',
+            detail: null, phoneCode: null, retired: false,
+            departmentName: 'Zeta Department', className: 'Zeta Class',
+            costingMethod: 'FIFO', inventoryMethod: 'Periodic', taxMethod: 'GST/PST',
+          }],
+          nextCursor: null,
+        })
+      }
+      if (url.includes('/admin/reference/Department')) {
+        return json({ items: [{ kind: 'Department', key: 'Z1', name: 'Zeta Department' }], nextCursor: null })
+      }
+      if (url.includes('/admin/reference/Class')) {
+        return json({
+          items: [{ kind: 'Class', key: 'Z1/Z2', name: 'Zeta Class', parent: 'Z1' }],
+          nextCursor: null,
+        })
+      }
+      if (url.includes('/admin/reference/CostingMethod')) {
+        return json({ items: [{ kind: 'CostingMethod', key: '1', name: 'FIFO' }], nextCursor: null })
+      }
+      if (url.includes('/admin/reference/InventoryMethod')) {
+        return json({ items: [{ kind: 'InventoryMethod', key: '1', name: 'Periodic' }], nextCursor: null })
+      }
+      if (url.includes('/admin/reference/TaxMethod')) {
+        return json({
+          items: [
+            { kind: 'TaxMethod', key: 'B', name: 'GST/PST' },
+            { kind: 'TaxMethod', key: 'N', name: 'Non-Taxable' },
+          ],
+          nextCursor: null,
+        })
+      }
+      return undefined
+    })
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/categories',
+      pinia,
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="grid-link-Z1/Z2/Z3"]').trigger('click')
+    await flushPromises()
+    await flushPromises()
+
+    const dialog = dialogWrapper()
+    expect(dialog.get('[data-testid="reference-department"]').text()).toContain('Zeta Department')
+    expect(dialog.get('[data-testid="reference-class"]').text()).toContain('Zeta Class')
+    expect(dialog.get('[data-testid="reference-costing-method"]').text()).toContain('FIFO')
+    expect(dialog.get('[data-testid="reference-inventory-method"]').text()).toContain('Periodic')
+    expect(dialog.get('[data-testid="reference-tax-method"]').text()).toContain('GST/PST')
+
+    await dialog.get('[data-testid="reference-submit"]').trigger('click')
+    await flushPromises()
+
+    const putCall = fetchMock.mock.calls.find(([input, init]) => {
+      const request = input instanceof Request ? input : null
+      return (request ? request.method : init?.method) === 'PUT'
+    })
+    const putInput = putCall![0]
+    const rawBody = putInput instanceof Request
+      ? await putInput.clone().text()
+      : String((putCall![1] as RequestInit).body)
+    const body = JSON.parse(rawBody)
+    expect(body.costingMethod).toBe('1')
+    expect(body.inventoryMethod).toBe('1')
+    expect(body.taxMethod).toBe('B')
+    wrapper.unmount()
+  })
+
   it('shows the phone code column on the city page', async () => {
     stubApi()
     const pinia = authenticatedPinia()

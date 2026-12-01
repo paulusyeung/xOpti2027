@@ -13089,6 +13089,36 @@
           "retired": {
             "type": "boolean",
             "default": false
+          },
+          "departmentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "className": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "costingMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inventoryMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13103,6 +13133,8 @@
           "Brand",
           "Material",
           "TaxMethod",
+          "CostingMethod",
+          "InventoryMethod",
           "PaymentMethod",
           "Add",
           "Doctor",

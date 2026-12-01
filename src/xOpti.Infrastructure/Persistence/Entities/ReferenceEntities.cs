@@ -86,6 +86,20 @@ public class Material
     public string? MaterialDescription { get; set; }
 }
 
+public class CostingMethod
+{
+    public string CostingCode { get; set; } = string.Empty;
+
+    public string CostingName { get; set; } = string.Empty;
+}
+
+public class InventoryMethod
+{
+    public string InventoryMethodCode { get; set; } = string.Empty;
+
+    public string InventoryMethodName { get; set; } = string.Empty;
+}
+
 public class TaxMethod
 {
     public string TaxCode { get; set; } = string.Empty;

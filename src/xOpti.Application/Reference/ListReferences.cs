@@ -16,6 +16,8 @@ public enum ReferenceKind
     Brand,
     Material,
     TaxMethod,
+    CostingMethod,
+    InventoryMethod,
     PaymentMethod,
     Add,
     Doctor,
@@ -37,7 +39,12 @@ public sealed record ReferenceItemDto(
     string? Parent = null,
     string? Detail = null,
     string? PhoneCode = null,
-    bool Retired = false);
+    bool Retired = false,
+    string? DepartmentName = null,
+    string? ClassName = null,
+    string? CostingMethod = null,
+    string? InventoryMethod = null,
+    string? TaxMethod = null);
 
 public sealed record ListReferencesQuery(
     ReferenceKind Kind,

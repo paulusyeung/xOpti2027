@@ -15,6 +15,7 @@ export interface ReferencePage {
   parentLabel?: string
   detailLabel?: string
   phoneCodeLabel?: string
+  extraColumns?: ReadonlyArray<{ key: string; title: string }>
 }
 
 export const REFERENCE_PAGES: readonly ReferencePage[] = [
@@ -33,6 +34,13 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
     label: 'Category', id: 'categories', kind: 'Category',
     title: 'Categories', subtitle: 'Maintain categories within a class.',
     keyLabel: 'Code', nameLabel: 'Category', parentLabel: 'Department / Class', detailLabel: 'Methods',
+    extraColumns: [
+      { key: 'departmentName', title: 'Department Name' },
+      { key: 'className', title: 'Class Name' },
+      { key: 'costingMethod', title: 'Costing Method' },
+      { key: 'inventoryMethod', title: 'Inventory Method' },
+      { key: 'taxMethod', title: 'Tax Method' },
+    ],
   },
   {
     label: 'Brand', id: 'brands', kind: 'Brand',
@@ -80,6 +88,13 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
     label: 'Category Code Listing', id: 'category-code-listings', kind: 'Category',
     title: 'Category Code Listings', subtitle: 'Review the categories available to reports.',
     keyLabel: 'Code', nameLabel: 'Category', parentLabel: 'Department / Class', detailLabel: 'Methods',
+    extraColumns: [
+      { key: 'departmentName', title: 'Department Name' },
+      { key: 'className', title: 'Class Name' },
+      { key: 'costingMethod', title: 'Costing Method' },
+      { key: 'inventoryMethod', title: 'Inventory Method' },
+      { key: 'taxMethod', title: 'Tax Method' },
+    ],
   },
   {
     label: 'Class Code Listing', id: 'class-code-listings', kind: 'Class',

@@ -15,6 +15,11 @@ interface ReferenceItem {
   detail?: string | null
   phoneCode?: string | null
   retired?: boolean
+  departmentName?: string | null
+  className?: string | null
+  costingMethod?: string | null
+  inventoryMethod?: string | null
+  taxMethod?: string | null
 }
 
 interface DialogPayload {
@@ -24,6 +29,9 @@ interface DialogPayload {
   phoneCode: string | null
   reason: string
   confirmReferenced: boolean
+  costingMethod?: string | null
+  inventoryMethod?: string | null
+  taxMethod?: string | null
 }
 
 const route = useRoute()
@@ -31,13 +39,22 @@ const route = useRoute()
 const page = computed(() => referencePageByPath(route.path) ?? DEFAULT_REFERENCE_PAGE)
 const kind = computed(() => page.value.kind)
 
-const columns = computed<GridColumn[]>(() => [
-  { key: 'key', title: page.value.keyLabel, sortable: true },
-  { key: 'name', title: page.value.nameLabel, sortable: true },
-  ...(page.value.parentLabel ? [{ key: 'parent', title: page.value.parentLabel, sortable: true }] : []),
-  ...(page.value.phoneCodeLabel ? [{ key: 'phoneCode', title: page.value.phoneCodeLabel, sortable: true }] : []),
-  ...(page.value.detailLabel ? [{ key: 'detail', title: page.value.detailLabel, sortable: true }] : []),
-])
+const columns = computed<GridColumn[]>(() => {
+  if (page.value.extraColumns?.length) {
+    return [
+      { key: 'key', title: page.value.keyLabel, sortable: true },
+      { key: 'name', title: page.value.nameLabel, sortable: true },
+      ...page.value.extraColumns.map((column) => ({ ...column, sortable: true })),
+    ]
+  }
+  return [
+    { key: 'key', title: page.value.keyLabel, sortable: true },
+    { key: 'name', title: page.value.nameLabel, sortable: true },
+    ...(page.value.parentLabel ? [{ key: 'parent', title: page.value.parentLabel, sortable: true }] : []),
+    ...(page.value.phoneCodeLabel ? [{ key: 'phoneCode', title: page.value.phoneCodeLabel, sortable: true }] : []),
+    ...(page.value.detailLabel ? [{ key: 'detail', title: page.value.detailLabel, sortable: true }] : []),
+  ]
+})
 
 const search = ref('')
 const loading = ref(true)
@@ -173,9 +190,9 @@ function mutationBody(payload: DialogPayload) {
     name: payload.name,
     parent: payload.parent,
     summaryFlag: form.summaryFlag || null,
-    costingMethod: isCategory.value ? form.costingMethod : null,
-    inventoryMethod: isCategory.value ? form.inventoryMethod : null,
-    taxMethod: isCategory.value ? form.taxMethod : null,
+    costingMethod: isCategory.value ? payload.costingMethod ?? null : null,
+    inventoryMethod: isCategory.value ? payload.inventoryMethod ?? null : null,
+    taxMethod: isCategory.value ? payload.taxMethod ?? null : null,
     paymentNameShort: isPayment.value ? form.paymentNameShort : null,
     exchangeRate: isPayment.value ? form.exchangeRate : null,
     phoneCode: payload.phoneCode,

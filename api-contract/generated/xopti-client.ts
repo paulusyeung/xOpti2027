@@ -8127,9 +8127,14 @@ export interface components {
             phoneCode?: null | string;
             /** @default false */
             retired: boolean;
+            departmentName?: null | string;
+            className?: null | string;
+            costingMethod?: null | string;
+            inventoryMethod?: null | string;
+            taxMethod?: null | string;
         };
         /** @enum {unknown} */
-        ReferenceKind: "City" | "Province" | "Country" | "Department" | "Class" | "Category" | "Brand" | "Material" | "TaxMethod" | "PaymentMethod" | "Add" | "Doctor" | "Branch" | "JobTitle" | "JobNature" | "Salutation";
+        ReferenceKind: "City" | "Province" | "Country" | "Department" | "Class" | "Category" | "Brand" | "Material" | "TaxMethod" | "CostingMethod" | "InventoryMethod" | "PaymentMethod" | "Add" | "Doctor" | "Branch" | "JobTitle" | "JobNature" | "Salutation";
         ReferenceMutationRequest: {
             key: string;
             name: string;

@@ -55,6 +55,8 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
             ReferenceKind.Brand => BrandsAsync(search, afterKey, limit, cancellationToken),
             ReferenceKind.Material => MaterialsAsync(search, afterKey, limit, cancellationToken),
             ReferenceKind.TaxMethod => TaxMethodsAsync(search, afterKey, limit, cancellationToken),
+            ReferenceKind.CostingMethod => CostingMethodsAsync(search, afterKey, limit, cancellationToken),
+            ReferenceKind.InventoryMethod => InventoryMethodsAsync(search, afterKey, limit, cancellationToken),
             ReferenceKind.PaymentMethod => PaymentMethodsAsync(search, afterKey, limit, cancellationToken),
             ReferenceKind.Add => AddCodesAsync(search, afterKey, limit, cancellationToken),
             ReferenceKind.Doctor => DoctorsAsync(search, afterKey, limit, cancellationToken),
@@ -230,12 +232,26 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
         var rows = await query
             .OrderBy(row => row.DepartmentCode).ThenBy(row => row.ClassCode).ThenBy(row => row.CategoryCode)
             .Take(limit).ToListAsync(ct);
+        var departments = await context.Departments.AsNoTracking()
+            .ToDictionaryAsync(row => row.DepartmentCode, row => row.DepartmentName, ct);
+        var classes = await context.Classes.AsNoTracking()
+            .ToDictionaryAsync(row => $"{row.Department}/{row.ClassCode}", row => row.ClassName, ct);
+        var costingNames = await context.Set<CostingMethod>().AsNoTracking()
+            .ToDictionaryAsync(row => row.CostingCode, row => row.CostingName, ct);
+        var inventoryNames = await context.Set<InventoryMethod>().AsNoTracking()
+            .ToDictionaryAsync(row => row.InventoryMethodCode, row => row.InventoryMethodName, ct);
+        var taxNames = await context.TaxMethods.AsNoTracking()
+            .ToDictionaryAsync(row => row.TaxCode, row => row.TaxName, ct);
         return rows.Select(row => new ReferenceItemDto(
             nameof(ReferenceKind.Category),
             $"{row.DepartmentCode}/{row.ClassCode}/{row.CategoryCode}",
             row.CategoryName ?? row.CategoryCode,
             $"{row.DepartmentCode}/{row.ClassCode}",
-            $"costing {row.CostingMethod}, inventory {row.InventoryMethod}, tax {row.TaxMethod}")).ToList();
+            CostingMethod: costingNames.GetValueOrDefault(row.CostingMethod),
+            InventoryMethod: inventoryNames.GetValueOrDefault(row.InventoryMethod),
+            TaxMethod: taxNames.GetValueOrDefault(row.TaxMethod),
+            DepartmentName: departments.GetValueOrDefault(row.DepartmentCode),
+            ClassName: classes.GetValueOrDefault($"{row.DepartmentCode}/{row.ClassCode}"))).ToList();
     }
 
     private async Task<IReadOnlyList<ReferenceItemDto>> BrandsAsync(
@@ -299,6 +315,48 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
         var rows = await query.OrderBy(row => row.TaxCode).Take(limit).ToListAsync(ct);
         return rows.Select(row => new ReferenceItemDto(
             nameof(ReferenceKind.TaxMethod), row.TaxCode, row.TaxName)).ToList();
+    }
+
+    private async Task<IReadOnlyList<ReferenceItemDto>> CostingMethodsAsync(
+        string? search, string? afterKey, int limit, CancellationToken ct)
+    {
+        var query = context.Set<CostingMethod>().AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = $"%{search.Trim()}%";
+            query = query.Where(row => EF.Functions.ILike(row.CostingName, term)
+                || EF.Functions.ILike(row.CostingCode, term));
+        }
+
+        if (!string.IsNullOrEmpty(afterKey))
+        {
+            query = query.Where(row => row.CostingCode.CompareTo(afterKey) > 0);
+        }
+
+        var rows = await query.OrderBy(row => row.CostingCode).Take(limit).ToListAsync(ct);
+        return rows.Select(row => new ReferenceItemDto(
+            nameof(ReferenceKind.CostingMethod), row.CostingCode, row.CostingName)).ToList();
+    }
+
+    private async Task<IReadOnlyList<ReferenceItemDto>> InventoryMethodsAsync(
+        string? search, string? afterKey, int limit, CancellationToken ct)
+    {
+        var query = context.Set<InventoryMethod>().AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = $"%{search.Trim()}%";
+            query = query.Where(row => EF.Functions.ILike(row.InventoryMethodName, term)
+                || EF.Functions.ILike(row.InventoryMethodCode, term));
+        }
+
+        if (!string.IsNullOrEmpty(afterKey))
+        {
+            query = query.Where(row => row.InventoryMethodCode.CompareTo(afterKey) > 0);
+        }
+
+        var rows = await query.OrderBy(row => row.InventoryMethodCode).Take(limit).ToListAsync(ct);
+        return rows.Select(row => new ReferenceItemDto(
+            nameof(ReferenceKind.InventoryMethod), row.InventoryMethodCode, row.InventoryMethodName)).ToList();
     }
 
     private async Task<IReadOnlyList<ReferenceItemDto>> PaymentMethodsAsync(

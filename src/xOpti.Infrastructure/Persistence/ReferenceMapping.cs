@@ -88,6 +88,22 @@ public static class ReferenceMapping
             e.Property(x => x.MaterialDescription).HasColumnName("material_description");
         });
 
+        mb.Entity<CostingMethod>(e =>
+        {
+            e.ToTable("costing_method", t => t.ExcludeFromMigrations());
+            e.HasKey(x => x.CostingCode);
+            e.Property(x => x.CostingCode).HasColumnName("costing_code");
+            e.Property(x => x.CostingName).HasColumnName("costing_name");
+        });
+
+        mb.Entity<InventoryMethod>(e =>
+        {
+            e.ToTable("invt_method", t => t.ExcludeFromMigrations());
+            e.HasKey(x => x.InventoryMethodCode);
+            e.Property(x => x.InventoryMethodCode).HasColumnName("invt_method_code");
+            e.Property(x => x.InventoryMethodName).HasColumnName("invt_method_name");
+        });
+
         mb.Entity<TaxMethod>(e =>
         {
             e.ToTable("tax_method", t => t.ExcludeFromMigrations());

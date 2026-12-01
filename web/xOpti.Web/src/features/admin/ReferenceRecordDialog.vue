@@ -10,11 +10,17 @@ interface RecordLike {
   detail?: string | null
   phoneCode?: string | null
   retired?: boolean
+  costingMethod?: string | null
+  inventoryMethod?: string | null
+  taxMethod?: string | null
+  departmentName?: string | null
+  className?: string | null
 }
 
 interface SelectOption {
   value: string
   title: string
+  parent?: string | null
 }
 
 const props = withDefaults(defineProps<{
@@ -41,6 +47,9 @@ const emit = defineEmits<{
     phoneCode: string | null
     reason: string
     confirmReferenced: boolean
+    costingMethod?: string | null
+    inventoryMethod?: string | null
+    taxMethod?: string | null
   }]
   edit: []
   retire: []
@@ -96,6 +105,11 @@ const form = reactive({
   phoneCode: '',
   provinceCode: '',
   countryCode: '',
+  departmentCode: '',
+  classCode: '',
+  costingMethod: '',
+  inventoryMethod: '',
+  taxMethod: '',
   reason: '',
   confirmReferenced: false,
 })
@@ -104,9 +118,17 @@ const countryOptions = ref<SelectOption[]>([])
 const provinceOptions = ref<SelectOption[]>([])
 const allProvinceOptions = ref<SelectOption[]>([])
 const departmentOptions = ref<SelectOption[]>([])
+const allClassOptions = ref<SelectOption[]>([])
+const classOptions = ref<SelectOption[]>([])
+const costingOptions = ref<SelectOption[]>([])
+const inventoryOptions = ref<SelectOption[]>([])
+const taxOptions = ref<SelectOption[]>([])
 const optionsLoading = ref(false)
 
-async function fetchOptions(kind: 'Country' | 'Province', country?: string): Promise<SelectOption[]> {
+async function fetchOptions(
+  kind: 'Country' | 'Province' | 'Department' | 'Class' | 'CostingMethod' | 'InventoryMethod' | 'TaxMethod',
+  country?: string,
+): Promise<SelectOption[]> {
   const result = await unwrap(await api.client.GET('/api/v1/admin/reference/{kind}', {
     params: {
       path: { kind },
@@ -182,6 +204,65 @@ function onDepartmentChange(value: string | null): void {
   }
 }
 
+function optionCodeByName(options: SelectOption[], name?: string | null): string | null {
+  return options.find((option) => option.title === name)?.value ?? null
+}
+
+async function loadClassOptions(department: string): Promise<void> {
+  if (allClassOptions.value.length === 0) {
+    const result = await unwrap(await api.client.GET('/api/v1/admin/reference/{kind}', {
+      params: { path: { kind: 'Class' }, query: { pageSize: 200 } },
+    }))
+    allClassOptions.value = result.items.map((item) => ({
+      value: item.key,
+      title: item.name,
+      parent: item.parent,
+    }))
+  }
+  classOptions.value = department
+    ? allClassOptions.value.filter((option) => option.parent === department)
+    : allClassOptions.value
+}
+
+function updateCategoryKey(): void {
+  const parts = form.key.split('/')
+  const categoryCode = parts.length >= 3 ? parts[2] : ''
+  const classCode = form.classCode.includes('/') ? form.classCode.split('/')[1] : form.classCode
+  form.key = [form.departmentCode, classCode, categoryCode].filter(Boolean).join('/')
+}
+
+function onCategoryDepartmentChange(value: string | null): void {
+  form.departmentCode = value ?? ''
+  form.classCode = ''
+  updateCategoryKey()
+  void loadClassOptions(form.departmentCode)
+}
+
+function onCategoryClassChange(value: string | null): void {
+  form.classCode = value ?? ''
+  updateCategoryKey()
+}
+
+async function loadCategoryOptions(): Promise<void> {
+  optionsLoading.value = true
+  try {
+    if (departmentOptions.value.length === 0) {
+      departmentOptions.value = await fetchOptions('Department')
+    }
+    if (costingOptions.value.length === 0) costingOptions.value = await fetchOptions('CostingMethod')
+    if (inventoryOptions.value.length === 0) inventoryOptions.value = await fetchOptions('InventoryMethod')
+    if (taxOptions.value.length === 0) taxOptions.value = await fetchOptions('TaxMethod')
+    await loadClassOptions(form.departmentCode)
+    form.costingMethod = optionCodeByName(costingOptions.value, props.record?.costingMethod) ?? form.costingMethod
+    form.inventoryMethod = optionCodeByName(inventoryOptions.value, props.record?.inventoryMethod) ?? form.inventoryMethod
+    form.taxMethod = optionCodeByName(taxOptions.value, props.record?.taxMethod) ?? form.taxMethod
+  } catch {
+    // Leave the selects empty when lookups fail.
+  } finally {
+    optionsLoading.value = false
+  }
+}
+
 watch(
   () => [props.modelValue, props.mode, props.record] as const,
   ([open, mode, record]) => {
@@ -193,6 +274,15 @@ watch(
     const [provinceCode = '', countryCode = ''] = (record?.parent ?? '').split('/')
     form.provinceCode = provinceCode
     form.countryCode = countryCode
+    if (props.page.kind === 'Category') {
+      const [departmentCode = '', classCode = '', categoryCode = ''] = (record?.key ?? '').split('/')
+      form.departmentCode = departmentCode
+      form.classCode = [departmentCode, classCode].filter(Boolean).join('/')
+      form.key = [departmentCode, classCode, categoryCode].filter(Boolean).join('/')
+      form.costingMethod = ''
+      form.inventoryMethod = ''
+      form.taxMethod = ''
+    }
     form.reason = ''
     form.confirmReferenced = false
     if (mode === 'view') {
@@ -200,6 +290,7 @@ watch(
     }
     if (props.page.kind === 'City') void loadLocationOptions()
     if (props.page.kind === 'Class') void loadDepartmentOptions()
+    if (props.page.kind === 'Category') void loadCategoryOptions()
   },
   { immediate: true },
 )
@@ -220,6 +311,9 @@ function submit(): void {
     phoneCode: hasPhoneCode ? form.phoneCode.trim() || null : null,
     reason: form.reason,
     confirmReferenced: form.confirmReferenced,
+    costingMethod: props.page.kind === 'Category' ? form.costingMethod || null : null,
+    inventoryMethod: props.page.kind === 'Category' ? form.inventoryMethod || null : null,
+    taxMethod: props.page.kind === 'Category' ? form.taxMethod || null : null,
   })
 }
 </script>
@@ -319,6 +413,67 @@ function submit(): void {
               />
             </v-col>
           </template>
+          <template v-else-if="page.kind === 'Category'">
+            <v-col cols="12" sm="6">
+              <v-select
+                :model-value="form.departmentCode"
+                :items="departmentOptions"
+                item-title="title"
+                item-value="value"
+                label="Department"
+                :readonly="mode !== 'create'"
+                :loading="optionsLoading"
+                data-testid="reference-department"
+                @update:model-value="onCategoryDepartmentChange"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-select
+                :model-value="form.classCode"
+                :items="classOptions"
+                item-title="title"
+                item-value="value"
+                label="Class"
+                :readonly="mode !== 'create'"
+                :loading="optionsLoading"
+                data-testid="reference-class"
+                @update:model-value="onCategoryClassChange"
+              />
+            </v-col>
+            <v-col cols="12" sm="4">
+              <v-select
+                v-model="form.costingMethod"
+                :items="costingOptions"
+                item-title="title"
+                item-value="value"
+                label="Costing Method"
+                :readonly="mode === 'view' || mode === 'retire'"
+                data-testid="reference-costing-method"
+              />
+            </v-col>
+            <v-col cols="12" sm="4">
+              <v-select
+                v-model="form.inventoryMethod"
+                :items="inventoryOptions"
+                item-title="title"
+                item-value="value"
+                label="Inventory Method"
+                :readonly="mode === 'view' || mode === 'retire'"
+                data-testid="reference-inventory-method"
+              />
+            </v-col>
+            <v-col cols="12" sm="4">
+              <v-select
+                v-model="form.taxMethod"
+                :items="taxOptions"
+                item-title="title"
+                item-value="value"
+                label="Tax Method"
+                :readonly="mode === 'view' || mode === 'retire'"
+                data-testid="reference-tax-method"
+              />
+            </v-col>
+          </template>
           <template v-else-if="page.parentLabel">
             <v-col cols="12">
               <v-text-field
@@ -338,7 +493,7 @@ function submit(): void {
               data-testid="reference-phone-code"
             />
           </v-col>
-          <v-col v-if="page.detailLabel && mode === 'view'" cols="12">
+          <v-col v-if="page.detailLabel && mode === 'view' && page.kind !== 'Category'" cols="12">
             <v-text-field :label="page.detailLabel" :model-value="record?.detail ?? ''" readonly />
           </v-col>
           <v-col v-if="mode === 'view'" cols="12">
