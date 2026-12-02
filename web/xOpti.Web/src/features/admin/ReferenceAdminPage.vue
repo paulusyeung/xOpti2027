@@ -64,7 +64,13 @@ const errorMessage = ref<string | null>(null)
 const notice = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
 const items = ref<ReferenceItem[]>([])
-const nextCursor = ref<string | null>(null)
+const total = ref(0)
+const pagination = ref({
+  page: 1,
+  pageSize: 50,
+  sortKey: 'key' as string | null,
+  sortDirection: 'asc' as 'asc' | 'desc',
+})
 const showRetired = ref(false)
 
 const dialogOpen = ref(false)
@@ -107,7 +113,7 @@ function clearMessages(): void {
   errorMessage.value = null
 }
 
-async function load(reset = true): Promise<void> {
+async function load(): Promise<void> {
   loading.value = true
   errorMessage.value = null
   try {
@@ -117,8 +123,10 @@ async function load(reset = true): Promise<void> {
           path: { kind: kind.value },
           query: {
             search: (search.value ?? '').trim() || undefined,
-            cursor: reset ? undefined : (nextCursor.value ?? undefined),
-            pageSize: 50,
+            page: pagination.value.page,
+            pageSize: pagination.value.pageSize,
+            sortBy: pagination.value.sortKey ?? undefined,
+            sortDirection: pagination.value.sortDirection,
             includeRetired: showRetired.value,
           },
         },
@@ -128,15 +136,28 @@ async function load(reset = true): Promise<void> {
       ...item,
       status: item.retired ? 'Retired' : 'Active',
     }))
-    items.value = reset
-      ? mapped
-      : [...items.value, ...mapped]
-    nextCursor.value = result.nextCursor ?? null
+    items.value = mapped
+    total.value = Number(result.totalCount ?? 0)
   } catch (error) {
     handleError(error)
   } finally {
     loading.value = false
   }
+}
+
+function onGridFetch(params: {
+  page: number
+  pageSize: number
+  sortKey: string | null
+  sortDirection: 'asc' | 'desc'
+}): void {
+  pagination.value = {
+    page: params.page,
+    pageSize: params.pageSize,
+    sortKey: params.sortKey,
+    sortDirection: params.sortDirection,
+  }
+  void load()
 }
 
 function toggleShowRetired(): void {
@@ -249,8 +270,8 @@ watch(() => route.fullPath, () => {
   dialogRecord.value = null
   search.value = ''
   showRetired.value = false
+  pagination.value = { page: 1, pageSize: pagination.value.pageSize, sortKey: 'key', sortDirection: 'asc' }
   items.value = []
-  nextCursor.value = null
   notice.value = null
   clearMessages()
   void load()
@@ -277,13 +298,14 @@ onMounted(() => load())
       :view-id="page.id"
       :columns="columns"
       :items="items"
+      :total="total"
       v-model:search="search"
       :search-label="`Search ${page.nameLabel.toLowerCase()}`"
       :loading="loading"
       :empty-text="`No ${page.title.toLowerCase()} records.`"
       data-testid="reference-grid"
-      @search="load()"
       @refresh="load()"
+      @fetch="onGridFetch"
       @open="openEdit($event as unknown as ReferenceItem)"
     >
       <template #toolbar-actions>

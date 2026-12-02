@@ -14,6 +14,7 @@ import {
 const page = {
   items: [{ kind: 'Brand', key: 'B1', name: 'Beta Brand', parent: null, detail: null, phoneCode: '416' }],
   nextCursor: null,
+  totalCount: 1,
 }
 
 function json(body: unknown, status = 200): Response {
@@ -93,7 +94,7 @@ describe('ReferenceAdminPage', () => {
     expect(headers).toEqual(['Code', 'Country', 'Phone Code'])
     expect(wrapper.find('[data-testid="reference-kind"]').exists()).toBe(false)
 
-    const urls = fetchMock.mock.calls.map(([input]) => {
+    const urls: string[] = fetchMock.mock.calls.map(([input]) => {
       const request = input instanceof Request ? input : null
       return request ? request.url : String(input)
     })
@@ -612,6 +613,88 @@ describe('ReferenceAdminPage', () => {
       return (request ? request.method : (init?.method ?? 'GET')) === 'POST'
         && url.includes('/unretire')
     })).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('requests paged and sorted reference data', async () => {
+    const fetchMock = stubApi((url, method) =>
+      url.includes('/admin/reference/Brand') && method === 'GET'
+        ? json({ items: page.items, nextCursor: null, totalCount: 250 })
+        : undefined)
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/brands',
+      pinia,
+    })
+    await flushPromises()
+
+    const urls = (): string[] => fetchMock.mock.calls.map(([input]) => {
+      const request = input instanceof Request ? input : null
+      return request ? request.url : String(input)
+    })
+    expect(urls().some((url) => url.includes('page=1') && url.includes('pageSize=50')
+      && url.includes('sortBy=key') && url.includes('sortDirection=asc'))).toBe(true)
+    expect(wrapper.get('[data-testid="grid-range"]').text()).toContain('250')
+
+    ;(wrapper.findComponent('[data-testid="grid-pagination-pages"]') as any).vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    expect(urls().some((url) => url.includes('page=2'))).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('persists the selected rows-per-page and reloads with it', async () => {
+    const fetchMock = stubApi()
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/brands',
+      pinia,
+    })
+    await flushPromises()
+
+    ;(wrapper.findComponent('[data-testid="grid-page-size"]') as any).vm.$emit('update:modelValue', 10)
+    await flushPromises()
+
+    const stored = JSON.parse(localStorage.getItem('xopti.grid.view.brands') ?? '{}')
+    expect(stored.pageSize).toBe(10)
+    const urls: string[] = fetchMock.mock.calls.map(([input]) => {
+      const request = input instanceof Request ? input : null
+      return request ? request.url : String(input)
+    })
+    expect(urls.some((url) => url.includes('pageSize=10'))).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('reloads with the search filter and clears it when reset', async () => {
+    const fetchMock = stubApi((url, method) =>
+      url.includes('/admin/reference/Brand') && method === 'GET'
+        ? json({ items: page.items, nextCursor: null, totalCount: 12 })
+        : undefined)
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/brands',
+      pinia,
+    })
+    await flushPromises()
+
+    const urls = (): string[] => fetchMock.mock.calls.map(([input]) => {
+      const request = input instanceof Request ? input : null
+      return request ? request.url : String(input)
+    })
+
+    ;(wrapper.findComponent('[data-testid="grid-pagination-pages"]') as any).vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    expect(urls().some((url) => url.includes('page=2'))).toBe(true)
+
+    await wrapper.get('[data-testid="grid-search"] input').setValue('Zeta')
+    await wrapper.get('[data-testid="grid-search-button"]').trigger('click')
+    await flushPromises()
+    expect(urls().some((url) => url.includes('search=Zeta') && url.includes('page=1'))).toBe(true)
+
+    await wrapper.get('[data-testid="grid-search"] input').setValue('')
+    await flushPromises()
+    const last = urls().at(-1) ?? ''
+    expect(last).not.toContain('search=Zeta')
+    expect((wrapper.get('[data-testid="grid-search"] input').element as HTMLInputElement).value).toBe('')
     wrapper.unmount()
   })
 

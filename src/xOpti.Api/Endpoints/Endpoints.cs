@@ -584,11 +584,16 @@ public static class Endpoints
             int? pageSize,
             string? country,
             bool? includeRetired,
+            int? page,
+            string? sortBy,
+            string? sortDirection,
             IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new ListReferencesQuery(kind, search, cursor, pageSize ?? 50, country, includeRetired ?? false), cancellationToken);
+                new ListReferencesQuery(
+                    kind, search, cursor, pageSize ?? 50, country, includeRetired ?? false,
+                    page, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")

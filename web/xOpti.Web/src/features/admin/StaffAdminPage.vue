@@ -56,7 +56,6 @@ const resetToken = ref<string | null>(null)
 
 const staff = ref<StaffGridRow[]>([])
 const identityAccounts = ref<StaffRow[]>([])
-const nextCursor = ref<string | null>(null)
 const search = ref('')
 const catalogue = ref<RoleCatalogue | null>(null)
 const branches = ref<string[]>([])
@@ -195,48 +194,33 @@ async function load(): Promise<void> {
   errorMessage.value = null
   try {
     const term = (search.value ?? '').trim()
-    const [legacyResult, staffResult, rolesResult, branchResult] = await Promise.all([
-      api.client.GET('/api/v1/admin/staff/directory', {
-        params: { query: { search: term || undefined, pageSize: 50 } },
-      }),
+    const legacyRows: LegacyStaffRow[] = []
+    let cursor: string | undefined
+    do {
+      const legacyPage = await unwrap(
+        await api.client.GET('/api/v1/admin/staff/directory', {
+          params: { query: { search: term || undefined, pageSize: 200, cursor } },
+        }),
+      )
+      legacyRows.push(...legacyPage.items as LegacyStaffRow[])
+      cursor = legacyPage.nextCursor ?? undefined
+    } while (cursor)
+
+    const [staffResult, rolesResult, branchResult] = await Promise.all([
       api.client.GET('/api/v1/admin/staff', { params: { query: { pageSize: 200 } } }),
       api.client.GET('/api/v1/admin/roles'),
       api.client.GET('/api/v1/branches', { params: { query: { pageSize: 20 } } }),
     ])
-    const legacyPage = await unwrap(legacyResult)
     const accountPage = await unwrap(staffResult)
     identityAccounts.value = accountPage.items as StaffRow[]
-    staff.value = mergeRows(legacyPage.items as LegacyStaffRow[], identityAccounts.value)
+    staff.value = mergeRows(legacyRows, identityAccounts.value)
       .filter((row) => matchesSearch(row, term))
-    nextCursor.value = legacyPage.nextCursor ?? null
     catalogue.value = await unwrap(rolesResult) as RoleCatalogue
     branches.value = (await unwrap(branchResult)).items.map((branch) => branch.branchCode)
   } catch (error) {
     handleError(error)
   } finally {
     loading.value = false
-  }
-}
-
-async function loadMore(): Promise<void> {
-  if (!nextCursor.value) {
-    return
-  }
-  try {
-    const term = (search.value ?? '').trim()
-    const page = await unwrap(
-      await api.client.GET('/api/v1/admin/staff/directory', {
-        params: { query: { search: term || undefined, pageSize: 50, cursor: nextCursor.value } },
-      }),
-    )
-    staff.value = [
-      ...staff.value,
-      ...mergeRows(page.items as LegacyStaffRow[], identityAccounts.value)
-        .filter((row) => matchesSearch(row, term)),
-    ]
-    nextCursor.value = page.nextCursor ?? null
-  } catch (error) {
-    handleError(error)
   }
 }
 
@@ -399,12 +383,6 @@ onMounted(load)
         >
           New staff
         </v-btn>
-      </template>
-
-      <template #footer-actions>
-        <div v-if="nextCursor" class="mt-4">
-          <v-btn variant="text" data-testid="staff-load-more" @click="loadMore">Load more</v-btn>
-        </div>
       </template>
     </DataGridPanel>
 

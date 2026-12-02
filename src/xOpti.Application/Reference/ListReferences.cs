@@ -52,7 +52,10 @@ public sealed record ListReferencesQuery(
     string? Cursor,
     int PageSize,
     string? Country = null,
-    bool IncludeRetired = false)
+    bool IncludeRetired = false,
+    int? Page = null,
+    string? SortBy = null,
+    string? SortDirection = null)
     : IQuery<PagedResult<ReferenceItemDto>>,
       IHasPermissions
 {
@@ -69,6 +72,11 @@ public sealed class ListReferencesQueryValidator : AbstractValidator<ListReferen
         RuleFor(x => x.PageSize).InclusiveBetween(1, 200);
         RuleFor(x => x.Search).MaximumLength(60);
         RuleFor(x => x.Country).MaximumLength(3);
+        RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
+        RuleFor(x => x.SortBy).MaximumLength(40);
+        RuleFor(x => x.SortDirection).Must(value =>
+            value is null || value.Equals("asc", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("desc", StringComparison.OrdinalIgnoreCase));
     }
 }
 
@@ -79,32 +87,38 @@ public sealed class ListReferencesHandler(IReferenceDirectory directory)
         ListReferencesQuery request,
         CancellationToken cancellationToken)
     {
-        var rows = await directory.PageAsync(
+        var (rows, total) = await directory.PageAsync(
             request.Kind,
             request.Search,
             request.AfterKey,
-            request.PageSize + 1,
+            request.PageSize,
             request.Country,
             request.IncludeRetired,
+            request.Page,
+            request.SortBy,
+            request.SortDirection,
             cancellationToken);
 
-        var hasMore = rows.Count > request.PageSize;
+        var hasMore = !request.Page.HasValue && rows.Count > request.PageSize;
         var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
         var nextCursor = hasMore ? KeysetCursor.Encode(page[^1].Key) : null;
 
-        return new PagedResult<ReferenceItemDto>(page, nextCursor);
+        return new PagedResult<ReferenceItemDto>(page, nextCursor, total);
     }
 }
 
 /// <summary>Case-insensitive, keyset-ordered read access to reference tables.</summary>
 public interface IReferenceDirectory
 {
-    Task<IReadOnlyList<ReferenceItemDto>> PageAsync(
+    Task<(IReadOnlyList<ReferenceItemDto> Rows, int? TotalCount)> PageAsync(
         ReferenceKind kind,
         string? search,
         string? afterKey,
         int limit,
         string? country,
         bool includeRetired,
+        int? page,
+        string? sortBy,
+        string? sortDirection,
         CancellationToken cancellationToken);
 }

@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<{
   hideSearch?: boolean
   linkKey?: string
   rowTestIdPrefix?: string
+  total?: number | null
 }>(), {
   searchLabel: 'Search',
   emptyText: 'No records.',
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<{
   hideSearch: false,
   linkKey: 'key',
   rowTestIdPrefix: 'grid-row-',
+  total: null,
 })
 
 const emit = defineEmits<{
@@ -35,6 +37,12 @@ const emit = defineEmits<{
   search: [value: string]
   refresh: []
   open: [item: Record<string, unknown>]
+  fetch: [params: {
+    page: number
+    pageSize: number
+    sortKey: string | null
+    sortDirection: 'asc' | 'desc'
+  }]
 }>()
 
 const view: GridView = useGridView(props.viewId, {
@@ -43,6 +51,7 @@ const view: GridView = useGridView(props.viewId, {
   sortDirection: 'asc',
   checkboxMode: false,
   viewMode: 'table',
+  pageSize: 50,
 })
 
 const sortMenuOpen = ref(false)
@@ -51,6 +60,68 @@ function selectSortDirection(direction: 'asc' | 'desc'): void {
   view.sortDirection.value = direction
   sortMenuOpen.value = false
 }
+
+const page = ref(1)
+const pageSizeOptions = [10, 25, 50, 100]
+
+const totalItems = computed(() => props.total ?? props.items.length)
+const pageCount = computed(() => Math.max(1, Math.ceil(totalItems.value / view.pageSize.value)))
+const displayItems = computed(() => {
+  if (props.total !== null) return props.items
+  const sorted = [...props.items]
+  const key = view.sortKey.value
+  if (key) {
+    const direction = view.sortDirection.value === 'desc' ? -1 : 1
+    sorted.sort((a, b) => {
+      const left = String(a[key] ?? '')
+      const right = String(b[key] ?? '')
+      return left.localeCompare(right) * direction
+    })
+  }
+  const start = (page.value - 1) * view.pageSize.value
+  return sorted.slice(start, start + view.pageSize.value)
+})
+const rangeText = computed(() => {
+  const total = totalItems.value
+  if (total === 0) return '0 of 0'
+  const start = (page.value - 1) * view.pageSize.value + 1
+  const end = Math.min(page.value * view.pageSize.value, total)
+  return `${start}–${end} of ${total}`
+})
+
+function emitFetch(): void {
+  emit('fetch', {
+    page: page.value,
+    pageSize: view.pageSize.value,
+    sortKey: view.sortKey.value,
+    sortDirection: view.sortDirection.value,
+  })
+}
+
+function setPage(value: number): void {
+  page.value = value
+  emitFetch()
+}
+
+function setPageSize(value: number): void {
+  view.pageSize.value = value
+  page.value = 1
+  emitFetch()
+}
+
+watch(
+  [() => view.sortKey.value, () => view.sortDirection.value],
+  () => {
+    page.value = 1
+    emitFetch()
+  },
+)
+watch(() => props.search, () => {
+  page.value = 1
+  emitFetch()
+})
+
+onMounted(emitFetch)
 
 const searchModel = computed({
   get: () => props.search,
@@ -114,8 +185,8 @@ onBeforeUnmount(() => cardObserver?.disconnect())
 const cardRows = computed(() => {
   const rows: Array<Array<Record<string, unknown>>> = []
   const size = cardColumns.value
-  for (let index = 0; index < props.items.length; index += size) {
-    const chunk = props.items.slice(index, index + size)
+  for (let index = 0; index < displayItems.value.length; index += size) {
+    const chunk = displayItems.value.slice(index, index + size)
     rows.push(index / size % 2 === 1 ? [...chunk].reverse() : chunk)
   }
   return rows
@@ -325,7 +396,7 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
         <v-data-table
           v-if="view.viewMode.value === 'table'"
           :headers="tableHeaders"
-          :items="items"
+          :items="displayItems"
           :item-value="itemKey"
           :sort-by="sortBy"
           @update:sort-by="onSortByUpdate"
@@ -427,6 +498,29 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
           <div v-if="items.length === 0" class="pa-6 text-center text-medium-emphasis">
             {{ emptyText }}
           </div>
+        </div>
+
+        <div class="d-flex align-center justify-end flex-wrap ga-3 mt-4" data-testid="grid-pagination">
+          <v-select
+            :model-value="view.pageSize.value"
+            :items="pageSizeOptions"
+            label="Rows per page"
+            density="compact"
+            variant="outlined"
+            hide-details
+            class="grid-page-size"
+            data-testid="grid-page-size"
+            @update:model-value="setPageSize"
+          />
+          <span class="text-caption text-medium-emphasis" data-testid="grid-range">{{ rangeText }}</span>
+          <v-pagination
+            :model-value="page"
+            :length="pageCount"
+            :total-visible="5"
+            density="compact"
+            data-testid="grid-pagination-pages"
+            @update:model-value="setPage"
+          />
         </div>
 
         <slot name="footer-actions" />

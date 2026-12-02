@@ -80,6 +80,30 @@ public sealed class ReferenceDirectoryTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task BrandDirectory_SupportsPageSortAndTotal()
+    {
+        await SeedAsync();
+        using var manager = await SignInAsync("manager");
+
+        var response = await manager.GetAsync(
+            "/api/v1/admin/reference/Brand?search=ZENITH&page=1&pageSize=1&sortBy=name&sortDirection=desc");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = body.RootElement;
+        Assert.Equal(2, root.GetProperty("totalCount").GetInt32());
+        var items = root.GetProperty("items").EnumerateArray().ToList();
+        Assert.Single(items);
+        Assert.Equal("Z2", items[0].GetProperty("key").GetString());
+
+        var second = await manager.GetAsync(
+            "/api/v1/admin/reference/Brand?search=ZENITH&page=2&pageSize=1&sortBy=name&sortDirection=desc");
+        using var secondBody = JsonDocument.Parse(await second.Content.ReadAsStringAsync());
+        var secondItem = Assert.Single(secondBody.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal("Z1", secondItem.GetProperty("key").GetString());
+    }
+
+    [Fact]
     public async Task BrandDirectory_SearchesCodeAsWellAsDescription()
     {
         await SeedAsync();

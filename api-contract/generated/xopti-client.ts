@@ -1238,6 +1238,9 @@ export interface paths {
                     pageSize?: number | string;
                     country?: string;
                     includeRetired?: boolean;
+                    page?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
                 };
                 header?: never;
                 path: {
@@ -7876,50 +7879,74 @@ export interface components {
         PagedResultOfBranchDto: {
             items: components["schemas"]["BranchDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfCatalogueItemDto: {
             items: components["schemas"]["CatalogueItemDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfCustomerSummaryDto: {
             items: components["schemas"]["CustomerSummaryDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfDoctorDto: {
             items: components["schemas"]["DoctorDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfLegacyStaffDto: {
             items: components["schemas"]["LegacyStaffDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfMovementDto: {
             items: components["schemas"]["MovementDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfReferenceItemDto: {
             items: components["schemas"]["ReferenceItemDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfSalesDocumentDto: {
             items: components["schemas"]["SalesDocumentDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfStaffAccountDto: {
             items: components["schemas"]["StaffAccountDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfSupplierDto: {
             items: components["schemas"]["SupplierDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfWholesaleInvoiceDto: {
             items: components["schemas"]["WholesaleInvoiceDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfWholesaleReturnDto: {
             items: components["schemas"]["WholesaleReturnDto"][];
             nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PasswordResetCompletedDto: {
             userName: string;

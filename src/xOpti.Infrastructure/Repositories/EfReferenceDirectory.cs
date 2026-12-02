@@ -8,13 +8,16 @@ namespace xOpti.Infrastructure.Repositories;
 /// <summary>Read-only reference directory over the migrated public tables.</summary>
 public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDirectory
 {
-    public async Task<IReadOnlyList<ReferenceItemDto>> PageAsync(
+    public async Task<(IReadOnlyList<ReferenceItemDto> Rows, int? TotalCount)> PageAsync(
         ReferenceKind kind,
         string? search,
         string? afterKey,
         int limit,
         string? country,
         bool includeRetired,
+        int? page,
+        string? sortBy,
+        string? sortDirection,
         CancellationToken cancellationToken)
     {
         var retired = await context.EntityRetirements.AsNoTracking()
@@ -23,18 +26,49 @@ public sealed class EfReferenceDirectory(XOptiDbContext context) : IReferenceDir
             .ToListAsync(cancellationToken);
         var retiredSet = retired.ToHashSet(StringComparer.Ordinal);
 
-        var rows = await FetchAsync(kind, search, afterKey, limit + retired.Count, country, cancellationToken);
-        var mapped = rows.Select(row => row with
-        {
-            Retired = retiredSet.Contains(row.Key),
-        }).ToList();
+        IReadOnlyList<ReferenceItemDto> Mark(IReadOnlyList<ReferenceItemDto> rows) => rows
+            .Select(row => row with { Retired = retiredSet.Contains(row.Key) })
+            .Where(row => includeRetired || !row.Retired)
+            .ToList();
 
-        if (!includeRetired)
+        if (page.HasValue)
         {
-            mapped = mapped.Where(row => !row.Retired).ToList();
+            var all = await FetchAsync(kind, search, null, int.MaxValue, country, cancellationToken);
+            var sorted = Sort(Mark(all), sortBy, sortDirection);
+            var total = sorted.Count;
+            return (sorted.Skip((page.Value - 1) * limit).Take(limit).ToList(), total);
         }
 
-        return mapped.Take(limit).ToList();
+        var fetched = await FetchAsync(
+            kind, search, afterKey, limit + retired.Count + 1, country, cancellationToken);
+        return (Mark(fetched), null);
+    }
+
+    private static IReadOnlyList<ReferenceItemDto> Sort(
+        IReadOnlyList<ReferenceItemDto> rows, string? sortBy, string? sortDirection)
+    {
+        var key = (sortBy ?? "Key").ToLowerInvariant();
+        Func<ReferenceItemDto, object?> selector = key switch
+        {
+            "name" => row => row.Name,
+            "parent" => row => row.Parent,
+            "detail" => row => row.Detail,
+            "phonecode" => row => row.PhoneCode,
+            "departmentname" => row => row.DepartmentName,
+            "classname" => row => row.ClassName,
+            "costingmethod" => row => row.CostingMethod,
+            "inventorymethod" => row => row.InventoryMethod,
+            "taxmethod" => row => row.TaxMethod,
+            "retired" => row => row.Retired,
+            _ => row => row.Key,
+        };
+        var comparer = Comparer<object?>.Create((left, right) =>
+            string.CompareOrdinal(left?.ToString() ?? string.Empty, right?.ToString() ?? string.Empty));
+        var descending = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase);
+        var ordered = descending
+            ? rows.OrderByDescending(selector, comparer)
+            : rows.OrderBy(selector, comparer);
+        return ordered.ThenBy(row => row.Key, StringComparer.Ordinal).ToList();
     }
 
     private Task<IReadOnlyList<ReferenceItemDto>> FetchAsync(

@@ -9,13 +9,15 @@ export interface GridViewSettings {
   sortDirection: GridSortDirection
   checkboxMode: boolean
   viewMode: GridViewMode
+  pageSize: number
 }
 
 const STORAGE_PREFIX = 'xopti.grid.view.'
-const STORAGE_VERSION = 2
+const STORAGE_VERSION = 3
 
 const DIRECTIONS: readonly GridSortDirection[] = ['asc', 'desc']
 const VIEW_MODES: readonly GridViewMode[] = ['table', 'card']
+const PAGE_SIZES: readonly number[] = [10, 25, 50, 100]
 
 interface StoredViewSettings extends Partial<GridViewSettings> {
   version?: number
@@ -60,6 +62,9 @@ export function useGridView(viewId: string, defaults: GridViewSettings) {
           viewMode: VIEW_MODES.includes(parsed.viewMode as GridViewMode)
             ? parsed.viewMode as GridViewMode
             : defaults.viewMode,
+          pageSize: parsed.version === STORAGE_VERSION && PAGE_SIZES.includes(parsed.pageSize as number)
+            ? parsed.pageSize as number
+            : defaults.pageSize,
         }
       }
     } catch {
@@ -74,6 +79,7 @@ export function useGridView(viewId: string, defaults: GridViewSettings) {
   const sortDirection = ref<GridSortDirection>(initial.sortDirection)
   const checkboxMode = ref<boolean>(initial.checkboxMode)
   const viewMode = ref<GridViewMode>(initial.viewMode)
+  const pageSize = ref<number>(initial.pageSize)
 
   const settings = computed<GridViewSettings>(() => ({
     visibleColumns: [...visibleColumns.value],
@@ -81,6 +87,7 @@ export function useGridView(viewId: string, defaults: GridViewSettings) {
     sortDirection: sortDirection.value,
     checkboxMode: checkboxMode.value,
     viewMode: viewMode.value,
+    pageSize: pageSize.value,
   }))
 
   watch(settings, (value) => {
@@ -117,6 +124,7 @@ export function useGridView(viewId: string, defaults: GridViewSettings) {
     sortDirection.value = defaults.sortDirection
     checkboxMode.value = defaults.checkboxMode
     viewMode.value = defaults.viewMode
+    pageSize.value = defaults.pageSize
   }
 
   return {
@@ -125,6 +133,7 @@ export function useGridView(viewId: string, defaults: GridViewSettings) {
     sortDirection,
     checkboxMode,
     viewMode,
+    pageSize,
     settings,
     toggleColumn,
     setSort,

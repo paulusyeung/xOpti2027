@@ -1,10 +1,16 @@
+using System.Text.Json.Serialization;
+
 namespace xOpti.Application.Common;
 
 /// <summary>
 /// A keyset-paged page: items in stable key order plus an opaque cursor for
 /// the next page. There is deliberately no offset, page number, or total count.
 /// </summary>
-public sealed record PagedResult<T>(IReadOnlyList<T> Items, string? NextCursor);
+public sealed record PagedResult<T>(
+    IReadOnlyList<T> Items,
+    string? NextCursor,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? TotalCount = null);
 
 /// <summary>
 /// Opaque keyset cursor. The payload is the last returned stable key; callers
