@@ -60,6 +60,81 @@ public sealed class PartyDirectoryTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task SupplierDirectory_SupportsDetailUpdatePageAndRetire()
+    {
+        var code = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        var cityCode = 920000 + Random.Shared.Next(100000);
+        await using (var seed = fixture.NewContext())
+        {
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO public.province (province_code, province_name)
+                VALUES ('ZQ', 'Quebec Test')
+                ON CONFLICT (province_code) DO UPDATE SET province_name = EXCLUDED.province_name;
+                INSERT INTO public.country (country_code, country_name, country_phone_code)
+                VALUES ('ZPX', 'Supplier Land', '1')
+                ON CONFLICT (country_code) DO UPDATE SET
+                    country_name = EXCLUDED.country_name, country_phone_code = EXCLUDED.country_phone_code;
+                INSERT INTO public.city (code, city_name, province_code, country_code, city_phone_code)
+                VALUES ({cityCode}, { "Supplier City" }, 'ZQ', 'ZPX', '514')
+                ON CONFLICT (city_name, province_code, country_code) DO UPDATE SET
+                    city_phone_code = EXCLUDED.city_phone_code;
+                """);
+        }
+
+        using var manager = await ManagerAsync();
+        var create = await manager.PostAsync("/api/v1/admin/suppliers", new
+        {
+            supplierCode = code, name = $"Supplier {code}", cityCode, province = "ZQ",
+            country = "ZPX", reason = "coding supplier test",
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        var input = new
+        {
+            supplierCode = code, name = $"Supplier {code}", cityCode, province = "ZQ", country = "ZPX",
+            phone = "514 555 0100", phoneGenFax = "514 555 0199",
+            tollFreePhone1 = "1 800 111 2222", tollFreePhone2 = "1 800 333 4444",
+            tollFreeFax1 = "514 555 0299", tollFreeFax2 = "514 555 0399",
+            address = "1 Main St", postCode = "H4P2C9", contactPerson = "Michael Zedd",
+            dateStarted = "1901-03-06T00:00:00Z", creditLimit = 250m, paymentTerms = "NET30",
+            remarks = "private note",
+        };
+        var update = await manager.PutAsync($"/api/v1/admin/suppliers/{code}", new
+        {
+            input, reason = "coding supplier edit",
+        });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        var detail = await BodyAsync(await manager.GetAsync($"/api/v1/admin/suppliers/{code}"));
+        Assert.Equal("Supplier City", detail.GetProperty("cityName").GetString());
+        Assert.Equal("Quebec Test", detail.GetProperty("provinceName").GetString());
+        Assert.Equal("Supplier Land", detail.GetProperty("countryName").GetString());
+        Assert.Equal("1", detail.GetProperty("countryPhoneCode").GetString());
+        Assert.Equal("514", detail.GetProperty("cityPhoneCode").GetString());
+        Assert.Equal("514 555 0100 / 514 555 0199", detail.GetProperty("mainPhoneFax").GetString());
+        Assert.Contains("1 800 111 2222", detail.GetProperty("tollFreeNumbers").GetString());
+        Assert.Equal("1901-03-06T00:00:00+00:00", detail.GetProperty("dateStarted").GetString());
+
+        var page = await manager.GetAsync(
+            "/api/v1/admin/suppliers?page=1&pageSize=1&sortBy=name&sortDirection=desc");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        using var pageBody = JsonDocument.Parse(await page.Content.ReadAsStringAsync());
+        Assert.True(pageBody.RootElement.GetProperty("totalCount").GetInt32() > 0);
+
+        var retire = await manager.PostAsync($"/api/v1/admin/suppliers/{code}/retire",
+            new { reason = "retired in test" });
+        Assert.Equal(HttpStatusCode.NoContent, retire.StatusCode);
+
+        var search = await manager.GetAsync($"/api/v1/admin/suppliers?search=SUPPLIER%20{code}");
+        using var searchBody = JsonDocument.Parse(await search.Content.ReadAsStringAsync());
+        Assert.Empty(searchBody.RootElement.GetProperty("items").EnumerateArray());
+
+        await using var verify = fixture.NewContext();
+        Assert.True(await verify.EntityRetirements.AnyAsync(row =>
+            row.EntityType == "Supplier" && row.EntityKey == code && row.Reason == "retired in test"));
+    }
+
+    [Fact]
     public async Task DoctorAndContactDirectories_ValidateRequiredFieldsAndUniqueness()
     {
         using var manager = await ManagerAsync();

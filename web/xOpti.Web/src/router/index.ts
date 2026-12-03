@@ -185,6 +185,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { permission: PermissionNames.InventoryAdjust, title: 'Stock take' },
   },
   {
+    path: '/admin/coding/suppliers',
+    name: 'supplier-coding',
+    component: () => import('@/features/admin/SupplierCodingPage.vue'),
+    meta: { permission: PermissionNames.MasterDataMaintain, title: 'Supplier coding' },
+  },
+  {
     path: '/admin/supplier-activity',
     name: 'supplier-activity',
     component: () => import('@/features/admin/SupplierActivityPage.vue'),

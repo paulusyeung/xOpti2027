@@ -156,6 +156,24 @@ public static class ReferenceMapping
             e.Property(x => x.ContactPerson).HasColumnName("contact_person");
             e.Property(x => x.CreditLimit).HasColumnName("credit_limit");
             e.Property(x => x.PaymentTerms).HasColumnName("payment_terms");
+            e.Property(x => x.Address).HasColumnName("address");
+            e.Property(x => x.PostCode).HasColumnName("post_code");
+            e.Property(x => x.PhoneGenFax).HasColumnName("phone_gen_fax");
+            e.Property(x => x.PhoneAcDeptExt).HasColumnName("phone_ac_dept_ext");
+            e.Property(x => x.PhoneAcDeptFax).HasColumnName("phone_ac_dept_fax");
+            e.Property(x => x.PhoneSaleExt).HasColumnName("phone_sale_ext");
+            e.Property(x => x.PhoneSaleFax).HasColumnName("phone_sale_fax");
+            e.Property(x => x.PhoneServiceExt).HasColumnName("phone_service_ext");
+            e.Property(x => x.PhoneServiceFax).HasColumnName("phone_service_fax");
+            e.Property(x => x.AccountNo).HasColumnName("account_no");
+            e.Property(x => x.DateStarted).HasColumnName("date_started").HasConversion(Converters.UtcTimestampNullable);
+            e.Property(x => x.Remarks).HasColumnName("remarks");
+            e.Property(x => x.GstNumber).HasColumnName("gst_number");
+            e.Property(x => x.PstNumber).HasColumnName("pst_number");
+            e.Property(x => x.TollFreePhone1).HasColumnName("toll_free_phone1");
+            e.Property(x => x.TollFreePhone2).HasColumnName("toll_free_phone2");
+            e.Property(x => x.TollFreeFax1).HasColumnName("toll_free_fax1");
+            e.Property(x => x.TollFreeFax2).HasColumnName("toll_free_fax2");
         });
 
         mb.Entity<SupplierContact>(e =>

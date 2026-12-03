@@ -9,7 +9,25 @@ namespace xOpti.Application.Reference;
 
 public sealed record SupplierDto(
     string SupplierCode, string? Name, int? CityCode, string? Province, string? Country,
-    string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms);
+    string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms,
+    string? Address = null, string? PostCode = null,
+    string? PhoneGenFax = null, string? PhoneAcDeptExt = null, string? PhoneAcDeptFax = null,
+    string? PhoneSaleExt = null, string? PhoneSaleFax = null,
+    string? PhoneServiceExt = null, string? PhoneServiceFax = null,
+    string? AccountNo = null, DateTimeOffset? DateStarted = null, string? Remarks = null,
+    string? GstNumber = null, string? PstNumber = null,
+    string? TollFreePhone1 = null, string? TollFreePhone2 = null,
+    string? TollFreeFax1 = null, string? TollFreeFax2 = null,
+    string? CityName = null, string? ProvinceName = null, string? CountryName = null,
+    string? CountryPhoneCode = null, string? CityPhoneCode = null)
+{
+    public string MainPhoneFax => Join(Phone, PhoneGenFax);
+
+    public string TollFreeNumbers => Join(TollFreePhone1, TollFreePhone2, TollFreeFax1, TollFreeFax2);
+
+    private static string Join(params string?[] values) =>
+        string.Join(" / ", values.Where(value => !string.IsNullOrWhiteSpace(value)));
+}
 
 public sealed record DoctorDto(
     int Id, string? Name, string? Address, int? CityCode, string? Province, string? Country,
@@ -21,12 +39,16 @@ public sealed record SupplierContactDto(
 
 public interface IPartyDirectory
 {
-    Task<IReadOnlyList<SupplierDto>> PageSuppliersAsync(string? search, string? afterKey, int limit, CancellationToken ct);
+    Task<(IReadOnlyList<SupplierDto> Items, bool HasMore, int TotalCount)> PageSuppliersAsync(
+        string? search, string? afterKey, int limit, int? page, string? sortBy,
+        string? sortDirection, CancellationToken ct);
+    Task<SupplierDto?> GetSupplierAsync(string code, CancellationToken ct);
     Task<IReadOnlyList<DoctorDto>> PageDoctorsAsync(string? search, string? afterKey, int limit, CancellationToken ct);
     Task<IReadOnlyList<SupplierContactDto>> ContactsAsync(string supplierCode, CancellationToken ct);
     Task<bool> SupplierExistsAsync(string code, CancellationToken ct);
     Task<bool> ContactExistsAsync(string code, string first, string initial, string last, CancellationToken ct);
     Task CreateSupplierAsync(SupplierDto supplier, CancellationToken ct);
+    Task UpdateSupplierAsync(SupplierDto supplier, CancellationToken ct);
     Task CreateDoctorAsync(DoctorDto doctor, CancellationToken ct);
     Task CreateContactAsync(SupplierContactDto contact, CancellationToken ct);
     Task<int> NextDoctorIdAsync(CancellationToken ct);
@@ -35,9 +57,12 @@ public interface IPartyDirectory
     Task<int> StaffScopedToBranchAsync(string code, CancellationToken ct);
     Task<int> BranchInventoryRowsAsync(string code, CancellationToken ct);
     Task RetireBranchAsync(string code, string reason, string? actor, CancellationToken ct);
+    Task RetireSupplierAsync(string code, string reason, string? actor, CancellationToken ct);
 }
 
-public sealed record ListSuppliersQuery(string? Search, string? Cursor, int PageSize)
+public sealed record ListSuppliersQuery(
+    string? Search, string? Cursor, int PageSize,
+    int? Page = null, string? SortBy = null, string? SortDirection = null)
     : IQuery<PagedResult<SupplierDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
@@ -62,11 +87,12 @@ public sealed class ListSuppliersHandler(IPartyDirectory directory)
 {
     public async Task<PagedResult<SupplierDto>> Handle(ListSuppliersQuery request, CancellationToken ct)
     {
-        var rows = await directory.PageSuppliersAsync(request.Search, request.AfterKey, request.PageSize + 1, ct);
-        var hasMore = rows.Count > request.PageSize;
+        var (rows, hasMore, total) = await directory.PageSuppliersAsync(
+            request.Search, request.AfterKey, request.PageSize, request.Page,
+            request.SortBy, request.SortDirection, ct);
         var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
         return new PagedResult<SupplierDto>(page,
-            hasMore ? KeysetCursor.Encode(page[^1].SupplierCode) : null);
+            hasMore ? KeysetCursor.Encode(page[^1].SupplierCode) : null, total);
     }
 }
 
@@ -94,6 +120,24 @@ public sealed record CreateSupplierCommand(
     string SupplierCode, string Name, int? CityCode, string? Province, string? Country,
     string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms, string Reason)
     : ICommand<SupplierDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
+public sealed record GetSupplierQuery(string SupplierCode)
+    : IQuery<SupplierDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
+public sealed record UpdateSupplierCommand(SupplierDto Input, string Reason)
+    : ICommand<SupplierDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
+public sealed record RetireSupplierCommand(string SupplierCode, string Reason)
+    : ICommand<bool>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
 }
@@ -127,6 +171,27 @@ public sealed class CreateSupplierCommandValidator : AbstractValidator<CreateSup
         RuleFor(x => x.SupplierCode).NotEmpty().MaximumLength(4);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(50);
         RuleFor(x => x.PaymentTerms).MaximumLength(10);
+        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+    }
+}
+
+public sealed class UpdateSupplierCommandValidator : AbstractValidator<UpdateSupplierCommand>
+{
+    public UpdateSupplierCommandValidator()
+    {
+        RuleFor(x => x.Input).NotNull();
+        RuleFor(x => x.Input.SupplierCode).NotEmpty().MaximumLength(4);
+        RuleFor(x => x.Input.Name).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.Input.PaymentTerms).MaximumLength(10);
+        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+    }
+}
+
+public sealed class RetireSupplierCommandValidator : AbstractValidator<RetireSupplierCommand>
+{
+    public RetireSupplierCommandValidator()
+    {
+        RuleFor(x => x.SupplierCode).NotEmpty();
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
     }
 }
@@ -193,6 +258,66 @@ public sealed class CreateSupplierHandler(
                     },
                 })), token);
             return supplier;
+        }, ct);
+}
+
+public sealed class GetSupplierHandler(IPartyDirectory directory)
+    : IRequestHandler<GetSupplierQuery, SupplierDto>
+{
+    public async Task<SupplierDto> Handle(GetSupplierQuery request, CancellationToken ct) =>
+        await directory.GetSupplierAsync(request.SupplierCode, ct)
+            ?? throw new ValidationFailedException(new[]
+            {
+                new ValidationFieldError("SupplierCode", "not-found", "Supplier was not found."),
+            });
+}
+
+public sealed class UpdateSupplierHandler(
+    IUnitOfWork unitOfWork, IPartyDirectory directory, IAuditRecorder audit)
+    : IRequestHandler<UpdateSupplierCommand, SupplierDto>
+{
+    public Task<SupplierDto> Handle(UpdateSupplierCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            if (!await directory.SupplierExistsAsync(request.Input.SupplierCode, token))
+            {
+                throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("SupplierCode", "not-found", "Supplier was not found."),
+                });
+            }
+            await directory.UpdateSupplierAsync(request.Input, token);
+            await audit.RecordAsync(new AuditRecord("supplier.update", "Supplier",
+                request.Input.SupplierCode,
+                JsonSerializer.Serialize(new
+                {
+                    reason = request.Reason,
+                    after = new
+                    {
+                        request.Input.SupplierCode, request.Input.Name, request.Input.Province,
+                        request.Input.Country, request.Input.CreditLimit, request.Input.PaymentTerms,
+                    },
+                })), token);
+            return request.Input;
+        }, ct);
+}
+
+public sealed class RetireSupplierHandler(
+    IUnitOfWork unitOfWork, IPartyDirectory directory, IAuditRecorder audit, ICurrentPrincipal principal)
+    : IRequestHandler<RetireSupplierCommand, bool>
+{
+    public Task<bool> Handle(RetireSupplierCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var supplier = await directory.GetSupplierAsync(request.SupplierCode, token)
+                ?? throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("SupplierCode", "not-found", "Supplier was not found."),
+                });
+            await directory.RetireSupplierAsync(supplier.SupplierCode, request.Reason, principal.UserId, token);
+            await audit.RecordAsync(new AuditRecord("supplier.retire", "Supplier",
+                supplier.SupplierCode, JsonSerializer.Serialize(new { reason = request.Reason })), token);
+            return true;
         }, ct);
 }
 

@@ -949,6 +949,32 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortDirection",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -988,6 +1014,104 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/suppliers/{code}": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSupplierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/suppliers/{code}/retire": {
+      "post": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireSupplierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -14441,6 +14565,17 @@
           }
         }
       },
+      "RetireSupplierRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "RoleCatalogueDto": {
         "required": [
           "version",
@@ -16241,6 +16376,157 @@
               "null",
               "string"
             ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneGenFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneAcDeptExt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneAcDeptFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneSaleExt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneSaleFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneServiceExt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneServiceFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accountNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateStarted": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "remarks": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gstNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pstNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreePhone1": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreePhone2": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreeFax1": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreeFax2": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "provinceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryPhoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cityPhoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mainPhoneFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreeNumbers": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16558,6 +16844,21 @@
           },
           "wholesalePriceFlag": {
             "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateSupplierRequest": {
+        "required": [
+          "input",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "input": {
+            "$ref": "#/components/schemas/SupplierDto"
           },
           "reason": {
             "type": "string"

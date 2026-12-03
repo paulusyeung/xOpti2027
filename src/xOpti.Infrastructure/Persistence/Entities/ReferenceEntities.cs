@@ -163,6 +163,42 @@ public class Supplier
     public decimal? CreditLimit { get; set; }
 
     public string? PaymentTerms { get; set; }
+
+    public string? Address { get; set; }
+
+    public string? PostCode { get; set; }
+
+    public string? PhoneGenFax { get; set; }
+
+    public string? PhoneAcDeptExt { get; set; }
+
+    public string? PhoneAcDeptFax { get; set; }
+
+    public string? PhoneSaleExt { get; set; }
+
+    public string? PhoneSaleFax { get; set; }
+
+    public string? PhoneServiceExt { get; set; }
+
+    public string? PhoneServiceFax { get; set; }
+
+    public string? AccountNo { get; set; }
+
+    public DateTimeOffset? DateStarted { get; set; }
+
+    public string? Remarks { get; set; }
+
+    public string? GstNumber { get; set; }
+
+    public string? PstNumber { get; set; }
+
+    public string? TollFreePhone1 { get; set; }
+
+    public string? TollFreePhone2 { get; set; }
+
+    public string? TollFreeFax1 { get; set; }
+
+    public string? TollFreeFax2 { get; set; }
 }
 
 public class SupplierContact

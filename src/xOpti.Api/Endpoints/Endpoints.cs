@@ -501,11 +501,12 @@ public static class Endpoints
         .Produces<BarcodeTagDto>();
 
         v1.MapGet("/admin/suppliers", async (
-            string? search, string? cursor, int? pageSize,
-            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+            string? search, string? cursor, int? pageSize, int? page,
+            string? sortBy, string? sortDirection, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new ListSuppliersQuery(search, cursor, pageSize ?? 50), cancellationToken);
+                new ListSuppliersQuery(search, cursor, pageSize ?? 50, page, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
@@ -522,6 +523,38 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<SupplierDto>(StatusCodes.Status201Created);
+
+        v1.MapGet("/admin/suppliers/{code}", async (
+            string code, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new GetSupplierQuery(code), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<SupplierDto>();
+
+        v1.MapPut("/admin/suppliers/{code}", async (
+            string code, UpdateSupplierRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new UpdateSupplierCommand(request.Input with { SupplierCode = code }, request.Reason),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<SupplierDto>();
+
+        v1.MapPost("/admin/suppliers/{code}/retire", async (
+            string code, RetireSupplierRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            await dispatcher.DispatchAsync(
+                new RetireSupplierCommand(code, request.Reason), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces(StatusCodes.Status204NoContent);
 
         v1.MapGet("/admin/suppliers/{code}/contacts", async (
             string code, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2406,6 +2439,9 @@ public sealed record UnretireReferenceRequest(string Key, string Reason);
 public sealed record CreateSupplierRequest(
     string SupplierCode, string Name, int? CityCode, string? Province, string? Country,
     string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms, string Reason);
+
+public sealed record UpdateSupplierRequest(SupplierDto Input, string Reason);
+public sealed record RetireSupplierRequest(string Reason);
 
 public sealed record CreateContactRequest(
     string FirstName, string? Initial, string LastName, string? JobTitle, string? Phone, string Reason);

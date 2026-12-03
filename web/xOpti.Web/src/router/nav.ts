@@ -107,7 +107,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { title: 'Add', icon: 'mdi-plus-box-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Add') },
       { title: 'Material', icon: 'mdi-layers-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Material') },
       { title: 'Doctor', icon: 'mdi-stethoscope', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Doctor') },
-      { to: '/admin/supplier-activity', title: 'Supplier', icon: 'mdi-truck-outline', permission: PermissionNames.InventoryReceive },
+      { to: '/admin/coding/suppliers', title: 'Supplier', icon: 'mdi-truck-outline', permission: PermissionNames.MasterDataMaintain },
       { to: '/admin/coding/customers', title: 'Customer', icon: 'mdi-account-group-outline', permission: PermissionNames.SalesOrderCreate },
       { to: '/admin/staff', title: 'Staff', icon: 'mdi-account-cog-outline', permission: PermissionNames.MasterDataMaintain, testId: 'nav-staff' },
       { title: 'Branch', icon: 'mdi-store-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Branch') },

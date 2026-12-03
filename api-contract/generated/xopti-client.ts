@@ -1009,6 +1009,9 @@ export interface paths {
                     search?: string;
                     cursor?: string;
                     pageSize?: number | string;
+                    page?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1049,6 +1052,107 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["SupplierDto"];
                     };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/suppliers/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSupplierRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/suppliers/{code}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RetireSupplierRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -8453,6 +8557,9 @@ export interface components {
             reason: string;
             confirmOnHand: boolean;
         };
+        RetireSupplierRequest: {
+            reason: string;
+        };
         RoleCatalogueDto: {
             version: string;
             signed: boolean;
@@ -8839,6 +8946,32 @@ export interface components {
             /** Format: double */
             creditLimit: null | number | string;
             paymentTerms: null | string;
+            address?: null | string;
+            postCode?: null | string;
+            phoneGenFax?: null | string;
+            phoneAcDeptExt?: null | string;
+            phoneAcDeptFax?: null | string;
+            phoneSaleExt?: null | string;
+            phoneSaleFax?: null | string;
+            phoneServiceExt?: null | string;
+            phoneServiceFax?: null | string;
+            accountNo?: null | string;
+            /** Format: date-time */
+            dateStarted?: null | string;
+            remarks?: null | string;
+            gstNumber?: null | string;
+            pstNumber?: null | string;
+            tollFreePhone1?: null | string;
+            tollFreePhone2?: null | string;
+            tollFreeFax1?: null | string;
+            tollFreeFax2?: null | string;
+            cityName?: null | string;
+            provinceName?: null | string;
+            countryName?: null | string;
+            countryPhoneCode?: null | string;
+            cityPhoneCode?: null | string;
+            mainPhoneFax?: null | string;
+            tollFreeNumbers?: null | string;
         };
         TenderRequest: {
             method: string;
@@ -8909,6 +9042,10 @@ export interface components {
             lotTracked: boolean;
             retailPriceFlag: boolean;
             wholesalePriceFlag: boolean;
+            reason: string;
+        };
+        UpdateSupplierRequest: {
+            input: components["schemas"]["SupplierDto"];
             reason: string;
         };
         VarianceRowDto: {
