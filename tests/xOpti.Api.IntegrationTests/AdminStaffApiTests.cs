@@ -66,10 +66,15 @@ public sealed class AdminStaffApiTests(ApiPostgresFixture fixture)
             adminGrants.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()),
             permission => permission == "staff:pii");
 
+        Assert.All(roles.GetProperty("roles").EnumerateArray(), role =>
+            Assert.Contains(
+                role.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()),
+                permission => permission == "customer:pii"));
+
         var permissionsResponse = await manager.GetAsync("/api/v1/admin/permissions");
         Assert.Equal(HttpStatusCode.OK, permissionsResponse.StatusCode);
         var permissions = await BodyAsync(permissionsResponse);
-        Assert.Contains(
+        Assert.DoesNotContain(
             permissions.GetProperty("unassignedPermissions").EnumerateArray().Select(p => p.GetString()),
             permission => permission == "customer:pii");
     }

@@ -1596,11 +1596,12 @@ public static class Endpoints
         .Produces<ClaimDto>();
 
         v1.MapGet("/customers", async (
-            string? search, string? cursor, int? pageSize, IRequestDispatcher dispatcher,
+            string? search, string? cursor, int? pageSize, int? page,
+            string? sortBy, string? sortDirection, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new SearchCustomersQuery(search, cursor, pageSize ?? 25), cancellationToken);
+                new SearchCustomersQuery(search, cursor, pageSize ?? 25, page, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
@@ -1649,6 +1650,17 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
         .Produces<CustomerViewDto>();
+
+        v1.MapPost("/customers/{customerId:int}/retire", async (
+            int customerId, RetireCustomerRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            await dispatcher.DispatchAsync(
+                new RetireCustomerCommand(customerId, request.Reason), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces(StatusCodes.Status204NoContent);
 
         v1.MapGet("/customers/{customerId:int}/prescriptions", async (
             int customerId, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2526,6 +2538,8 @@ public sealed record MedicalNoteRequest(string Note, string Reason);
 
 public sealed record CustomerWriteRequest(
     CustomerInput Input, bool ConfirmDuplicate, string Reason);
+
+public sealed record RetireCustomerRequest(string Reason);
 
 public sealed record MergeCustomersRequest(
     int SourceId, int TargetId, string? Phone, string? Email, string? FullName, string Reason);

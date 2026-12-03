@@ -4391,6 +4391,9 @@ export interface paths {
                     search?: string;
                     cursor?: string;
                     pageSize?: number | string;
+                    page?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4535,6 +4538,45 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customerId}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RetireCustomerRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -7167,7 +7209,7 @@ export interface components {
             versionNumber: number | string;
             source: string;
             /** Format: date-time */
-            issuedOn: string;
+            issuedOn: null | string;
             /** Format: int32 */
             prescriberId: null | number | string;
             brand: null | string;
@@ -7195,6 +7237,32 @@ export interface components {
             verifiedAt: null | string;
             verifiedBy: null | string;
             verificationNote: null | string;
+            /** Format: double */
+            rightKReadingV?: null | number | string;
+            /** Format: double */
+            rightKReadingH?: null | number | string;
+            /** Format: double */
+            leftKReadingV?: null | number | string;
+            /** Format: double */
+            leftKReadingH?: null | number | string;
+            /** Format: double */
+            rightPalp?: null | number | string;
+            /** Format: double */
+            leftPalp?: null | number | string;
+            /** Format: double */
+            rightCorn?: null | number | string;
+            /** Format: double */
+            leftCorn?: null | number | string;
+            /** Format: double */
+            rightPupil?: null | number | string;
+            /** Format: double */
+            leftPupil?: null | number | string;
+            history?: null | string;
+            allergy?: null | string;
+            clinicalReason?: null | string;
+            evaluation?: null | string;
+            test?: null | string;
+            prescriberName?: null | string;
         };
         ConvertOrderRequest: {
             tenders: components["schemas"]["TenderRequest"][];
@@ -7377,6 +7445,18 @@ export interface components {
             summaryFlag: null | boolean;
             accountingFlag: null | boolean;
             remarks: null | string;
+            /** Format: date-time */
+            jointDate?: null | string;
+            homeCityName?: null | string;
+            homeProvinceName?: null | string;
+            homeCountryName?: null | string;
+            homeCountryPhoneCode?: null | string;
+            homeCityPhoneCode?: null | string;
+            bizCityName?: null | string;
+            bizProvinceName?: null | string;
+            bizCountryName?: null | string;
+            bizCountryPhoneCode?: null | string;
+            bizCityPhoneCode?: null | string;
         };
         CustomerDuplicateDto: {
             /** Format: int32 */
@@ -7428,6 +7508,8 @@ export interface components {
             summaryFlag: null | boolean;
             accountingFlag: null | boolean;
             remarks: null | string;
+            /** Format: date-time */
+            jointDate?: null | string;
         };
         CustomerLookupDto: {
             /** Format: int32 */
@@ -7493,6 +7575,9 @@ export interface components {
             email: null | string;
             homeCity: null | string;
             accountNumber: null | string;
+            firstName?: null | string;
+            lastName?: null | string;
+            bizPhone?: null | string;
         };
         CustomerViewDto: {
             customer: components["schemas"]["CustomerDetailDto"];
@@ -8356,6 +8441,9 @@ export interface components {
             /** Format: double */
             originalPaymentLineNo?: null | number | string;
         };
+        RetireCustomerRequest: {
+            reason: string;
+        };
         RetireReferenceRequest: {
             key: string;
             reason: string;
@@ -8569,7 +8657,7 @@ export interface components {
             versionNumber: number | string;
             source: string;
             /** Format: date-time */
-            issuedOn: string;
+            issuedOn: null | string;
             /** Format: int32 */
             prescriberId: null | number | string;
             right: components["schemas"]["SpectacleEyeValues"];
@@ -8581,6 +8669,15 @@ export interface components {
             verifiedAt: null | string;
             verifiedBy: null | string;
             verificationNote: null | string;
+            /** Format: double */
+            rightPdNear?: null | number | string;
+            /** Format: double */
+            leftPdNear?: null | number | string;
+            /** Format: double */
+            rightPupil?: null | number | string;
+            /** Format: double */
+            leftPupil?: null | number | string;
+            prescriberName?: null | string;
         };
         StaffAccountDto: {
             id: string;

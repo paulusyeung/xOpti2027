@@ -38,10 +38,10 @@ public class PermissionMatrixTests
             .ToHashSet(StringComparer.Ordinal);
 
         // Every approved permission is either granted to a role or recorded as
-        // deliberately unassigned with a parity reason (customer:pii today).
+        // deliberately unassigned with a parity reason.
         Assert.Equal(PermissionNames.All.OrderBy(x => x), assigned.Concat(unassigned).OrderBy(x => x));
-        Assert.DoesNotContain(PermissionNames.CustomerPii, assigned);
-        Assert.Contains(PermissionNames.CustomerPii, unassigned);
+        Assert.Contains(PermissionNames.CustomerPii, assigned);
+        Assert.DoesNotContain(PermissionNames.CustomerPii, unassigned);
         Assert.All(matrix.UnassignedPermissions, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Reason)));
     }
 

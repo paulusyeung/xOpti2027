@@ -21,13 +21,34 @@ public sealed record UpdateCustomerCommand(
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
 }
 
+public sealed record RetireCustomerCommand(int CustomerId, string Reason)
+    : ICommand<bool>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class RetireCustomerCommandValidator : AbstractValidator<RetireCustomerCommand>
+{
+    public RetireCustomerCommandValidator()
+    {
+        RuleFor(x => x.CustomerId).GreaterThan(0);
+        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+    }
+}
+
 public sealed record GetCustomerQuery(int CustomerId)
     : IQuery<CustomerViewDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
 }
 
-public sealed record SearchCustomersQuery(string? Search, string? Cursor, int PageSize)
+public sealed record SearchCustomersQuery(
+    string? Search,
+    string? Cursor,
+    int PageSize,
+    int? Page = null,
+    string? SortBy = null,
+    string? SortDirection = null)
     : IQuery<PagedResult<CustomerSummaryDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
@@ -255,6 +276,26 @@ public sealed class GetCustomerHandler(ICustomerStore store, IAuditRecorder audi
     };
 }
 
+public sealed class RetireCustomerHandler(
+    IUnitOfWork unitOfWork, ICustomerStore store, IAuditRecorder audit, ICurrentPrincipal principal)
+    : IRequestHandler<RetireCustomerCommand, bool>
+{
+    public Task<bool> Handle(RetireCustomerCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var customer = await store.GetAsync(request.CustomerId, token)
+                ?? throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("CustomerId", "not-found", "Customer was not found."),
+                });
+            await store.RetireAsync(customer.Id, request.Reason, principal.UserId, token);
+            await audit.RecordAsync(new AuditRecord(
+                "customer.retire", "Customer", customer.Id.ToString(),
+                JsonSerializer.Serialize(new { reason = request.Reason })), token);
+            return true;
+        }, ct);
+}
+
 public sealed class SearchCustomersHandler(ICustomerStore store, ICurrentPrincipal principal)
     : IRequestHandler<SearchCustomersQuery, PagedResult<CustomerSummaryDto>>
 {
@@ -262,11 +303,12 @@ public sealed class SearchCustomersHandler(ICustomerStore store, ICurrentPrincip
         SearchCustomersQuery request, CancellationToken ct)
     {
         var limit = Math.Clamp(request.PageSize, 1, 100);
-        var (items, hasMore) = await store.SearchAsync(
-            request.Search, request.AfterId, limit, ct);
+        var (items, hasMore, total) = await store.SearchAsync(
+            request.Search, request.AfterId, limit, request.Page, request.SortBy,
+            request.SortDirection, ct);
         var page = items.ToList().MaskPii(principal);
         return new PagedResult<CustomerSummaryDto>(page,
-            hasMore ? KeysetCursor.Encode(page[^1].Id.ToString()) : null);
+            hasMore ? KeysetCursor.Encode(page[^1].Id.ToString()) : null, total);
     }
 }
 

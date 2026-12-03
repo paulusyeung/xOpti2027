@@ -34,6 +34,11 @@ public sealed class EfPrescriptionStore(
                 row.PrescriptionType, row.PrescriptionVersionId, row.FileName,
                 row.ContentType, row.Size, row.UploadedAt, row.UploadedBy)).ToListAsync(ct);
 
+        var doctorNames = await context.Doctors.AsNoTracking()
+            .ToDictionaryAsync(row => row.Id, row => row.DoctorName, ct);
+        string? DoctorName(int? id) => id is not null && doctorNames.TryGetValue(id.Value, out var name)
+            ? name : null;
+
         var spectacleDtos = spectacle.Select(row => new SpectacleVersionDto(
             row.Id, row.CustomerId, row.VersionNumber, "app", row.IssuedOn, row.PrescriberId,
             new SpectacleEyeValues(row.RightSphere, row.RightCylinder, row.RightAxis,
@@ -41,18 +46,21 @@ public sealed class EfPrescriptionStore(
             new SpectacleEyeValues(row.LeftSphere, row.LeftCylinder, row.LeftAxis,
                 row.LeftAdd, row.LeftPrism, row.LeftBase, row.LeftPd),
             row.Notes, row.Reason, row.IsCurrent, row.VerifiedAt, row.VerifiedBy,
-            row.VerificationNote)).ToList();
+            row.VerificationNote, PrescriberName: DoctorName(row.PrescriberId))).ToList();
         if (legacyLens is not null && spectacleDtos.Count == 0)
         {
             spectacleDtos.Add(new SpectacleVersionDto(0, customerId, 0, "legacy",
-                legacyLens.IssuedOn ?? DateTimeOffset.MinValue, legacyLens.IssuedByDr,
+                legacyLens.IssuedOn, legacyLens.IssuedByDr,
                 new SpectacleEyeValues((decimal)legacyLens.RightSphere, (decimal)legacyLens.RightCylinder,
                     legacyLens.RightAxis, (decimal)legacyLens.RightAdd, (decimal)legacyLens.RightPrism,
                     null, (decimal)legacyLens.RightPdDist),
                 new SpectacleEyeValues((decimal)legacyLens.LeftSphere, (decimal)legacyLens.LeftCylinder,
                     legacyLens.LeftAxis, (decimal)legacyLens.LeftAdd, (decimal)legacyLens.LeftPrism,
                     null, (decimal)legacyLens.LeftPdDist),
-                null, "Migrated legacy prescription", true, null, null, null));
+                null, "Migrated legacy prescription", true, null, null, null,
+                (decimal)legacyLens.RightPdNear, (decimal)legacyLens.LeftPdNear,
+                (decimal)legacyLens.RightPupil, (decimal)legacyLens.LeftPupil,
+                PrescriberName: DoctorName(legacyLens.IssuedByDr)));
         }
 
         var contactDtos = contact.Select(row => new ContactVersionDto(
@@ -60,17 +68,26 @@ public sealed class EfPrescriptionStore(
             row.Brand, row.BaseCurve, row.Diameter, row.RightPower, row.RightCylinder,
             row.RightAxis, row.LeftPower, row.LeftCylinder, row.LeftAxis,
             row.ReplacementSchedule, row.Notes, row.Reason, row.IsCurrent,
-            row.VerifiedAt, row.VerifiedBy, row.VerificationNote)).ToList();
+            row.VerifiedAt, row.VerifiedBy, row.VerificationNote,
+            PrescriberName: DoctorName(row.PrescriberId))).ToList();
         if (legacyContact is not null && contactDtos.Count == 0)
         {
             contactDtos.Add(new ContactVersionDto(0, customerId, 0, "legacy",
-                legacyContact.IssuedOn ?? DateTimeOffset.MinValue, legacyContact.IssuedByDr,
+                legacyContact.IssuedOn, legacyContact.IssuedByDr,
                 null, null, null,
                 (decimal)legacyContact.RightSphere, (decimal)legacyContact.RightCylinder,
                 legacyContact.RightAxis, (decimal)legacyContact.LeftSphere,
                 (decimal)legacyContact.LeftCylinder, legacyContact.LeftAxis,
                 null, legacyContact.Medical, "Migrated legacy prescription", true,
-                null, null, null));
+                null, null, null,
+                legacyContact.RightKReadingV, legacyContact.RightKReadingH,
+                legacyContact.LeftKReadingV, legacyContact.LeftKReadingH,
+                legacyContact.RightPalp, legacyContact.LeftPalp,
+                legacyContact.RightCorn, legacyContact.LeftCorn,
+                legacyContact.RightPupil, legacyContact.LeftPupil,
+                legacyContact.History, legacyContact.Allergy, legacyContact.Reason,
+                legacyContact.Evaluation, legacyContact.Test,
+                PrescriberName: DoctorName(legacyContact.IssuedByDr)));
         }
 
         return new PrescriptionHistoryDto(customerId, medical is null ? null : new CustomerMedicalDto(

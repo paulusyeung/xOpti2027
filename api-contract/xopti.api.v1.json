@@ -4128,6 +4128,32 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortDirection",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4282,6 +4308,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/customers/{customerId}/retire": {
+      "post": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -8478,7 +8538,10 @@
             "type": "string"
           },
           "issuedOn": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "prescriberId": {
@@ -8600,6 +8663,132 @@
             ]
           },
           "verificationNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rightKReadingV": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rightKReadingH": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leftKReadingV": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leftKReadingH": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rightPalp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leftPalp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rightCorn": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leftCorn": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rightPupil": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leftPupil": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "history": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allergy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clinicalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evaluation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "test": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "prescriberName": {
             "type": [
               "null",
               "string"
@@ -9514,6 +9703,73 @@
               "null",
               "string"
             ]
+          },
+          "jointDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "homeCityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeProvinceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeCountryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeCountryPhoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeCityPhoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bizCityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bizProvinceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bizCountryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bizCountryPhoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bizCityPhoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9811,6 +10067,13 @@
               "null",
               "string"
             ]
+          },
+          "jointDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -10117,6 +10380,24 @@
             ]
           },
           "accountNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bizPhone": {
             "type": [
               "null",
               "string"
@@ -14115,6 +14396,17 @@
           }
         }
       },
+      "RetireCustomerRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "RetireReferenceRequest": {
         "required": [
           "key",
@@ -15117,7 +15409,10 @@
             "type": "string"
           },
           "issuedOn": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "prescriberId": {
@@ -15161,6 +15456,48 @@
             ]
           },
           "verificationNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rightPdNear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leftPdNear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rightPupil": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leftPupil": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "prescriberName": {
             "type": [
               "null",
               "string"

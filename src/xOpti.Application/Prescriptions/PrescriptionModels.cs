@@ -17,18 +17,25 @@ public sealed record ContactLensPrescriptionInput(
     string? ReplacementSchedule, string? Notes);
 
 public sealed record SpectacleVersionDto(
-    long Id, int CustomerId, int VersionNumber, string Source, DateTimeOffset IssuedOn,
+    long Id, int CustomerId, int VersionNumber, string Source, DateTimeOffset? IssuedOn,
     int? PrescriberId, SpectacleEyeValues Right, SpectacleEyeValues Left, string? Notes,
     string Reason, bool IsCurrent, DateTimeOffset? VerifiedAt, string? VerifiedBy,
-    string? VerificationNote);
+    string? VerificationNote, decimal? RightPdNear = null, decimal? LeftPdNear = null,
+    decimal? RightPupil = null, decimal? LeftPupil = null, string? PrescriberName = null);
 
 public sealed record ContactVersionDto(
-    long Id, int CustomerId, int VersionNumber, string Source, DateTimeOffset IssuedOn,
+    long Id, int CustomerId, int VersionNumber, string Source, DateTimeOffset? IssuedOn,
     int? PrescriberId, string? Brand, decimal? BaseCurve, decimal? Diameter,
     decimal? RightPower, decimal? RightCylinder, int? RightAxis, decimal? LeftPower,
     decimal? LeftCylinder, int? LeftAxis, string? ReplacementSchedule, string? Notes,
     string Reason, bool IsCurrent, DateTimeOffset? VerifiedAt, string? VerifiedBy,
-    string? VerificationNote);
+    string? VerificationNote, double? RightKReadingV = null, double? RightKReadingH = null,
+    double? LeftKReadingV = null, double? LeftKReadingH = null,
+    double? RightPalp = null, double? LeftPalp = null,
+    double? RightCorn = null, double? LeftCorn = null,
+    double? RightPupil = null, double? LeftPupil = null,
+    string? History = null, string? Allergy = null, string? ClinicalReason = null,
+    string? Evaluation = null, string? Test = null, string? PrescriberName = null);
 
 public sealed record MedicalNoteDto(
     long Id, int CustomerId, string Note, DateTimeOffset RecordedAt, string? RecordedBy);

@@ -88,6 +88,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { permission: PermissionNames.SalesOrderCreate, title: 'Customers' },
   },
   {
+    path: '/admin/coding/customers',
+    name: 'customer-coding',
+    component: () => import('@/features/customers/CustomerCodingPage.vue'),
+    meta: { permission: PermissionNames.SalesOrderCreate, title: 'Customer coding' },
+  },
+  {
     path: '/admin/pos',
     name: 'pos-order-entry',
     component: () => import('@/features/pos/OrderEntryPage.vue'),

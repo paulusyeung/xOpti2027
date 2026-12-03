@@ -72,9 +72,8 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
             factory, HttpStatusCode.Created);
         var id = created.GetProperty("customer").GetProperty("id").GetInt32();
         Assert.True(id > 0);
-        Assert.Equal("***", created.GetProperty("customer").GetProperty("fullName").GetString());
-        Assert.Equal(JsonValueKind.Null,
-            created.GetProperty("customer").GetProperty("homePhone").ValueKind);
+        Assert.Equal(name, created.GetProperty("customer").GetProperty("fullName").GetString());
+        Assert.Equal(phone, created.GetProperty("customer").GetProperty("homePhone").GetString());
 
         var duplicate = await manager.PostAsync("/api/v1/customers", Write(name, phone, email));
         Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
@@ -102,19 +101,123 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
             factory, HttpStatusCode.OK);
         var hit = search.GetProperty("items").EnumerateArray()
             .Single(row => row.GetProperty("id").GetInt32() == id);
-        Assert.Equal("***", hit.GetProperty("displayName").GetString());
-        Assert.Equal(JsonValueKind.Null, hit.GetProperty("homePhone").ValueKind);
+        Assert.Equal(name, hit.GetProperty("displayName").GetString());
+        Assert.Equal(phone, hit.GetProperty("homePhone").GetString());
 
         var view = await BodyAsync(await manager.GetAsync($"/api/v1/customers/{id}"),
             factory, HttpStatusCode.OK);
-        Assert.Equal("***", view.GetProperty("customer").GetProperty("fullName").GetString());
+        Assert.Equal(name, view.GetProperty("customer").GetProperty("fullName").GetString());
         Assert.Equal(100m, view.GetProperty("customer").GetProperty("creditLimit").GetDecimal());
 
         await using var verify = fixture.NewContext();
         Assert.True(await verify.AuditLogs.AnyAsync(row =>
-            row.Action == "customer.pii.denied" && row.EntityId == id.ToString()));
+            row.Action == "customer.pii.access" && row.EntityId == id.ToString()));
         Assert.True(await verify.AuditLogs.AnyAsync(row =>
             row.Action == "customer.create" && row.EntityId == id.ToString()));
+    }
+
+    [Fact]
+    public async Task CustomerSearch_SupportsPageSortAndTotal()
+    {
+        using var manager = await ManagerAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var first = await manager.PostAsync("/api/v1/customers",
+            Write($"P{suffix} Aaa", "6045550101", confirm: true));
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var second = await manager.PostAsync("/api/v1/customers",
+            Write($"P{suffix} Zzz", "6045550102", confirm: true));
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+
+        var response = await manager.GetAsync(
+            $"/api/v1/customers?search=P{suffix}&page=1&pageSize=1&sortBy=lastName&sortDirection=desc");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = body.RootElement;
+        Assert.Equal(2, root.GetProperty("totalCount").GetInt32());
+
+        var rows = root.GetProperty("items").EnumerateArray().ToList();
+        Assert.Single(rows);
+        Assert.Equal("Zzz", rows[0].GetProperty("lastName").GetString());
+        Assert.Equal($"P{suffix}", rows[0].GetProperty("firstName").GetString());
+        Assert.True(rows[0].TryGetProperty("bizPhone", out _));
+    }
+
+    [Fact]
+    public async Task CustomerDetail_ExposesResolvedLocationsAndJointDate()
+    {
+        var token = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var cityCode = 900000 + Random.Shared.Next(100000);
+        var customerId = cityCode;
+        await using (var seed = fixture.NewContext())
+        {
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO public.province (province_code, province_name)
+                VALUES ('ZQ', {"Paging Province " + token})
+                ON CONFLICT (province_code) DO UPDATE SET province_name = EXCLUDED.province_name;
+                INSERT INTO public.country (country_code, country_name, country_phone_code)
+                VALUES ('ZPX', {"Paging Land " + token}, '1')
+                ON CONFLICT (country_code) DO UPDATE SET
+                    country_name = EXCLUDED.country_name, country_phone_code = EXCLUDED.country_phone_code;
+                INSERT INTO public.city (code, city_name, province_code, country_code, city_phone_code)
+                VALUES ({cityCode}, {"Paging City " + token}, 'ZQ', 'ZPX', '777')
+                ON CONFLICT (city_name, province_code, country_code) DO UPDATE SET
+                    city_phone_code = EXCLUDED.city_phone_code;
+                INSERT INTO public.customer (id, full_name, home_city, home_province, home_country,
+                    biz_city, biz_province, biz_country)
+                VALUES ({customerId}, {"Paging Customer " + token}, {cityCode}, 'ZQ', 'ZPX',
+                    {cityCode}, 'ZQ', 'ZPX')
+                ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name,
+                    home_city = EXCLUDED.home_city, home_province = EXCLUDED.home_province,
+                    home_country = EXCLUDED.home_country, biz_city = EXCLUDED.biz_city,
+                    biz_province = EXCLUDED.biz_province, biz_country = EXCLUDED.biz_country;
+                INSERT INTO public.customer_accounts (customer_id, joint_date, ttl_amt_purchased,
+                    ttl_amt_refund, ttl_amt_mrkdwn_applied, ttl_amt_cpn_used, ytd_amt_purchased,
+                    ytd_amt_refund, ytd_amt_mrkdwn_applied, ytd_amt_cpn_used)
+                VALUES ({customerId}, '1996-10-30', 0, 0, 0, 0, 0, 0, 0, 0)
+                ON CONFLICT (customer_id) DO UPDATE SET joint_date = EXCLUDED.joint_date;
+                """);
+        }
+
+        using var manager = await ManagerAsync();
+        var body = await BodyAsync(
+            await manager.GetAsync($"/api/v1/customers/{customerId}"),
+            new XOptiApiFactory(fixture), HttpStatusCode.OK);
+        var customer = body.GetProperty("customer");
+        Assert.Equal($"Paging City {token}", customer.GetProperty("homeCityName").GetString());
+        Assert.Equal($"Paging Province {token}", customer.GetProperty("homeProvinceName").GetString());
+        Assert.Equal($"Paging Land {token}", customer.GetProperty("homeCountryName").GetString());
+        Assert.Equal("1", customer.GetProperty("homeCountryPhoneCode").GetString());
+        Assert.Equal("777", customer.GetProperty("homeCityPhoneCode").GetString());
+        Assert.Equal($"Paging City {token}", customer.GetProperty("bizCityName").GetString());
+        Assert.Equal("777", customer.GetProperty("bizCityPhoneCode").GetString());
+        Assert.Equal("1996-10-30T00:00:00+00:00", customer.GetProperty("jointDate").GetString());
+    }
+
+    [Fact]
+    public async Task CustomerRetire_HidesCustomerAndAuditsWithoutDeleting()
+    {
+        var token = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var name = "Retire Me " + token;
+        using var manager = await ManagerAsync();
+        var created = await BodyAsync(
+            await manager.PostAsync("/api/v1/customers", Write(name)),
+            new XOptiApiFactory(fixture), HttpStatusCode.Created);
+        var id = created.GetProperty("customer").GetProperty("id").GetInt32();
+
+        var retire = await manager.PostAsync($"/api/v1/customers/{id}/retire", new { reason = "testing retirement" });
+        Assert.Equal(HttpStatusCode.NoContent, retire.StatusCode);
+
+        var search = await manager.GetAsync($"/api/v1/customers?search={Uri.EscapeDataString(name)}");
+        Assert.Equal(HttpStatusCode.OK, search.StatusCode);
+        using var searchBody = JsonDocument.Parse(await search.Content.ReadAsStringAsync());
+        Assert.Empty(searchBody.RootElement.GetProperty("items").EnumerateArray());
+
+        await using var verify = fixture.NewContext();
+        Assert.True(await verify.EntityRetirements.AnyAsync(row =>
+            row.EntityType == "Customer" && row.EntityKey == id.ToString() && row.Reason == "testing retirement"));
+        Assert.True(await verify.Customers.AnyAsync(row => row.Id == id));
+        Assert.True(await verify.AuditLogs.AnyAsync(row =>
+            row.Action == "customer.retire" && row.EntityId == id.ToString()));
     }
 
     [Fact]
@@ -263,8 +366,9 @@ public class CustomerPiiAuditTests
         public Task<IReadOnlyList<xOpti.Application.Customers.CustomerPurchaseDto>> GetHistoryAsync(
             IReadOnlyList<int> ids, DateOnly? from, DateOnly? to, CancellationToken ct) =>
             throw new NotSupportedException();
-        public Task<(IReadOnlyList<xOpti.Application.Customers.CustomerSummaryDto> Items, bool HasMore)>
-            SearchAsync(string? search, int? afterId, int limit, CancellationToken ct) =>
+        public Task<(IReadOnlyList<xOpti.Application.Customers.CustomerSummaryDto> Items, bool HasMore, int TotalCount)>
+            SearchAsync(string? search, int? afterId, int limit, int? page, string? sortBy,
+                string? sortDirection, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<xOpti.Application.Customers.CustomerDuplicateDto>> FindDuplicatesAsync(
             xOpti.Application.Customers.CustomerInput input, int? excludeCustomerId, CancellationToken ct) =>
@@ -275,6 +379,8 @@ public class CustomerPiiAuditTests
             CancellationToken ct) => throw new NotSupportedException();
         public Task MergeAsync(int sourceId, int targetId, string? phone, string? email,
             string? fullName, string reason, string? actor, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task RetireAsync(int customerId, string reason, string? actor, CancellationToken ct) =>
             throw new NotSupportedException();
     }
 

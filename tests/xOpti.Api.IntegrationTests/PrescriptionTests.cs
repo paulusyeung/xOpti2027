@@ -75,6 +75,40 @@ public sealed class PrescriptionTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task LegacyPrescription_WithoutIssueDate_ReturnsNull()
+    {
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        await manager.SignInAsync("manager", SeedData.Password);
+        var customerId = await CreateCustomerAsync(manager, "No Date Rx " + Guid.NewGuid().ToString("N")[..6]);
+
+        await using (var seed = fixture.NewContext())
+        {
+            seed.CustomerPresLenses.Add(new CustomerPresLens
+            {
+                CustomerId = customerId, IssuedOn = null, IssuedByDr = 1,
+                RightSphere = 1.0, RightCylinder = 0, RightAxis = 90,
+                LeftSphere = 1.0, LeftCylinder = 0, LeftAxis = 90,
+            });
+            seed.CustomerPresContacts.Add(new CustomerPresContact
+            {
+                CustomerId = customerId, IssuedOn = null, IssuedByDr = 1,
+                RightSphere = 1.0, RightCylinder = 0, RightAxis = 90,
+                LeftSphere = 1.0, LeftCylinder = 0, LeftAxis = 90,
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        var history = await BodyAsync(await manager.GetAsync(
+            $"/api/v1/customers/{customerId}/prescriptions"), factory, HttpStatusCode.OK);
+        var lens = Assert.Single(history.GetProperty("spectacle").EnumerateArray());
+        var contact = Assert.Single(history.GetProperty("contact").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, lens.GetProperty("issuedOn").ValueKind);
+        Assert.Equal(JsonValueKind.Null, contact.GetProperty("issuedOn").ValueKind);
+    }
+
+    [Fact]
     public async Task PrescriptionVersions_AreImmutable_AndLegacyRowsRemainReadable()
     {
         var factory = new XOptiApiFactory(fixture);

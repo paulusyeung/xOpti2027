@@ -15,7 +15,7 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         if (canonicalId is null) return null;
         var customer = await context.Customers.AsNoTracking()
             .SingleOrDefaultAsync(row => row.Id == canonicalId, ct);
-        return customer is null ? null : Map(customer);
+        return customer is null ? null : await MapAsync(customer, ct);
     }
 
     public async Task<int?> ResolveCanonicalIdAsync(int customerId, CancellationToken ct)
@@ -104,11 +104,20 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
             header.Status, header.RefNumber)).ToList();
     }
 
-    public async Task<(IReadOnlyList<CustomerSummaryDto> Items, bool HasMore)> SearchAsync(
-        string? search, int? afterId, int limit, CancellationToken ct)
+    public async Task<(IReadOnlyList<CustomerSummaryDto> Items, bool HasMore, int TotalCount)> SearchAsync(
+        string? search, int? afterId, int limit, int? page, string? sortBy,
+        string? sortDirection, CancellationToken ct)
     {
         var query = context.Customers.AsNoTracking()
             .Where(row => !context.CustomerAliases.Any(alias => alias.AliasId == row.Id));
+        var retiredKeys = await context.EntityRetirements.AsNoTracking()
+            .Where(row => row.EntityType == "Customer")
+            .Select(row => row.EntityKey)
+            .ToListAsync(ct);
+        var retiredIds = retiredKeys
+            .Select(key => int.TryParse(key, out var id) ? (int?)id : null)
+            .Where(id => id.HasValue).Select(id => id!.Value).ToList();
+        if (retiredIds.Count > 0) query = query.Where(row => !retiredIds.Contains(row.Id));
         if (afterId is not null) query = query.Where(row => row.Id > afterId);
         var term = search?.Trim() ?? string.Empty;
         if (term.Length > 0)
@@ -116,20 +125,53 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
             var pattern = $"%{term}%";
             query = query.Where(row =>
                 EF.Functions.ILike(row.FullName ?? string.Empty, pattern)
+                || EF.Functions.ILike(row.FirstName ?? string.Empty, pattern)
+                || EF.Functions.ILike(row.LastName ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.HomePhone ?? string.Empty, pattern)
+                || EF.Functions.ILike(row.BizPhone ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.Cellular ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.Email ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.VipCode ?? string.Empty, pattern)
                 || row.Id.ToString() == term);
         }
 
+        if (page.HasValue)
+        {
+            var all = await query.ToListAsync(ct);
+            var mapped = all.Select(ToSummary).ToList();
+            var key = (sortBy ?? "id").ToLowerInvariant();
+            Func<CustomerSummaryDto, object?> selector = key switch
+            {
+                "vipcode" => row => row.VipCode,
+                "firstname" => row => row.FirstName,
+                "lastname" => row => row.LastName,
+                "displayname" => row => row.DisplayName,
+                "homephone" => row => row.HomePhone,
+                "workphone" => row => row.BizPhone,
+                "email" => row => row.Email,
+                "homecity" => row => row.HomeCity,
+                _ => row => row.Id,
+            };
+            var comparer = Comparer<object?>.Create((left, right) =>
+                string.CompareOrdinal(left?.ToString() ?? string.Empty, right?.ToString() ?? string.Empty));
+            var ordered = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase)
+                ? mapped.OrderByDescending(selector, comparer)
+                : mapped.OrderBy(selector, comparer);
+            var sorted = ordered.ThenBy(row => row.Id).ToList();
+            var totalCount = sorted.Count;
+            var paged = sorted.Skip((page.Value - 1) * limit).Take(limit).ToList();
+            return (paged, false, totalCount);
+        }
+
         var rows = await query.OrderBy(row => row.Id).Take(limit + 1).ToListAsync(ct);
         var hasMore = rows.Count > limit;
-        var page = hasMore ? rows.Take(limit).ToList() : rows;
-        return (page.Select(row => new CustomerSummaryDto(row.Id, row.VipCode, row.FullName,
-            row.HomePhone ?? row.Cellular, row.Email, row.HomeCity.ToString(), row.VipCode)).ToList(),
-            hasMore);
+        var pageRows = hasMore ? rows.Take(limit).ToList() : rows;
+        return (pageRows.Select(ToSummary).ToList(), hasMore, 0);
     }
+
+    private static CustomerSummaryDto ToSummary(Customer row) => new(
+        row.Id, row.VipCode, row.FullName, row.HomePhone ?? row.Cellular, row.Email,
+        row.HomeCity.ToString(), row.VipCode, row.FirstName, row.LastName, row.BizPhone);
 
     public async Task<IReadOnlyList<CustomerDuplicateDto>> FindDuplicatesAsync(
         CustomerInput input, int? excludeCustomerId, CancellationToken ct)
@@ -162,7 +204,10 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         Apply(customer, input);
         context.Customers.Add(customer);
         if (!await context.CustomerAccounts.AnyAsync(row => row.CustomerId == id, ct))
-            context.CustomerAccounts.Add(new CustomerAccount { CustomerId = id });
+            context.CustomerAccounts.Add(new CustomerAccount
+            {
+                CustomerId = id, JointDate = input.JointDate,
+            });
         await context.SaveChangesAsync(ct);
         return id;
     }
@@ -172,6 +217,18 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         var customer = await context.Customers.SingleOrDefaultAsync(row => row.Id == customerId, ct)
             ?? throw Validation("CustomerId", "not-found", "Customer was not found.");
         Apply(customer, input);
+        var account = await context.CustomerAccounts.SingleOrDefaultAsync(row => row.CustomerId == customerId, ct);
+        if (account is null)
+        {
+            context.CustomerAccounts.Add(new CustomerAccount
+            {
+                CustomerId = customerId, JointDate = input.JointDate,
+            });
+        }
+        else
+        {
+            account.JointDate = input.JointDate;
+        }
         await context.SaveChangesAsync(ct);
     }
 
@@ -215,14 +272,44 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         await context.SaveChangesAsync(ct);
     }
 
-    private static CustomerDetailDto Map(Customer row) => new(
-        row.Id, row.VipCode, row.Salutation, row.FirstName, row.Initial, row.LastName,
-        row.FullName, row.Birthday, row.HomeAddress, row.HomeCity, row.HomeProvince,
-        row.HomePostalCode, row.HomeCountry, row.HomePhone, row.HomeFax, row.Cellular,
-        row.Email, row.BizCompanyName, row.BizJobTitle, row.BizAddress, row.BizCity,
-        row.BizProvince, row.BizPostalCode, row.BizCountry, row.BizPhone, row.BizFax,
-        row.CreditLimit.Amount, row.PaymentTerms, row.VipMarkDownPct,
-        row.SummaryFlag, row.AccountingFlag, row.Remarks);
+    private async Task<CustomerDetailDto> MapAsync(Customer row, CancellationToken ct)
+    {
+        var account = await context.CustomerAccounts.AsNoTracking()
+            .SingleOrDefaultAsync(entry => entry.CustomerId == row.Id, ct);
+        var cities = await context.Cities.AsNoTracking()
+            .ToDictionaryAsync(entry => entry.Code, ct);
+        var provinces = await context.Provinces.AsNoTracking()
+            .ToDictionaryAsync(entry => entry.ProvinceCode, ct);
+        var countries = await context.Countries.AsNoTracking()
+            .ToDictionaryAsync(entry => entry.CountryCode, ct);
+
+        cities.TryGetValue(row.HomeCity, out var homeCity);
+        cities.TryGetValue(row.BizCity, out var bizCity);
+        provinces.TryGetValue(row.HomeProvince ?? string.Empty, out var homeProvince);
+        provinces.TryGetValue(row.BizProvince ?? string.Empty, out var bizProvince);
+        countries.TryGetValue(row.HomeCountry ?? string.Empty, out var homeCountry);
+        countries.TryGetValue(row.BizCountry ?? string.Empty, out var bizCountry);
+
+        return new CustomerDetailDto(
+            row.Id, row.VipCode, row.Salutation, row.FirstName, row.Initial, row.LastName,
+            row.FullName, row.Birthday, row.HomeAddress, row.HomeCity, row.HomeProvince,
+            row.HomePostalCode, row.HomeCountry, row.HomePhone, row.HomeFax, row.Cellular,
+            row.Email, row.BizCompanyName, row.BizJobTitle, row.BizAddress, row.BizCity,
+            row.BizProvince, row.BizPostalCode, row.BizCountry, row.BizPhone, row.BizFax,
+            row.CreditLimit.Amount, row.PaymentTerms, row.VipMarkDownPct,
+            row.SummaryFlag, row.AccountingFlag, row.Remarks,
+            JointDate: account?.JointDate,
+            HomeCityName: homeCity?.CityName,
+            HomeProvinceName: homeProvince?.ProvinceName,
+            HomeCountryName: homeCountry?.CountryName,
+            HomeCountryPhoneCode: homeCountry?.CountryPhoneCode,
+            HomeCityPhoneCode: homeCity?.CityPhoneCode,
+            BizCityName: bizCity?.CityName,
+            BizProvinceName: bizProvince?.ProvinceName,
+            BizCountryName: bizCountry?.CountryName,
+            BizCountryPhoneCode: bizCountry?.CountryPhoneCode,
+            BizCityPhoneCode: bizCity?.CityPhoneCode);
+    }
 
     private static void Apply(Customer customer, CustomerInput input)
     {
@@ -257,6 +344,28 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         customer.SummaryFlag = input.SummaryFlag;
         customer.AccountingFlag = input.AccountingFlag;
         customer.Remarks = input.Remarks;
+    }
+
+    public async Task RetireAsync(int customerId, string reason, string? actor, CancellationToken ct)
+    {
+        var key = customerId.ToString();
+        var existing = await context.EntityRetirements
+            .SingleOrDefaultAsync(row => row.EntityType == "Customer" && row.EntityKey == key, ct);
+        if (existing is null)
+        {
+            context.EntityRetirements.Add(new EntityRetirement
+            {
+                EntityType = "Customer", EntityKey = key, Reason = reason,
+                RetiredBy = actor, RetiredAt = DateTimeOffset.UtcNow,
+            });
+        }
+        else
+        {
+            existing.Reason = reason;
+            existing.RetiredBy = actor;
+            existing.RetiredAt = DateTimeOffset.UtcNow;
+        }
+        await context.SaveChangesAsync(ct);
     }
 
     private static ValidationFailedException Validation(string field, string code, string message) =>

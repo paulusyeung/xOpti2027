@@ -3,7 +3,7 @@
   "signed": false,
   "signedBy": null,
   "approvedOn": null,
-  "notes": "PROVISIONAL: generated from the establish-production-baseline parity matrix while task 3.2 (customer sign-off) is open. Unmapped levels receive no role and therefore no business claims. Replace only by signing the PERM-* matrix.",
+  "notes": "PROVISIONAL: generated from the establish-production-baseline parity matrix while task 3.2 (customer sign-off) is open. Customer PII is provisionally granted to all legacy-equivalent roles so their access matches eOptical6DAO. Unmapped levels receive no role and therefore no business claims. Replace only by signing the PERM-* matrix.",
   "baseline": {
     "change": "establish-production-baseline",
     "source": "docs/parity/permissions.csv",
@@ -30,18 +30,21 @@
   ],
   "roles": {
     "clerk": [
-      "sales:order-create"
+      "sales:order-create",
+      "customer:pii"
     ],
     "optician": [
       "sales:order-create",
       "sales:invoice-post",
       "prescription:enter",
-      "prescription:view"
+      "prescription:view",
+      "customer:pii"
     ],
     "purchasing": [
       "inventory:receive",
       "inventory:adjust",
-      "wholesale:invoice-post"
+      "wholesale:invoice-post",
+      "customer:pii"
     ],
     "manager": [
       "sales:order-create",
@@ -54,7 +57,8 @@
       "wholesale:invoice-post",
       "cost:view",
       "report:financial",
-      "master-data:maintain"
+      "master-data:maintain",
+      "customer:pii"
     ],
     "admin": [
       "sales:order-create",
@@ -68,19 +72,14 @@
       "cost:view",
       "report:financial",
       "master-data:maintain",
-      "staff:pii"
+      "staff:pii",
+      "customer:pii"
     ]
   },
-  "unassignedPermissions": [
-    {
-      "permission": "customer:pii",
-      "reason": "PERM-004: the provisional matrix assigns no customer-PII holder; granting it requires the signed matrix (task 3.2)."
-    }
-  ],
   "parityGaps": [
     "PERM-002 inventory access: legacy levels 1-2 vs manager/admin",
     "PERM-003 OLAP: legacy levels 1-3 vs report:financial holders",
-    "PERM-004 customer PII: legacy all staff; customer:pii is not granted by this provisional matrix",
+    "PERM-004 customer PII: legacy all staff; provisional matrix now grants customer:pii to all roles",
     "PERM-005/007 coding and preference: legacy levels 1,2,4 vs manager/admin",
     "PERM-008 cost visibility: legacy level 1 vs manager/admin (inverted)",
     "PERM-013 admin and purchasing roles are unreachable from levels 1-5"

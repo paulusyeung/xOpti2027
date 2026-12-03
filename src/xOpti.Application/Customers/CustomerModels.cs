@@ -5,7 +5,8 @@ namespace xOpti.Application.Customers;
 /// <summary>Search/list projection. Contact fields are masked without customer:pii.</summary>
 public sealed record CustomerSummaryDto(
     int Id, string? VipCode, string? DisplayName, string? HomePhone, string? Email,
-    string? HomeCity, string? AccountNumber)
+    string? HomeCity, string? AccountNumber, string? FirstName = null,
+    string? LastName = null, string? BizPhone = null)
     : ICanMaskPii<CustomerSummaryDto>
 {
     public CustomerSummaryDto WithoutPii() => this with
@@ -15,6 +16,9 @@ public sealed record CustomerSummaryDto(
         Email = null,
         HomeCity = null,
         AccountNumber = null,
+        FirstName = FirstName is null ? null : "***",
+        LastName = LastName is null ? null : "***",
+        BizPhone = null,
     };
 }
 
@@ -27,7 +31,14 @@ public sealed record CustomerDetailDto(
     string? BizCompanyName, string? BizJobTitle, string? BizAddress, int BizCity,
     string? BizProvince, string? BizPostalCode, string? BizCountry, string? BizPhone,
     string? BizFax, decimal CreditLimit, string? PaymentTerms, double VipMarkDownPct,
-    bool? SummaryFlag, bool? AccountingFlag, string? Remarks)
+    bool? SummaryFlag, bool? AccountingFlag, string? Remarks,
+    DateTimeOffset? JointDate = null,
+    string? HomeCityName = null, string? HomeProvinceName = null,
+    string? HomeCountryName = null, string? HomeCountryPhoneCode = null,
+    string? HomeCityPhoneCode = null,
+    string? BizCityName = null, string? BizProvinceName = null,
+    string? BizCountryName = null, string? BizCountryPhoneCode = null,
+    string? BizCityPhoneCode = null)
     : ICanMaskPii<CustomerDetailDto>
 {
     public CustomerDetailDto WithoutPii() => this with
@@ -57,6 +68,17 @@ public sealed record CustomerDetailDto(
         BizPhone = null,
         BizFax = null,
         Remarks = null,
+        JointDate = null,
+        HomeCityName = null,
+        HomeProvinceName = null,
+        HomeCountryName = null,
+        HomeCountryPhoneCode = null,
+        HomeCityPhoneCode = null,
+        BizCityName = null,
+        BizProvinceName = null,
+        BizCountryName = null,
+        BizCountryPhoneCode = null,
+        BizCityPhoneCode = null,
     };
 }
 
@@ -121,7 +143,8 @@ public sealed record CustomerInput(
     string? BizCompanyName, string? BizJobTitle, string? BizAddress, int BizCity,
     string? BizProvince, string? BizPostalCode, string? BizCountry, string? BizPhone,
     string? BizFax, decimal CreditLimit, string? PaymentTerms, double VipMarkDownPct,
-    bool? SummaryFlag, bool? AccountingFlag, string? Remarks);
+    bool? SummaryFlag, bool? AccountingFlag, string? Remarks,
+    DateTimeOffset? JointDate = null);
 
 public interface ICustomerStore
 {
@@ -131,12 +154,15 @@ public interface ICustomerStore
     Task<CustomerBalanceDto?> GetBalanceAsync(int canonicalId, CancellationToken ct);
     Task<IReadOnlyList<CustomerPurchaseDto>> GetHistoryAsync(
         IReadOnlyList<int> customerIds, DateOnly? from, DateOnly? to, CancellationToken ct);
-    Task<(IReadOnlyList<CustomerSummaryDto> Items, bool HasMore)> SearchAsync(
-        string? search, int? afterId, int limit, CancellationToken ct);
+    Task<(IReadOnlyList<CustomerSummaryDto> Items, bool HasMore, int TotalCount)> SearchAsync(
+        string? search, int? afterId, int limit, int? page, string? sortBy,
+        string? sortDirection, CancellationToken ct);
     Task<IReadOnlyList<CustomerDuplicateDto>> FindDuplicatesAsync(
         CustomerInput input, int? excludeCustomerId, CancellationToken ct);
     Task<int> CreateAsync(CustomerInput input, CancellationToken ct);
     Task UpdateAsync(int customerId, CustomerInput input, CancellationToken ct);
     Task MergeAsync(int sourceId, int targetId, string? phone, string? email, string? fullName,
         string reason, string? actor, CancellationToken ct);
+
+    Task RetireAsync(int customerId, string reason, string? actor, CancellationToken ct);
 }
