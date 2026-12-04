@@ -94,6 +94,8 @@ describe('SupplierInfoPage', () => {
     expect(dialog.text()).toContain('PST Number')
     const summaryValues = dialog.findAll('input').map((el) => (el.element as HTMLInputElement).value)
     expect(summaryValues).toContain('Michael Zedd')
+    expect(summaryValues).toContain('1901-03-06')
+    expect(summaryValues.every((value) => !value.includes('T00:00:00'))).toBe(true)
 
     const firstInput = dialog.find('input').element as HTMLInputElement
     expect(firstInput.readOnly).toBe(true)

@@ -164,6 +164,10 @@ async function openEdit(row: SupplierRow): Promise<void> {
   }
 }
 
+function displayDate(value: unknown): string {
+  return typeof value === 'string' && value.length >= 10 ? value.slice(0, 10) : ''
+}
+
 function show(value: unknown): string {
   return value === null || value === undefined || value === '' ? '' : String(value)
 }
@@ -252,7 +256,7 @@ function show(value: unknown): string {
               <v-row dense>
                 <v-col cols="12" md="4">
                   <v-text-field readonly :model-value="show(selected?.accountNo)" label="Account No." />
-                  <v-text-field readonly :model-value="show(selected?.dateStarted)" label="Date Started" />
+                  <v-text-field readonly :model-value="displayDate(selected?.dateStarted)" label="Date Started" />
                   <v-text-field readonly :model-value="show(selected?.creditLimit)" label="Credit Limit" />
                   <v-text-field readonly :model-value="show(selected?.paymentTerms)" label="Payment Terms" />
                   <v-text-field readonly :model-value="show(selected?.pstNumber)" label="PST Number" />
