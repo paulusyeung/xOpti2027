@@ -7103,6 +7103,12 @@ export interface components {
             reorderLevel?: null | number | string;
             /** Format: int32 */
             reorderQty?: null | number | string;
+            departmentName?: null | string;
+            className?: null | string;
+            categoryName?: null | string;
+            supplierName?: null | string;
+            brandDescription?: null | string;
+            materialDescription?: null | string;
         };
         ChangeRoleRequest: {
             role: string;

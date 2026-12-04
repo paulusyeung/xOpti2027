@@ -222,6 +222,54 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task SkuDetail_ResolvesReferenceNames()
+    {
+        using var manager = await SignInAsync("manager");
+        var sku = "6" + Guid.NewGuid().ToString("N")[..8];
+        await using (var seed = fixture.NewContext())
+        {
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO public.department (department_code, department_name)
+                VALUES ('AC', 'Accessories')
+                ON CONFLICT (department_code) DO UPDATE SET department_name = EXCLUDED.department_name;
+                INSERT INTO public.class (department, class_code, class_name)
+                VALUES ('AC', 'CL', 'Clips')
+                ON CONFLICT (department, class_code) DO UPDATE SET class_name = EXCLUDED.class_name;
+                INSERT INTO public.category (department_code, class_code, category_code, category_name,
+                    costing_method, inventory_method, tax_method)
+                VALUES ('AC', 'CL', '01', 'Category One', '1', '1', '1')
+                ON CONFLICT (department_code, class_code, category_code) DO UPDATE
+                    SET category_name = EXCLUDED.category_name;
+                INSERT INTO public.supplier (supplier_code, supplier_name)
+                VALUES ('S001', 'Acme Optical') ON CONFLICT (supplier_code) DO UPDATE
+                    SET supplier_name = EXCLUDED.supplier_name;
+                INSERT INTO public.brand (brand_code, brand_description)
+                VALUES ('B001', 'Brand One') ON CONFLICT (brand_code) DO UPDATE
+                    SET brand_description = EXCLUDED.brand_description;
+                INSERT INTO public.material (material_code, material_description)
+                VALUES ('ZY', 'Zyl') ON CONFLICT (material_code) DO UPDATE
+                    SET material_description = EXCLUDED.material_description;
+                """);
+        }
+
+        var create = await manager.PostAsync("/api/v1/admin/skus", new
+        {
+            sku, name = "Test SKU", departmentCode = "AC", classCode = "CL", categoryCode = "01",
+            supplierCode = "S001", brandCode = "B001", materialCode = "ZY",
+            lotTracked = false, retailPriceFlag = true, wholesalePriceFlag = true, reason = "name test",
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        var detail = await BodyAsync(await manager.GetAsync($"/api/v1/admin/skus/{sku}"));
+        Assert.Equal("Accessories", detail.GetProperty("departmentName").GetString());
+        Assert.Equal("Clips", detail.GetProperty("className").GetString());
+        Assert.Equal("Category One", detail.GetProperty("categoryName").GetString());
+        Assert.Equal("Acme Optical", detail.GetProperty("supplierName").GetString());
+        Assert.Equal("Brand One", detail.GetProperty("brandDescription").GetString());
+        Assert.Equal("Zyl", detail.GetProperty("materialDescription").GetString());
+    }
+
+    [Fact]
     public async Task CatalogueList_HandlesLegacyNullOpticalValuesWithPaging()
     {
         using var manager = await SignInAsync("manager");

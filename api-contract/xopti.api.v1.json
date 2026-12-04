@@ -7690,6 +7690,42 @@
               "string"
             ],
             "format": "int32"
+          },
+          "departmentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "className": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categoryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "brandDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "materialDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

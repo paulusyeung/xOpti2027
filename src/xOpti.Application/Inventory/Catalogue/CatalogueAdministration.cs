@@ -23,7 +23,10 @@ public sealed record CatalogueItemDto(
     string? Model = null, string? Color = null, string? Size = null,
     int? Bridge = null, int? Temple = null, double? Sphere = null, double? Cylinder = null,
     double? Diameter = null, double? BaseCurve = null, string? Remarks = null,
-    int? ReorderLevel = null, int? ReorderQty = null);
+    int? ReorderLevel = null, int? ReorderQty = null,
+    string? DepartmentName = null, string? ClassName = null, string? CategoryName = null,
+    string? SupplierName = null, string? BrandDescription = null,
+    string? MaterialDescription = null);
 
 public sealed record SkuPricesDto(
     string Sku,

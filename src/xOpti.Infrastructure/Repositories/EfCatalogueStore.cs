@@ -10,7 +10,7 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
     public async Task<CatalogueItemDto?> FindAsync(string sku, CancellationToken ct)
     {
         var row = await context.InventoryItems.AsNoTracking().SingleOrDefaultAsync(x => x.Sku == sku, ct);
-        return row is null ? null : Map(row);
+        return row is null ? null : Map(row, await NamesAsync(ct));
     }
 
     public async Task<CatalogueItemDto?> FindForSelectionAsync(string sku, CancellationToken ct)
@@ -27,6 +27,7 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
         var retired = context.EntityRetirements
             .Where(row => row.EntityType == "Inventory")
             .Select(row => row.EntityKey);
+        var names = await NamesAsync(ct);
         var query = context.InventoryItems.AsNoTracking().Where(row => !retired.Contains(row.Sku));
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -48,7 +49,7 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
                 .Skip((page.Value - 1) * limit)
                 .Take(limit)
                 .ToListAsync(ct);
-            return (pageRows.Select(Map).ToList(), false, total);
+            return (pageRows.Select(row => Map(row, names)).ToList(), false, total);
         }
 
         if (!string.IsNullOrEmpty(afterSku))
@@ -58,7 +59,7 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
 
         var rows = await query.OrderBy(row => row.Sku).Take(limit + 1).ToListAsync(ct);
         var hasMore = rows.Count > limit;
-        return (rows.Take(limit).Select(Map).ToList(), hasMore, 0);
+        return (rows.Take(limit).Select(row => Map(row, names)).ToList(), hasMore, 0);
     }
 
 
@@ -244,11 +245,42 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
         return new BarcodeTagDto(barcode, sku, barcode, false);
     }
 
-    private static CatalogueItemDto Map(Inventory row) => new(
+    private async Task<SkuNames> NamesAsync(CancellationToken ct)
+    {
+        var departments = await context.Departments.AsNoTracking()
+            .ToDictionaryAsync(row => row.DepartmentCode, row => row.DepartmentName, ct);
+        var classes = await context.Classes.AsNoTracking()
+            .ToDictionaryAsync(row => $"{row.Department}/{row.ClassCode}", row => row.ClassName, ct);
+        var categories = await context.Categories.AsNoTracking()
+            .ToDictionaryAsync(row => $"{row.DepartmentCode}/{row.ClassCode}/{row.CategoryCode}",
+                row => row.CategoryName, ct);
+        var suppliers = await context.Suppliers.AsNoTracking()
+            .ToDictionaryAsync(row => row.SupplierCode, row => row.SupplierName, ct);
+        var brands = await context.Brands.AsNoTracking()
+            .ToDictionaryAsync(row => row.BrandCode, row => row.BrandDescription, ct);
+        var materials = await context.Materials.AsNoTracking()
+            .ToDictionaryAsync(row => row.MaterialCode ?? string.Empty, row => row.MaterialDescription, ct);
+        return new SkuNames(departments, classes, categories, suppliers, brands, materials);
+    }
+
+    private static CatalogueItemDto Map(Inventory row, SkuNames names) => new(
         row.Sku, row.Name, row.DepartmentCode, row.ClassCode, row.CategoryCode,
         row.SupplierCode, row.BrandCode, row.MaterialCode, row.InventoryLotFlag ?? false,
         row.RetailPriceFlag ?? false, row.WholesalePriceFlag ?? false, row.QtyTotalOnHand,
         row.Model, row.Color, row.Size, row.Bridge, row.Temple, row.Sphere,
-        row.Cylinder, row.Diameter, row.BaseCurve, row.Remarks,
-        row.ReorderLevel, row.ReorderQty);
+        row.Cylinder, row.Diameter, row.BaseCurve, row.Remarks, row.ReorderLevel, row.ReorderQty,
+        names.Departments.GetValueOrDefault(row.DepartmentCode),
+        names.Classes.GetValueOrDefault($"{row.DepartmentCode}/{row.ClassCode}"),
+        names.Categories.GetValueOrDefault($"{row.DepartmentCode}/{row.ClassCode}/{row.CategoryCode}"),
+        names.Suppliers.GetValueOrDefault(row.SupplierCode),
+        names.Brands.GetValueOrDefault(row.BrandCode),
+        names.Materials.GetValueOrDefault(row.MaterialCode ?? string.Empty));
+
+    private sealed record SkuNames(
+        Dictionary<string, string?> Departments,
+        Dictionary<string, string?> Classes,
+        Dictionary<string, string?> Categories,
+        Dictionary<string, string?> Suppliers,
+        Dictionary<string, string?> Brands,
+        Dictionary<string, string?> Materials);
 }
