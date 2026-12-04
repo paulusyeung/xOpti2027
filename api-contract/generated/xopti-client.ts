@@ -9021,6 +9021,7 @@ export interface components {
             cityPhoneCode?: null | string;
             mainPhoneFax?: null | string;
             tollFreeNumbers?: null | string;
+            toolFreePhone?: null | string;
         };
         TenderRequest: {
             method: string;

@@ -111,6 +111,7 @@ public sealed class PartyDirectoryTests(ApiPostgresFixture fixture)
         Assert.Equal("Supplier Land", detail.GetProperty("countryName").GetString());
         Assert.Equal("1", detail.GetProperty("countryPhoneCode").GetString());
         Assert.Equal("514", detail.GetProperty("cityPhoneCode").GetString());
+        Assert.Contains("1 800 111 2222", detail.GetProperty("toolFreePhone").GetString());
         Assert.Equal("514 555 0100 / 514 555 0199", detail.GetProperty("mainPhoneFax").GetString());
         Assert.Contains("1 800 111 2222", detail.GetProperty("tollFreeNumbers").GetString());
         Assert.Equal("1901-03-06T00:00:00+00:00", detail.GetProperty("dateStarted").GetString());

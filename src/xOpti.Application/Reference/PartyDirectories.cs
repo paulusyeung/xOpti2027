@@ -25,6 +25,8 @@ public sealed record SupplierDto(
 
     public string TollFreeNumbers => Join(TollFreePhone1, TollFreePhone2, TollFreeFax1, TollFreeFax2);
 
+    public string ToolFreePhone => Join(TollFreePhone1, TollFreePhone2);
+
     private static string Join(params string?[] values) =>
         string.Join(" / ", values.Where(value => !string.IsNullOrWhiteSpace(value)));
 }

@@ -199,8 +199,8 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/admin/supplier-activity',
     name: 'supplier-activity',
-    component: () => import('@/features/admin/SupplierActivityPage.vue'),
-    meta: { permission: PermissionNames.InventoryReceive, title: 'Supplier activity' },
+    component: () => import('@/features/admin/SupplierInfoPage.vue'),
+    meta: { permission: PermissionNames.InventoryReceive, title: 'Supplier info' },
   },
   {
     path: '/forbidden',
