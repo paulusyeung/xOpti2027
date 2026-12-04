@@ -24,6 +24,24 @@ public class Inventory
 
     public string? Size { get; set; }
 
+    public int? Bridge { get; set; }
+
+    public int? Temple { get; set; }
+
+    public double? Sphere { get; set; }
+
+    public double? Cylinder { get; set; }
+
+    public double? Diameter { get; set; }
+
+    public double? BaseCurve { get; set; }
+
+    public string? Remarks { get; set; }
+
+    public int? ReorderLevel { get; set; }
+
+    public int? ReorderQty { get; set; }
+
     public string? Name { get; set; }
 
     public Money AverageCost { get; set; }
@@ -34,11 +52,11 @@ public class Inventory
 
     public DateTimeOffset? DateLastReceived { get; set; }
 
-    public bool RetailPriceFlag { get; set; }
+    public bool? RetailPriceFlag { get; set; }
 
-    public bool WholesalePriceFlag { get; set; }
+    public bool? WholesalePriceFlag { get; set; }
 
-    public bool InventoryLotFlag { get; set; }
+    public bool? InventoryLotFlag { get; set; }
 }
 
 public class InvtLotRecord

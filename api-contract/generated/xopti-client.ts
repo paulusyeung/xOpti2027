@@ -720,6 +720,9 @@ export interface paths {
                     search?: string;
                     cursor?: string;
                     pageSize?: number | string;
+                    page?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
                 };
                 header?: never;
                 path?: never;
@@ -7080,6 +7083,26 @@ export interface components {
             wholesalePriceFlag: boolean;
             /** Format: int32 */
             qtyOnHand: number | string;
+            model?: null | string;
+            color?: null | string;
+            size?: null | string;
+            /** Format: int32 */
+            bridge?: null | number | string;
+            /** Format: int32 */
+            temple?: null | number | string;
+            /** Format: double */
+            sphere?: null | number | string;
+            /** Format: double */
+            cylinder?: null | number | string;
+            /** Format: double */
+            diameter?: null | number | string;
+            /** Format: double */
+            baseCurve?: null | number | string;
+            remarks?: null | string;
+            /** Format: int32 */
+            reorderLevel?: null | number | string;
+            /** Format: int32 */
+            reorderQty?: null | number | string;
         };
         ChangeRoleRequest: {
             role: string;
@@ -7462,6 +7485,26 @@ export interface components {
             retailPriceFlag: boolean;
             wholesalePriceFlag: boolean;
             reason: string;
+            model?: null | string;
+            color?: null | string;
+            size?: null | string;
+            /** Format: int32 */
+            bridge?: null | number | string;
+            /** Format: int32 */
+            temple?: null | number | string;
+            /** Format: double */
+            sphere?: null | number | string;
+            /** Format: double */
+            cylinder?: null | number | string;
+            /** Format: double */
+            diameter?: null | number | string;
+            /** Format: double */
+            baseCurve?: null | number | string;
+            remarks?: null | string;
+            /** Format: int32 */
+            reorderLevel?: null | number | string;
+            /** Format: int32 */
+            reorderQty?: null | number | string;
         };
         CreateStaffRequest: {
             userName: string;
@@ -9043,6 +9086,26 @@ export interface components {
             retailPriceFlag: boolean;
             wholesalePriceFlag: boolean;
             reason: string;
+            model?: null | string;
+            color?: null | string;
+            size?: null | string;
+            /** Format: int32 */
+            bridge?: null | number | string;
+            /** Format: int32 */
+            temple?: null | number | string;
+            /** Format: double */
+            sphere?: null | number | string;
+            /** Format: double */
+            cylinder?: null | number | string;
+            /** Format: double */
+            diameter?: null | number | string;
+            /** Format: double */
+            baseCurve?: null | number | string;
+            remarks?: null | string;
+            /** Format: int32 */
+            reorderLevel?: null | number | string;
+            /** Format: int32 */
+            reorderQty?: null | number | string;
         };
         UpdateSupplierRequest: {
             input: components["schemas"]["SupplierDto"];

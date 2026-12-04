@@ -164,6 +164,89 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task SkuUpdate_PersistsOpticalFieldsAndPagedList()
+    {
+        using var manager = await SignInAsync("manager");
+        var sku = "8" + Guid.NewGuid().ToString("N")[..8];
+        await using (var seed = fixture.NewContext())
+        {
+            await seed.Database.ExecuteSqlRawAsync("""
+                INSERT INTO public.category (department_code, class_code, category_code, category_name,
+                    costing_method, inventory_method, tax_method)
+                VALUES ('01', '01', '01', 'Default', '1', '1', '1')
+                ON CONFLICT (department_code, class_code, category_code) DO NOTHING;
+                INSERT INTO public.supplier (supplier_code, supplier_name)
+                VALUES ('0001', 'Seed Supplier') ON CONFLICT (supplier_code) DO NOTHING;
+                INSERT INTO public.brand (brand_code, brand_description)
+                VALUES ('0001', 'Seed Brand') ON CONFLICT (brand_code) DO NOTHING;
+                """);
+        }
+
+        var create = await manager.PostAsync("/api/v1/admin/skus", new
+        {
+            sku, name = "Optical Frame", departmentCode = "01", classCode = "01", categoryCode = "01",
+            supplierCode = "0001", brandCode = "0001", materialCode = "ZY", lotTracked = false,
+            retailPriceFlag = true, wholesalePriceFlag = false, reason = "coding create",
+            model = "Model A", color = "BLK", size = "52",
+            bridge = 18, temple = 145, sphere = -2.5, cylinder = -0.75,
+            diameter = 42, baseCurve = 8.6, remarks = "note", reorderLevel = 5, reorderQty = 10,
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        var detail = await BodyAsync(await manager.GetAsync($"/api/v1/admin/skus/{sku}"));
+        Assert.Equal("Model A", detail.GetProperty("model").GetString());
+        Assert.Equal(18, detail.GetProperty("bridge").GetInt32());
+        Assert.Equal(8.6, detail.GetProperty("baseCurve").GetDouble());
+        Assert.Equal(10, detail.GetProperty("reorderQty").GetInt32());
+
+        var update = await manager.PutAsync($"/api/v1/admin/skus/{sku}", new
+        {
+            name = "Optical Frame 2", departmentCode = "01", classCode = "01", categoryCode = "01",
+            supplierCode = "0001", brandCode = "0001", materialCode = "ZY", lotTracked = false,
+            retailPriceFlag = true, wholesalePriceFlag = false, reason = "coding edit",
+            model = "Model B", color = "BRN", size = "54",
+            bridge = 20, temple = 150, sphere = -3.25, cylinder = -1.0,
+            diameter = 44, baseCurve = 8.4, remarks = "updated", reorderLevel = 7, reorderQty = 12,
+        });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        var list = await manager.GetAsync("/api/v1/admin/skus?page=1&pageSize=1&sortBy=sku&sortDirection=desc");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using var listBody = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        Assert.True(listBody.RootElement.GetProperty("totalCount").GetInt32() > 0);
+
+        var after = await BodyAsync(await manager.GetAsync($"/api/v1/admin/skus/{sku}"));
+        Assert.Equal("Model B", after.GetProperty("model").GetString());
+        Assert.Equal(20, after.GetProperty("bridge").GetInt32());
+        Assert.Equal(12, after.GetProperty("reorderQty").GetInt32());
+    }
+
+    [Fact]
+    public async Task CatalogueList_HandlesLegacyNullOpticalValuesWithPaging()
+    {
+        using var manager = await SignInAsync("manager");
+        var sku = "7" + Guid.NewGuid().ToString("N")[..8];
+        await using (var seed = fixture.NewContext())
+        {
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO public.inventory (sku, department_code, class_code, category_code,
+                    supplier_code, brand_code, name, bridge, temple, base_curve)
+                VALUES ({sku}, '01', '01', '01', '0001', '0001', 'Null Optics Test',
+                    NULL, NULL, NULL)
+                ON CONFLICT (sku) DO UPDATE SET name = EXCLUDED.name;
+                """);
+        }
+
+        var response = await manager.GetAsync(
+            $"/api/v1/admin/skus?search={sku}&page=1&pageSize=10&sortBy=sku&sortDirection=asc");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var item = Assert.Single(body.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(sku, item.GetProperty("sku").GetString());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("bridge").ValueKind);
+    }
+
+    [Fact]
     public async Task Catalogue_RequiresInventoryPermission()
     {
         using var clerk = await SignInAsync("clerk");

@@ -19,7 +19,11 @@ public sealed record CatalogueItemDto(
     bool LotTracked,
     bool RetailPriceFlag,
     bool WholesalePriceFlag,
-    int QtyOnHand);
+    int QtyOnHand,
+    string? Model = null, string? Color = null, string? Size = null,
+    int? Bridge = null, int? Temple = null, double? Sphere = null, double? Cylinder = null,
+    double? Diameter = null, double? BaseCurve = null, string? Remarks = null,
+    int? ReorderLevel = null, int? ReorderQty = null);
 
 public sealed record SkuPricesDto(
     string Sku,
@@ -40,7 +44,9 @@ public interface ICatalogueStore
 
     /// <summary>Selection lookup: null when the SKU is retired (history still uses FindAsync).</summary>
     Task<CatalogueItemDto?> FindForSelectionAsync(string sku, CancellationToken ct);
-    Task<IReadOnlyList<CatalogueItemDto>> PageAsync(string? search, string? afterSku, int limit, CancellationToken ct);
+    Task<(IReadOnlyList<CatalogueItemDto> Items, bool HasMore, int TotalCount)> PageAsync(
+        string? search, string? afterSku, int limit, int? page, string? sortBy,
+        string? sortDirection, CancellationToken ct);
     Task<bool> SkuExistsAsync(string sku, CancellationToken ct);
     Task<bool> CategoryExistsAsync(string department, string @class, string category, CancellationToken ct);
     Task<bool> SupplierExistsAsync(string code, CancellationToken ct);
@@ -54,7 +60,9 @@ public interface ICatalogueStore
     Task<BarcodeTagDto> CreateTagAsync(string sku, CancellationToken ct);
 }
 
-public sealed record ListCatalogueQuery(string? Search, string? Cursor, int PageSize)
+public sealed record ListCatalogueQuery(
+    string? Search, string? Cursor, int PageSize,
+    int? Page = null, string? SortBy = null, string? SortDirection = null)
     : IQuery<PagedResult<CatalogueItemDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
@@ -66,11 +74,12 @@ public sealed class ListCatalogueHandler(ICatalogueStore store)
 {
     public async Task<PagedResult<CatalogueItemDto>> Handle(ListCatalogueQuery request, CancellationToken ct)
     {
-        var rows = await store.PageAsync(request.Search, request.AfterSku, request.PageSize + 1, ct);
-        var hasMore = rows.Count > request.PageSize;
+        var (rows, hasMore, total) = await store.PageAsync(
+            request.Search, request.AfterSku, request.PageSize, request.Page,
+            request.SortBy, request.SortDirection, ct);
         var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
         return new PagedResult<CatalogueItemDto>(page,
-            hasMore ? KeysetCursor.Encode(page[^1].Sku) : null);
+            hasMore ? KeysetCursor.Encode(page[^1].Sku) : null, total);
     }
 }
 
@@ -103,7 +112,11 @@ public sealed class GetSkuPricesHandler(ICatalogueStore store) : IRequestHandler
 public sealed record CreateSkuCommand(
     string Sku, string Name, string DepartmentCode, string ClassCode, string CategoryCode,
     string SupplierCode, string BrandCode, string? MaterialCode,
-    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason)
+    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason,
+    string? Model = null, string? Color = null, string? Size = null,
+    int? Bridge = null, int? Temple = null, double? Sphere = null, double? Cylinder = null,
+    double? Diameter = null, double? BaseCurve = null, string? Remarks = null,
+    int? ReorderLevel = null, int? ReorderQty = null)
     : ICommand<CatalogueItemDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
@@ -112,7 +125,11 @@ public sealed record CreateSkuCommand(
 public sealed record UpdateSkuCommand(
     string Sku, string Name, string DepartmentCode, string ClassCode, string CategoryCode,
     string SupplierCode, string BrandCode, string? MaterialCode,
-    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason)
+    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason,
+    string? Model = null, string? Color = null, string? Size = null,
+    int? Bridge = null, int? Temple = null, double? Sphere = null, double? Cylinder = null,
+    double? Diameter = null, double? BaseCurve = null, string? Remarks = null,
+    int? ReorderLevel = null, int? ReorderQty = null)
     : ICommand<CatalogueItemDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
@@ -263,7 +280,10 @@ public sealed class CreateSkuHandler(
 
             var item = new CatalogueItemDto(sku, request.Name, request.DepartmentCode, request.ClassCode,
                 request.CategoryCode, request.SupplierCode, request.BrandCode, request.MaterialCode,
-                request.LotTracked, request.RetailPriceFlag, request.WholesalePriceFlag, 0);
+                request.LotTracked, request.RetailPriceFlag, request.WholesalePriceFlag, 0,
+                request.Model, request.Color, request.Size, request.Bridge, request.Temple,
+                request.Sphere, request.Cylinder, request.Diameter, request.BaseCurve,
+                request.Remarks, request.ReorderLevel, request.ReorderQty);
             await store.CreateAsync(item, token);
             await audit.RecordAsync(new AuditRecord("sku.create", "Inventory", sku,
                 JsonSerializer.Serialize(new { reason = request.Reason, after = item })), token);
@@ -296,6 +316,12 @@ public sealed class UpdateSkuHandler(
                 LotTracked = request.LotTracked,
                 RetailPriceFlag = request.RetailPriceFlag,
                 WholesalePriceFlag = request.WholesalePriceFlag,
+                Model = request.Model, Color = request.Color, Size = request.Size,
+                Bridge = request.Bridge, Temple = request.Temple,
+                Sphere = request.Sphere, Cylinder = request.Cylinder,
+                Diameter = request.Diameter, BaseCurve = request.BaseCurve,
+                Remarks = request.Remarks, ReorderLevel = request.ReorderLevel,
+                ReorderQty = request.ReorderQty,
             };
             await store.UpdateAsync(updated, token);
             await audit.RecordAsync(new AuditRecord("sku.update", "Inventory", request.Sku,

@@ -102,7 +102,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { title: 'Department', icon: 'mdi-sitemap-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Department') },
       { title: 'Class', icon: 'mdi-shape-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Class') },
       { title: 'Category', icon: 'mdi-tag-multiple-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Category') },
-      { to: '/admin/inventory', title: 'Inventory', icon: 'mdi-warehouse', permission: PermissionNames.InventoryAdjust },
+      { to: '/admin/coding/inventory', title: 'Inventory', icon: 'mdi-warehouse', permission: PermissionNames.InventoryAdjust },
       { title: 'Brand', icon: 'mdi-label-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Brand') },
       { title: 'Add', icon: 'mdi-plus-box-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Add') },
       { title: 'Material', icon: 'mdi-layers-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Material') },

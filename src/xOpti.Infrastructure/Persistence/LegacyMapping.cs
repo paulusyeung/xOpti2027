@@ -100,6 +100,15 @@ public static class LegacyMapping
             e.Property(x => x.Model).HasColumnName("model");
             e.Property(x => x.Color).HasColumnName("color");
             e.Property(x => x.Size).HasColumnName("size");
+            e.Property(x => x.Bridge).HasColumnName("bridge");
+            e.Property(x => x.Temple).HasColumnName("temple");
+            e.Property(x => x.Sphere).HasColumnName("sphere");
+            e.Property(x => x.Cylinder).HasColumnName("cylinder");
+            e.Property(x => x.Diameter).HasColumnName("diameter");
+            e.Property(x => x.BaseCurve).HasColumnName("base_curve");
+            e.Property(x => x.Remarks).HasColumnName("remarks");
+            e.Property(x => x.ReorderLevel).HasColumnName("re_order_level");
+            e.Property(x => x.ReorderQty).HasColumnName("re_order_qty");
             e.Property(x => x.Name).HasColumnName("name");
             MoneyProp(e, x => x.AverageCost, "average_cost");
             e.Property(x => x.QtyTotalOnHand).HasColumnName("qty_total_on_hand");

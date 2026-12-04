@@ -19,7 +19,7 @@ public sealed class EfInventorySummaryRepository(XOptiDbContext context) : IInve
             inventory.Sku,
             inventory.Name,
             inventory.QtyTotalOnHand,
-            inventory.InventoryLotFlag,
+            inventory.InventoryLotFlag ?? false,
                 inventory.AverageCost);
     }
 }

@@ -20,8 +20,9 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
         return retired ? null : await FindAsync(sku, ct);
     }
 
-    public async Task<IReadOnlyList<CatalogueItemDto>> PageAsync(
-        string? search, string? afterSku, int limit, CancellationToken ct)
+    public async Task<(IReadOnlyList<CatalogueItemDto> Items, bool HasMore, int TotalCount)> PageAsync(
+        string? search, string? afterSku, int limit, int? page, string? sortBy,
+        string? sortDirection, CancellationToken ct)
     {
         var retired = context.EntityRetirements
             .Where(row => row.EntityType == "Inventory")
@@ -31,7 +32,23 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
         {
             var term = $"%{search.Trim()}%";
             query = query.Where(row =>
-                EF.Functions.ILike(row.Name ?? string.Empty, term) || EF.Functions.ILike(row.Sku, term));
+                EF.Functions.ILike(row.Name ?? string.Empty, term)
+                || EF.Functions.ILike(row.Sku, term)
+                || EF.Functions.ILike(row.Model ?? string.Empty, term)
+                || EF.Functions.ILike(row.BrandCode, term)
+                || EF.Functions.ILike(row.SupplierCode, term));
+        }
+
+        if (page.HasValue)
+        {
+            var total = await query.CountAsync(ct);
+            var descending = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase);
+            var pageRows = await OrderBy(query, sortBy, descending)
+                .ThenBy(row => row.Sku)
+                .Skip((page.Value - 1) * limit)
+                .Take(limit)
+                .ToListAsync(ct);
+            return (pageRows.Select(Map).ToList(), false, total);
         }
 
         if (!string.IsNullOrEmpty(afterSku))
@@ -39,8 +56,46 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
             query = query.Where(row => row.Sku.CompareTo(afterSku) > 0);
         }
 
-        var rows = await query.OrderBy(row => row.Sku).Take(limit).ToListAsync(ct);
-        return rows.Select(Map).ToList();
+        var rows = await query.OrderBy(row => row.Sku).Take(limit + 1).ToListAsync(ct);
+        var hasMore = rows.Count > limit;
+        return (rows.Take(limit).Select(Map).ToList(), hasMore, 0);
+    }
+
+
+    private static IOrderedQueryable<Inventory> OrderBy(
+        IQueryable<Inventory> query, string? sortBy, bool descending)
+    {
+        var key = (sortBy ?? "sku").ToLowerInvariant();
+        return key switch
+        {
+            "departmentcode" => descending
+                ? query.OrderByDescending(row => row.DepartmentCode)
+                : query.OrderBy(row => row.DepartmentCode),
+            "classcode" => descending
+                ? query.OrderByDescending(row => row.ClassCode)
+                : query.OrderBy(row => row.ClassCode),
+            "categorycode" => descending
+                ? query.OrderByDescending(row => row.CategoryCode)
+                : query.OrderBy(row => row.CategoryCode),
+            "suppliercode" => descending
+                ? query.OrderByDescending(row => row.SupplierCode)
+                : query.OrderBy(row => row.SupplierCode),
+            "brandcode" => descending
+                ? query.OrderByDescending(row => row.BrandCode)
+                : query.OrderBy(row => row.BrandCode),
+            "model" => descending
+                ? query.OrderByDescending(row => row.Model)
+                : query.OrderBy(row => row.Model),
+            "materialcode" => descending
+                ? query.OrderByDescending(row => row.MaterialCode)
+                : query.OrderBy(row => row.MaterialCode),
+            "name" => descending
+                ? query.OrderByDescending(row => row.Name)
+                : query.OrderBy(row => row.Name),
+            _ => descending
+                ? query.OrderByDescending(row => row.Sku)
+                : query.OrderBy(row => row.Sku),
+        };
     }
 
     public Task<bool> SkuExistsAsync(string sku, CancellationToken ct) =>
@@ -58,27 +113,21 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
 
     public async Task CreateAsync(CatalogueItemDto item, CancellationToken ct)
     {
-        context.InventoryItems.Add(new Inventory
-        {
-            Sku = item.Sku,
-            Name = item.Name,
-            DepartmentCode = item.DepartmentCode,
-            ClassCode = item.ClassCode,
-            CategoryCode = item.CategoryCode,
-            SupplierCode = item.SupplierCode,
-            BrandCode = item.BrandCode,
-            MaterialCode = item.MaterialCode,
-            InventoryLotFlag = item.LotTracked,
-            RetailPriceFlag = item.RetailPriceFlag,
-            WholesalePriceFlag = item.WholesalePriceFlag,
-            QtyTotalOnHand = item.QtyOnHand,
-        });
+        var row = new Inventory { Sku = item.Sku, QtyTotalOnHand = item.QtyOnHand };
+        Apply(row, item);
+        context.InventoryItems.Add(row);
         await context.SaveChangesAsync(ct);
     }
 
     public async Task UpdateAsync(CatalogueItemDto item, CancellationToken ct)
     {
         var row = await context.InventoryItems.SingleAsync(x => x.Sku == item.Sku, ct);
+        Apply(row, item);
+        await context.SaveChangesAsync(ct);
+    }
+
+    private static void Apply(Inventory row, CatalogueItemDto item)
+    {
         row.Name = item.Name;
         row.DepartmentCode = item.DepartmentCode;
         row.ClassCode = item.ClassCode;
@@ -86,10 +135,21 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
         row.SupplierCode = item.SupplierCode;
         row.BrandCode = item.BrandCode;
         row.MaterialCode = item.MaterialCode;
+        row.Model = item.Model;
+        row.Color = item.Color;
+        row.Size = item.Size;
+        row.Bridge = item.Bridge ?? 0;
+        row.Temple = item.Temple ?? 0;
+        row.Sphere = item.Sphere ?? 0;
+        row.Cylinder = item.Cylinder ?? 0;
+        row.Diameter = item.Diameter ?? 0;
+        row.BaseCurve = item.BaseCurve ?? 0;
+        row.Remarks = item.Remarks;
+        row.ReorderLevel = item.ReorderLevel ?? 0;
+        row.ReorderQty = item.ReorderQty ?? 0;
         row.InventoryLotFlag = item.LotTracked;
         row.RetailPriceFlag = item.RetailPriceFlag;
         row.WholesalePriceFlag = item.WholesalePriceFlag;
-        await context.SaveChangesAsync(ct);
     }
 
     public async Task RetireAsync(string sku, string reason, string? actor, CancellationToken ct)
@@ -186,6 +246,9 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
 
     private static CatalogueItemDto Map(Inventory row) => new(
         row.Sku, row.Name, row.DepartmentCode, row.ClassCode, row.CategoryCode,
-        row.SupplierCode, row.BrandCode, row.MaterialCode, row.InventoryLotFlag,
-        row.RetailPriceFlag, row.WholesalePriceFlag, row.QtyTotalOnHand);
+        row.SupplierCode, row.BrandCode, row.MaterialCode, row.InventoryLotFlag ?? false,
+        row.RetailPriceFlag ?? false, row.WholesalePriceFlag ?? false, row.QtyTotalOnHand,
+        row.Model, row.Color, row.Size, row.Bridge, row.Temple, row.Sphere,
+        row.Cylinder, row.Diameter, row.BaseCurve, row.Remarks,
+        row.ReorderLevel, row.ReorderQty);
 }

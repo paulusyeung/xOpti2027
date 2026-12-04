@@ -403,11 +403,12 @@ public static class Endpoints
         .Produces<PagedResult<MovementDto>>();
 
         v1.MapGet("/admin/skus", async (
-            string? search, string? cursor, int? pageSize,
-            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+            string? search, string? cursor, int? pageSize, int? page,
+            string? sortBy, string? sortDirection, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new ListCatalogueQuery(search, cursor, pageSize ?? 50), cancellationToken);
+                new ListCatalogueQuery(search, cursor, pageSize ?? 50, page, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
@@ -428,7 +429,10 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new CreateSkuCommand(
                 request.Sku, request.Name, request.DepartmentCode, request.ClassCode, request.CategoryCode,
                 request.SupplierCode, request.BrandCode, request.MaterialCode, request.LotTracked,
-                request.RetailPriceFlag, request.WholesalePriceFlag, request.Reason), cancellationToken);
+                request.RetailPriceFlag, request.WholesalePriceFlag, request.Reason,
+                request.Model, request.Color, request.Size, request.Bridge, request.Temple,
+                request.Sphere, request.Cylinder, request.Diameter, request.BaseCurve,
+                request.Remarks, request.ReorderLevel, request.ReorderQty), cancellationToken);
             return Results.Created($"/api/v1/admin/skus/{result.Sku}", result);
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
@@ -441,7 +445,10 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new UpdateSkuCommand(
                 sku, request.Name, request.DepartmentCode, request.ClassCode, request.CategoryCode,
                 request.SupplierCode, request.BrandCode, request.MaterialCode, request.LotTracked,
-                request.RetailPriceFlag, request.WholesalePriceFlag, request.Reason), cancellationToken);
+                request.RetailPriceFlag, request.WholesalePriceFlag, request.Reason,
+                request.Model, request.Color, request.Size, request.Bridge, request.Temple,
+                request.Sphere, request.Cylinder, request.Diameter, request.BaseCurve,
+                request.Remarks, request.ReorderLevel, request.ReorderQty), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
@@ -2663,12 +2670,20 @@ public sealed record ReceiveStockRequest(
 public sealed record CreateSkuRequest(
     string Sku, string Name, string DepartmentCode, string ClassCode, string CategoryCode,
     string SupplierCode, string BrandCode, string? MaterialCode,
-    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason);
+    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason,
+    string? Model = null, string? Color = null, string? Size = null,
+    int? Bridge = null, int? Temple = null, double? Sphere = null, double? Cylinder = null,
+    double? Diameter = null, double? BaseCurve = null, string? Remarks = null,
+    int? ReorderLevel = null, int? ReorderQty = null);
 
 public sealed record UpdateSkuRequest(
     string Name, string DepartmentCode, string ClassCode, string CategoryCode,
     string SupplierCode, string BrandCode, string? MaterialCode,
-    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason);
+    bool LotTracked, bool RetailPriceFlag, bool WholesalePriceFlag, string Reason,
+    string? Model = null, string? Color = null, string? Size = null,
+    int? Bridge = null, int? Temple = null, double? Sphere = null, double? Cylinder = null,
+    double? Diameter = null, double? BaseCurve = null, string? Remarks = null,
+    int? ReorderLevel = null, int? ReorderQty = null);
 
 public sealed record RetireSkuRequest(string Reason, bool ConfirmOnHand);
 
