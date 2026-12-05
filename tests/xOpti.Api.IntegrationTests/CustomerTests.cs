@@ -139,6 +139,8 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
         Assert.Single(rows);
         Assert.Equal("Zzz", rows[0].GetProperty("lastName").GetString());
         Assert.Equal($"P{suffix}", rows[0].GetProperty("firstName").GetString());
+        Assert.Equal("1 Main St", rows[0].GetProperty("homeAddress").GetString());
+        Assert.True(rows[0].TryGetProperty("cellular", out _));
         Assert.True(rows[0].TryGetProperty("bizPhone", out _));
     }
 
@@ -299,6 +301,15 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
                 TxNumber = refund, PaymentLineNo = 1, Type = "C",
                 AmountTender = Money.From(-56m), EqAmount = Money.From(-56m), TotalThisPay = Money.From(-56m),
             });
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO public.staff (staff_code, staff_full_name, security_level, date_hired, sin)
+                VALUES ('SP1', 'Virginia Cheung', 5, CURRENT_TIMESTAMP, '000000000')
+                ON CONFLICT (staff_code) DO UPDATE SET staff_full_name = EXCLUDED.staff_full_name;
+                """);
+            seed.TxSalePersons.Add(new TxSalePerson
+            {
+                TxNumber = invoice, SalesRowNo = 1, StaffCode = "SP1",
+            });
             await seed.SaveChangesAsync();
         }
 
@@ -317,6 +328,10 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
         var history = await BodyAsync(await manager.GetAsync($"/api/v1/customers/{customerId}/history"),
             factory, HttpStatusCode.OK);
         Assert.Equal(2, history.GetProperty("items").GetArrayLength());
+        Assert.Contains(history.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("statusText").GetString() == "Normal");
+        Assert.Contains(history.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("salesPerson").GetString() == "Virginia Cheung");
 
         var statement = await BodyAsync(await manager.GetAsync(
             $"/api/v1/customers/{customerId}/statement?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}"),

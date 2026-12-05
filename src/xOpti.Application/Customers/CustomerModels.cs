@@ -6,7 +6,8 @@ namespace xOpti.Application.Customers;
 public sealed record CustomerSummaryDto(
     int Id, string? VipCode, string? DisplayName, string? HomePhone, string? Email,
     string? HomeCity, string? AccountNumber, string? FirstName = null,
-    string? LastName = null, string? BizPhone = null)
+    string? LastName = null, string? BizPhone = null, string? Cellular = null,
+    string? HomeAddress = null)
     : ICanMaskPii<CustomerSummaryDto>
 {
     public CustomerSummaryDto WithoutPii() => this with
@@ -19,6 +20,8 @@ public sealed record CustomerSummaryDto(
         FirstName = FirstName is null ? null : "***",
         LastName = LastName is null ? null : "***",
         BizPhone = null,
+        Cellular = null,
+        HomeAddress = HomeAddress is null ? null : "***",
     };
 }
 
@@ -125,7 +128,50 @@ public sealed record CustomerBalanceDto(
 public sealed record CustomerPurchaseDto(
     string TxNumber, string TxType, DateTimeOffset DateOfEntry, decimal TotalSale,
     decimal TaxA, decimal TaxB, decimal TotalAmount, decimal Paid, string? Status,
-    string? RefNumber);
+    string? RefNumber, string? StatusText = null,
+    string? SalesPerson = null, string? Particulars = null);
+
+public enum SalesOrderStatus
+{
+    Draft = 0,
+    Confirmed = 1,
+    Cancelled = 2,
+    Invoiced = 3,
+}
+
+public enum SalesInvoiceStatus
+{
+    Normal = 0,
+    Refunded = -1,
+}
+
+/// <summary>Legacy tx_header.status labels, shared by history, statements and reports.</summary>
+public static class SalesDocumentStatus
+{
+    private static readonly IReadOnlyDictionary<int, string> OrderLabels = new Dictionary<int, string>
+    {
+        [(int)SalesOrderStatus.Draft] = "Draft",
+        [(int)SalesOrderStatus.Confirmed] = "Confirmed",
+        [(int)SalesOrderStatus.Cancelled] = "Cancelled",
+        [(int)SalesOrderStatus.Invoiced] = "Invoiced",
+    };
+
+    private static readonly IReadOnlyDictionary<int, string> InvoiceLabels = new Dictionary<int, string>
+    {
+        [(int)SalesInvoiceStatus.Normal] = "Normal",
+        [(int)SalesInvoiceStatus.Refunded] = "Refunded",
+    };
+
+    public static string Describe(string? txType, string? status)
+    {
+        if (!int.TryParse(status, out var value)) return status ?? string.Empty;
+        if (string.Equals(txType, "SA", StringComparison.OrdinalIgnoreCase))
+        {
+            return OrderLabels.TryGetValue(value, out var label) ? label : status!;
+        }
+        return InvoiceLabels.TryGetValue(value, out var invoiceLabel) ? invoiceLabel : status!;
+    }
+}
 
 public sealed record CustomerHistoryDto(
     int CustomerId, IReadOnlyList<CustomerPurchaseDto> Items);

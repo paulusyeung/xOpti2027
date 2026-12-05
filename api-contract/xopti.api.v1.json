@@ -10620,6 +10620,24 @@
               "null",
               "string"
             ]
+          },
+          "statusText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "salesPerson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "particulars": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10776,6 +10794,18 @@
             ]
           },
           "bizPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cellular": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeAddress": {
             "type": [
               "null",
               "string"

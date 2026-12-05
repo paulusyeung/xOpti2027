@@ -7698,6 +7698,9 @@ export interface components {
             paid: number | string;
             status: null | string;
             refNumber: null | string;
+            statusText?: null | string;
+            salesPerson?: null | string;
+            particulars?: null | string;
         };
         CustomerStatementDto: {
             /** Format: int32 */
@@ -7731,6 +7734,8 @@ export interface components {
             firstName?: null | string;
             lastName?: null | string;
             bizPhone?: null | string;
+            cellular?: null | string;
+            homeAddress?: null | string;
         };
         CustomerViewDto: {
             customer: components["schemas"]["CustomerDetailDto"];

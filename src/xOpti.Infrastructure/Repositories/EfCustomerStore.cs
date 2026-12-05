@@ -96,12 +96,28 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         var payments = await context.TxPayments.AsNoTracking()
             .Where(row => numbers.Contains(row.TxNumber) && row.Type != "D")
             .Select(row => new { row.TxNumber, row.TotalThisPay.Amount }).ToListAsync(ct);
+        // Mirrors public.qry_s_order_simple: tx_sale_person joined to staff for the name,
+        // with particulars carried on tx_header.
+        var salesPeople = await
+            (from link in context.TxSalePersons.AsNoTracking()
+             join staff in context.LegacyStaff.AsNoTracking()
+                 on link.StaffCode equals staff.StaffCode into matches
+             from staff in matches.DefaultIfEmpty()
+             where numbers.Contains(link.TxNumber)
+             select new { link.TxNumber, Name = staff.StaffFullName })
+            .ToListAsync(ct);
+        var salesPersonByTx = salesPeople
+            .GroupBy(row => row.TxNumber)
+            .ToDictionary(row => row.Key, row => row.First().Name);
         return headers.Select(header => new CustomerPurchaseDto(
             header.TxNumber, header.TxType.ToLegacyCode(), header.DateOfEntry,
             header.TotalSale.Amount, header.TaxA.Amount, header.TaxB.Amount,
             header.TotalAmount.Amount,
             decimal.Round(payments.Where(row => row.TxNumber == header.TxNumber).Sum(row => row.Amount), 4),
-            header.Status, header.RefNumber)).ToList();
+            header.Status, header.RefNumber,
+            SalesDocumentStatus.Describe(header.TxType.ToLegacyCode(), header.Status),
+            salesPersonByTx.GetValueOrDefault(header.TxNumber),
+            header.Particulars)).ToList();
     }
 
     public async Task<(IReadOnlyList<CustomerSummaryDto> Items, bool HasMore, int TotalCount)> SearchAsync(
@@ -129,6 +145,7 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
                 || EF.Functions.ILike(row.LastName ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.HomePhone ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.BizPhone ?? string.Empty, pattern)
+                || EF.Functions.ILike(row.HomeAddress ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.Cellular ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.Email ?? string.Empty, pattern)
                 || EF.Functions.ILike(row.VipCode ?? string.Empty, pattern)
@@ -148,6 +165,8 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
                 "displayname" => row => row.DisplayName,
                 "homephone" => row => row.HomePhone,
                 "workphone" => row => row.BizPhone,
+                "cellular" => row => row.Cellular,
+                "homeaddress" => row => row.HomeAddress,
                 "email" => row => row.Email,
                 "homecity" => row => row.HomeCity,
                 _ => row => row.Id,
@@ -171,7 +190,8 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
 
     private static CustomerSummaryDto ToSummary(Customer row) => new(
         row.Id, row.VipCode, row.FullName, row.HomePhone ?? row.Cellular, row.Email,
-        row.HomeCity.ToString(), row.VipCode, row.FirstName, row.LastName, row.BizPhone);
+        row.HomeCity.ToString(), row.VipCode, row.FirstName, row.LastName, row.BizPhone,
+        row.Cellular, row.HomeAddress);
 
     public async Task<IReadOnlyList<CustomerDuplicateDto>> FindDuplicatesAsync(
         CustomerInput input, int? excludeCustomerId, CancellationToken ct)
