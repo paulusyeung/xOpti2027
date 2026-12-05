@@ -252,6 +252,14 @@ function previewUrl(kind: 'order' | 'invoice', number: string): string {
   return `/api/v1/special-reports/${kind}/preview?${path}=${encodeURIComponent(number)}`
 }
 
+function prescriptionUrl(orderNumber: string): string {
+  return `/api/v1/special-reports/prescription-by-tx/preview?referenceNumber=${encodeURIComponent(orderNumber)}`
+}
+
+function claimReceiptUrl(orderNumber: string): string {
+  return `/api/v1/special-reports/claim-receipt/preview?orderInvoiceNumber=${encodeURIComponent(orderNumber)}`
+}
+
 const currentContact = computed<Record<string, unknown> | null>(() => {
   const list = history.value?.contact ?? []
   return list.find((version) => version.isCurrent) ?? list.at(-1) ?? null
@@ -460,6 +468,7 @@ function eyeValue(version: Record<string, unknown> | null, side: 'right' | 'left
                     </th>
                     <th>Sales Person</th>
                     <th>Particular</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -484,9 +493,31 @@ function eyeValue(version: Record<string, unknown> | null, side: 'right' | 'left
                     </td>
                     <td>{{ show(order.salesPerson) }}</td>
                     <td>{{ show(order.particulars) }}</td>
+                    <td>
+                      <div class="d-flex ga-1">
+                        <v-tooltip text="Prescription">
+                          <template #activator="{ props: tip }">
+                            <v-btn v-bind="tip" icon variant="text" size="small" color="primary"
+                              :href="prescriptionUrl(show(order.txNumber))" target="_blank" rel="noopener"
+                              :data-testid="`customer-info-prescription-${order.txNumber}`">
+                              <v-icon icon="mdi-prescription" />
+                            </v-btn>
+                          </template>
+                        </v-tooltip>
+                        <v-tooltip text="Claim Receipt">
+                          <template #activator="{ props: tip }">
+                            <v-btn v-bind="tip" icon variant="text" size="small" color="primary"
+                              :href="claimReceiptUrl(show(order.txNumber))" target="_blank" rel="noopener"
+                              :data-testid="`customer-info-claim-${order.txNumber}`">
+                              <v-icon icon="mdi-file-document-outline" />
+                            </v-btn>
+                          </template>
+                        </v-tooltip>
+                      </div>
+                    </td>
                   </tr>
                   <tr v-if="sortedPurchases.length === 0">
-                    <td colspan="6" class="text-medium-emphasis">No orders.</td>
+                    <td colspan="7" class="text-medium-emphasis">No orders.</td>
                   </tr>
                 </tbody>
               </v-table>

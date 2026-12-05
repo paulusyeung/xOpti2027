@@ -154,6 +154,13 @@ describe('CustomerInfoPage', () => {
     expect(orderLink.attributes('target')).toBe('_blank')
     const invoiceLink = dialog.get('[data-testid="customer-info-invoice-link-RC00000002"]')
     expect(invoiceLink.attributes('href')).toContain('/special-reports/invoice/preview?invoiceNumber=RC00000002')
+    expect(orders.text()).toContain('Action')
+    const prescription = dialog.get('[data-testid="customer-info-prescription-SO00000001"]')
+    expect(prescription.attributes('href'))
+      .toContain('/special-reports/prescription-by-tx/preview?referenceNumber=SO00000001')
+    const claim = dialog.get('[data-testid="customer-info-claim-SO00000001"]')
+    expect(claim.attributes('href'))
+      .toContain('/special-reports/claim-receipt/preview?orderInvoiceNumber=SO00000001')
 
     const headers = orders.findAll('th')
     await headers[0].trigger('click')
