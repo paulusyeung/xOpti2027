@@ -42,9 +42,12 @@ public sealed record OrderReport(
     decimal TaxB,
     decimal GrossSales,
     decimal Deposit,
-    decimal Balance)
+    decimal Balance,
+    string? Status = null)
 {
     public bool UsesHst => SalesTaxPeriods.UsesHst(DateOfEntry);
+
+    public bool IsVoid => Status == "2";
 
     public string TaxALabel => UsesHst ? "H.S.T.:" : "G.S.T.:";
 

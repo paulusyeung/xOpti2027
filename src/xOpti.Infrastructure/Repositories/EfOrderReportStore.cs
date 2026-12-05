@@ -105,6 +105,7 @@ public sealed class EfOrderReportStore(XOptiDbContext context) : IOrderReportSto
             header.TaxB.Amount,
             header.GrossSale.Amount,
             header.ThisPaid.Amount,
-            header.TotalAmount.Amount - header.ThisPaid.Amount);
+            header.TotalAmount.Amount - header.ThisPaid.Amount,
+            header.Status);
     }
 }

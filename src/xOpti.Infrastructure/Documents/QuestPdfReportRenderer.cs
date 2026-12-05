@@ -679,6 +679,18 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                 page.MarginBottom(42f);
                 page.DefaultTextStyle(style => style.FontFamily(ReportFontFamily).FontSize(8.5f));
 
+                if (report.IsVoid)
+                {
+                    page.Background()
+                        .AlignCenter()
+                        .AlignMiddle()
+                        .Rotate(-30)
+                        .Text("VOID")
+                        .FontSize(120)
+                        .Bold()
+                        .FontColor(Colors.Red.Lighten3);
+                }
+
                 page.Content().Column(column =>
                 {
                     // Title block and the legacy Chinese shop logo.
