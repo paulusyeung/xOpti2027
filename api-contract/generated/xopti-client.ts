@@ -6053,6 +6053,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/planner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    statuses?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrderPlannerItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/customers": {
         parameters: {
             query?: never;
@@ -8100,6 +8139,21 @@ export interface components {
             taxCode: string;
             /** Format: double */
             discountAmount: number | string;
+        };
+        OrderPlannerItemDto: {
+            orderNumber: string;
+            /** Format: date-time */
+            orderedOn: string;
+            /** Format: date-time */
+            deliverOn: null | string;
+            particular: null | string;
+            /** Format: double */
+            orderAmount: number | string;
+            status: null | string;
+            statusText: string;
+            staff: null | string;
+            customerName: null | string;
+            homePhone: null | string;
         };
         OrderReportPrintRequest: {
             orderNumber: string;

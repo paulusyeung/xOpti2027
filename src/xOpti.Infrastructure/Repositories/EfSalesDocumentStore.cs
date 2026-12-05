@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using xOpti.Application.Customers;
 using xOpti.Application.Sales.Documents;
 using xOpti.Domain.Values;
 using xOpti.Infrastructure.Persistence;
@@ -7,6 +8,53 @@ namespace xOpti.Infrastructure.Repositories;
 
 public sealed class EfSalesDocumentStore(XOptiDbContext context) : ISalesDocumentStore
 {
+    public async Task<IReadOnlyList<OrderPlannerItemDto>> ListOrderPlannerAsync(
+        DateOnly from, DateOnly to, IReadOnlyList<string> statuses, CancellationToken ct)
+    {
+        var start = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var end = new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var headers = await context.TxHeaders.AsNoTracking()
+            .Where(row => row.TxType == TransactionType.SalesOrder
+                && row.DateOfEntry >= start && row.DateOfEntry < end
+                && statuses.Contains(row.Status ?? string.Empty))
+            .OrderBy(row => row.TxNumber)
+            .ToListAsync(ct);
+        if (headers.Count == 0) return Array.Empty<OrderPlannerItemDto>();
+
+        var customerIds = headers.Select(row => row.CustomerId).Distinct().ToList();
+        var customers = await context.Customers.AsNoTracking()
+            .Where(row => customerIds.Contains(row.Id))
+            .ToDictionaryAsync(row => row.Id, row => new { row.FullName, row.HomePhone }, ct);
+        var numbers = headers.Select(row => row.TxNumber).ToList();
+        var salesPeople = await
+            (from link in context.TxSalePersons.AsNoTracking()
+             join staff in context.LegacyStaff.AsNoTracking()
+                 on link.StaffCode equals staff.StaffCode into matches
+             from staff in matches.DefaultIfEmpty()
+             where numbers.Contains(link.TxNumber)
+             select new { link.TxNumber, Name = staff.StaffFullName })
+            .ToListAsync(ct);
+        var staffByTx = salesPeople
+            .GroupBy(row => row.TxNumber)
+            .ToDictionary(row => row.Key, row => row.First().Name);
+
+        return headers.Select(header =>
+        {
+            customers.TryGetValue(header.CustomerId, out var customer);
+            return new OrderPlannerItemDto(
+                header.TxNumber,
+                header.DateOfEntry,
+                header.SecondDate,
+                header.Particulars,
+                header.TotalAmount.Amount,
+                header.Status,
+                SalesDocumentStatus.Describe("SA", header.Status),
+                staffByTx.GetValueOrDefault(header.TxNumber),
+                customer?.FullName,
+                customer?.HomePhone);
+        }).ToList();
+    }
+
     public async Task<SalesDocumentDto?> GetAsync(string txNumber, CancellationToken ct)
     {
         var header = await context.TxHeaders.AsNoTracking()

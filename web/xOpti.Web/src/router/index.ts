@@ -70,6 +70,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { permission: PermissionNames.ReportFinancial, title: 'Claims' },
   },
   {
+    path: '/admin/order-planner',
+    name: 'order-planner',
+    component: () => import('@/features/orders/OrderPlannerPage.vue'),
+    meta: { permission: PermissionNames.SalesOrderCreate, title: 'Order planner' },
+  },
+  {
     path: '/admin/optical',
     name: 'optical-orders',
     component: () => import('@/features/optical/OpticalOrderPage.vue'),

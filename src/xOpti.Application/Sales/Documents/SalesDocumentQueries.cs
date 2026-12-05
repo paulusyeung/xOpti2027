@@ -27,6 +27,8 @@ public interface ISalesDocumentStore
     Task<PosDocumentRenderDto?> GetRenderAsync(string txNumber, CancellationToken ct);
     Task<IReadOnlyList<SalesDocumentDto>> PageAsync(
         int? customerId, string? status, string? afterTxNumber, int limit, CancellationToken ct);
+    Task<IReadOnlyList<OrderPlannerItemDto>> ListOrderPlannerAsync(
+        DateOnly from, DateOnly to, IReadOnlyList<string> statuses, CancellationToken ct);
 }
 
 public sealed record GetSalesDocumentQuery(string TxNumber)

@@ -5792,6 +5792,55 @@
         }
       }
     },
+    "/api/v1/sales/orders/planner": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderPlannerItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/customers": {
       "get": {
         "tags": [
@@ -12520,6 +12569,78 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "OrderPlannerItemDto": {
+        "required": [
+          "orderNumber",
+          "orderedOn",
+          "deliverOn",
+          "particular",
+          "orderAmount",
+          "status",
+          "statusText",
+          "staff",
+          "customerName",
+          "homePhone"
+        ],
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          },
+          "orderedOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliverOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "particular": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "orderAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statusText": {
+            "type": "string"
+          },
+          "staff": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homePhone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

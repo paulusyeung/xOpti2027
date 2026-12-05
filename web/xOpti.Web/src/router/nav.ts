@@ -92,7 +92,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/admin/catalogue', title: 'SKU Info', icon: 'mdi-package-variant-closed', permission: PermissionNames.InventoryAdjust },
       { to: '/admin/supplier-activity', title: 'Supplier Info', icon: 'mdi-account-cash-outline', permission: PermissionNames.InventoryReceive },
       { to: '/admin/customers', title: 'Customer Info', icon: 'mdi-account-group-outline', permission: PermissionNames.SalesOrderCreate },
-      { to: '/admin/optical', title: 'Order Planner', icon: 'mdi-calendar-clock-outline', permission: PermissionNames.SalesOrderCreate },
+      { to: '/admin/order-planner', title: 'Order Planner', icon: 'mdi-calendar-clock-outline', permission: PermissionNames.SalesOrderCreate },
     ],
   },
   {

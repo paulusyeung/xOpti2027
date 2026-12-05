@@ -2134,6 +2134,19 @@ public static class Endpoints
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<SalesDocumentDto>();
 
+        v1.MapGet("/sales/orders/planner", async (
+            DateOnly from, DateOnly to, string? statuses, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var selected = (statuses ?? "0,1").Split(',', StringSplitOptions.RemoveEmptyEntries
+                | StringSplitOptions.TrimEntries);
+            var result = await dispatcher.DispatchAsync(
+                new ListOrderPlannerQuery(from, to, selected), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<IReadOnlyList<OrderPlannerItemDto>>();
+
         v1.MapGet("/sales/orders", async (
             int? customerId, string? status, string? cursor, int? pageSize,
             IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
