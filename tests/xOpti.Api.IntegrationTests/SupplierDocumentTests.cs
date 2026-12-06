@@ -19,6 +19,12 @@ public sealed class SupplierDocumentTests(ApiPostgresFixture fixture)
     [Fact]
     public async Task SupplierDocuments_ActivityAndSummaryMismatch()
     {
+        // The receipt/rejection are stamped with "now", so the activity window
+        // and the seeded summary must follow the current month.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
         await using (var seed = fixture.NewContext())
         {
             await seed.Database.ExecuteSqlRawAsync("""
@@ -30,9 +36,11 @@ public sealed class SupplierDocumentTests(ApiPostgresFixture fixture)
                 VALUES ('0000000001', 1, 'xOpti', 'Synergy', 'Operator', 'Owner', '0001', '', '', 800, 1, 1, 1)
                 ON CONFLICT (serial_number) DO NOTHING;
                 DELETE FROM public.supplier_summary WHERE supplier_code = '0001';
+                """);
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO public.supplier_summary (supplier_code, year, month, first_date_of_month,
                     qty_purchased, amt_purchased, qty_rejected, amt_rejected)
-                VALUES ('0001', 2026, 11, '2026-11-01', 1, 999.0000, 0, 0);
+                VALUES ('0001', {monthStart.Year}, {monthStart.Month}, {monthStart}, 1, 999.0000, 0, 0);
                 """);
             await seed.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO public.branch_inventory (branch_code, sku, qty_on_hand)
@@ -79,7 +87,7 @@ public sealed class SupplierDocumentTests(ApiPostgresFixture fixture)
         Assert.Equal(-0.05m, rjDocumentBody.RootElement.GetProperty("taxA").GetDecimal());
 
         var activity = await manager.GetAsync(
-            "/api/v1/purchasing/suppliers/0001/activity?from=2026-11-01&to=2026-11-30");
+            $"/api/v1/purchasing/suppliers/0001/activity?from={monthStart:yyyy-MM-dd}&to={monthEnd:yyyy-MM-dd}");
         Assert.Equal(HttpStatusCode.OK, activity.StatusCode);
         using var activityBody = JsonDocument.Parse(await activity.Content.ReadAsStringAsync());
         Assert.True(activityBody.RootElement.GetProperty("receiptCost").GetDecimal() >= 17.46m);
@@ -92,7 +100,7 @@ public sealed class SupplierDocumentTests(ApiPostgresFixture fixture)
         await using (var verify = fixture.NewContext())
         {
             Assert.Equal(999.0000m, (await verify.SupplierSummaries.SingleAsync(row =>
-                row.SupplierCode == "0001" && row.Year == 2026 && row.Month == 11)).AmountPurchased);
+                row.SupplierCode == "0001" && row.Year == monthStart.Year && row.Month == monthStart.Month)).AmountPurchased);
             Assert.True(await verify.AuditLogs.CountAsync(row =>
                 row.Action == "supplier-document.reprint" && row.EntityId == srNumber) >= 1);
         }
