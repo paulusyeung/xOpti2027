@@ -158,7 +158,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/admin/catalogue',
     name: 'catalogue-admin',
     component: () => import('@/features/admin/SkuInfoPage.vue'),
-    meta: { permission: PermissionNames.InventoryAdjust, title: 'Catalogue' },
+    meta: { permission: PermissionNames.InventoryAdjust, title: 'SKU Info' },
   },
   {
     path: '/admin/import',
