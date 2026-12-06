@@ -37,8 +37,6 @@ using xOpti.Application.Wholesale;
 using xOpti.Application.Prescriptions;
 using xOpti.Application.Sales.Retail;
 using xOpti.Application.Settings;
-using xOpti.Application.Common;
-using xOpti.Application.Identity.ListBranches;
 using xOpti.Application.Identity.UpdateBranchName;
 using xOpti.Application.Sales.HoldSale;
 using xOpti.Api.Middleware;

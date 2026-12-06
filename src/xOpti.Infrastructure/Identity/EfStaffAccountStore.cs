@@ -13,8 +13,7 @@ namespace xOpti.Infrastructure.Identity;
 /// </summary>
 public sealed class EfStaffAccountStore(
     XOptiDbContext context,
-    UserManager<XoptiUser> users,
-    RoleManager<XoptiRole> roles) : IStaffAccountStore
+    UserManager<XoptiUser> users) : IStaffAccountStore
 {
     public async Task<StaffAccount?> FindByIdAsync(string userId, CancellationToken cancellationToken)
     {

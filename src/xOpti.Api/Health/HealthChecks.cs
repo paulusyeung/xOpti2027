@@ -1,12 +1,11 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
-using xOpti.Api;
 using xOpti.Infrastructure;
 
 namespace xOpti.Api.Health;
 
 /// <summary>Connects and issues SELECT 1 against the configured database.</summary>
-public sealed class XOptiDbHealthCheck(IConfiguration configuration, ApiOptions? options = null) : IHealthCheck
+public sealed class XOptiDbHealthCheck(IConfiguration configuration) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,

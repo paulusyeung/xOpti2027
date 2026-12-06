@@ -10,17 +10,22 @@ public sealed class ReportReadModelRefresher(
     XOptiDbContext context, ILogger<ReportReadModelRefresher> logger)
     : xOpti.Application.Reporting.IReportReadModelRefresher
 {
-    public static readonly string[] Models =
-    {
-        "sales_by_cost", "sales_by_lsp", "orders_in_progress", "category_summary",
-    };
+    // Materialized-view names are not parameterizable, so the statements are
+    // fixed strings held next to the model key rather than built at runtime.
+    public static readonly IReadOnlyList<(string Model, string Statement)> Models =
+    [
+        ("sales_by_cost", "REFRESH MATERIALIZED VIEW reporting.mv_olap_sales_by_cost"),
+        ("sales_by_lsp", "REFRESH MATERIALIZED VIEW reporting.mv_olap_sales_by_lsp"),
+        ("orders_in_progress", "REFRESH MATERIALIZED VIEW reporting.mv_olap_orders_in_progress"),
+        ("category_summary", "REFRESH MATERIALIZED VIEW reporting.mv_olap_category_summary"),
+    ];
 
     public Task RefreshAsync(CancellationToken ct) => RefreshOnceAsync(ct);
 
     public async Task RefreshOnceAsync(CancellationToken ct)
     {
         var started = DateTimeOffset.UtcNow;
-        foreach (var model in Models)
+        foreach (var (model, statement) in Models)
         {
             var state = await context.ReadModelStates
                 .SingleOrDefaultAsync(row => row.ModelKey == model, ct);
@@ -33,8 +38,7 @@ public sealed class ReportReadModelRefresher(
             await context.SaveChangesAsync(ct);
             try
             {
-                await context.Database.ExecuteSqlRawAsync(
-                    $"REFRESH MATERIALIZED VIEW reporting.mv_olap_{model}", ct);
+                await context.Database.ExecuteSqlRawAsync(statement, ct);
                 state.AsOf = DateTimeOffset.UtcNow;
                 state.RefreshCompletedAt = state.AsOf;
                 state.LastError = null;

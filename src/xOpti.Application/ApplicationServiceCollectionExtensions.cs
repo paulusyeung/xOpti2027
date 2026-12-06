@@ -70,6 +70,6 @@ public static class ApplicationServiceCollectionExtensions
         }
     }
 
-    private static IEnumerable<Type?> ExportedTypes() =>
+    private static IEnumerable<Type> ExportedTypes() =>
         typeof(ApplicationServiceCollectionExtensions).Assembly.GetExportedTypes().ToList();
 }

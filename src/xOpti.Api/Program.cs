@@ -13,7 +13,6 @@ using Asp.Versioning;
 using xOpti.Api.Endpoints;
 using xOpti.Api.Health;
 using xOpti.Api.Middleware;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using xOpti.Application;
@@ -208,7 +207,7 @@ builder.Services.AddRequestLocalization(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 
