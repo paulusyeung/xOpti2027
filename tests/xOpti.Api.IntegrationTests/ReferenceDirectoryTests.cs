@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
+using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using xOpti.Api.IntegrationTests.Support;
 
@@ -234,6 +236,41 @@ public sealed class ReferenceDirectoryTests(ApiPostgresFixture fixture)
         var item = Assert.Single(body.RootElement.GetProperty("items").EnumerateArray());
         Assert.Equal("ZPHONECITY", item.GetProperty("name").GetString());
         Assert.Equal("5555", item.GetProperty("phoneCode").GetString());
+    }
+
+    [Fact]
+    public async Task BrandExport_ReturnsWorkbookWithHeadersAndFilteredRows()
+    {
+        await SeedAsync();
+        using var manager = await SignInAsync("manager");
+
+        var response = await manager.GetAsync(
+            "/api/v1/admin/reference/Brand/export?search=ZENITH&sortBy=key&sortDirection=asc");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            response.Content.Headers.ContentType?.MediaType);
+
+        using var stream = await response.Content.ReadAsStreamAsync();
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+
+        var sharedStrings = archive.GetEntry("xl/sharedStrings.xml");
+        Assert.NotNull(sharedStrings);
+        using (var stringsReader = new StreamReader(sharedStrings!.Open()))
+        {
+            var strings = await stringsReader.ReadToEndAsync();
+            Assert.Contains("Code", strings);
+            Assert.Contains("Brand", strings);
+            Assert.Contains("Zenith Frames", strings);
+            Assert.Contains("zenith optics", strings);
+            Assert.DoesNotContain("Other Brand", strings);
+        }
+
+        var sheet = archive.GetEntry("xl/worksheets/sheet1.xml");
+        Assert.NotNull(sheet);
+        using var sheetReader = new StreamReader(sheet!.Open());
+        var sheetXml = XDocument.Parse(await sheetReader.ReadToEndAsync());
+        XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        Assert.Equal(3, sheetXml.Descendants(ns + "row").Count());
     }
 
     [Fact]

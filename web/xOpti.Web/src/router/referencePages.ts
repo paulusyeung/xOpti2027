@@ -16,6 +16,8 @@ export interface ReferencePage {
   detailLabel?: string
   phoneCodeLabel?: string
   extraColumns?: ReadonlyArray<{ key: string; title: string }>
+  /** Report > Coding listings can export their table to Excel. */
+  reportListing?: boolean
 }
 
 export const REFERENCE_PAGES: readonly ReferencePage[] = [
@@ -75,17 +77,17 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
 
   // Report > Coding listings
   {
-    label: 'Add Code Listing', id: 'add-code-listings', kind: 'Add',
+    label: 'Add Code Listing', id: 'add-code-listings', kind: 'Add', reportListing: true,
     title: 'Add Code Listings', subtitle: 'Review the add-on codes available to reports.',
     keyLabel: 'Code', nameLabel: 'Description',
   },
   {
-    label: 'Brand Code Listing', id: 'brand-code-listings', kind: 'Brand',
+    label: 'Brand Code Listing', id: 'brand-code-listings', kind: 'Brand', reportListing: true,
     title: 'Brand Code Listings', subtitle: 'Review the brands available to reports.',
     keyLabel: 'Code', nameLabel: 'Brand',
   },
   {
-    label: 'Category Code Listing', id: 'category-code-listings', kind: 'Category',
+    label: 'Category Code Listing', id: 'category-code-listings', kind: 'Category', reportListing: true,
     title: 'Category Code Listings', subtitle: 'Review the categories available to reports.',
     keyLabel: 'Code', nameLabel: 'Category', parentLabel: 'Department / Class', detailLabel: 'Methods',
     extraColumns: [
@@ -97,17 +99,17 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
     ],
   },
   {
-    label: 'Class Code Listing', id: 'class-code-listings', kind: 'Class',
+    label: 'Class Code Listing', id: 'class-code-listings', kind: 'Class', reportListing: true,
     title: 'Class Code Listings', subtitle: 'Review the classes available to reports.',
     keyLabel: 'Code', nameLabel: 'Class', parentLabel: 'Department', detailLabel: 'Department Name',
   },
   {
-    label: 'Department Code Listing', id: 'department-code-listings', kind: 'Department',
+    label: 'Department Code Listing', id: 'department-code-listings', kind: 'Department', reportListing: true,
     title: 'Department Code Listings', subtitle: 'Review the departments available to reports.',
     keyLabel: 'Code', nameLabel: 'Department',
   },
   {
-    label: 'Material Code Listing', id: 'material-code-listings', kind: 'Material',
+    label: 'Material Code Listing', id: 'material-code-listings', kind: 'Material', reportListing: true,
     title: 'Material Code Listings', subtitle: 'Review the materials available to reports.',
     keyLabel: 'Code', nameLabel: 'Material',
   },

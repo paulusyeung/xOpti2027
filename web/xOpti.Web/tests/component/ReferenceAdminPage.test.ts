@@ -121,6 +121,64 @@ describe('ReferenceAdminPage', () => {
     wrapper.unmount()
   })
 
+  it('exports report listings to Excel from the toolbar', async () => {
+    const createObjectURL = vi.fn(() => 'blob:export')
+    const revokeObjectURL = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    const fetchMock = stubApi((url, method) => {
+      if (method === 'GET' && url.includes('/api/v1/admin/reference/Brand/export')) {
+        return new Response('xlsx-bytes', {
+          status: 200,
+          headers: {
+            'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'content-disposition': "attachment; filename=Brand.xlsx; filename*=UTF-8''Brand.xlsx",
+          },
+        })
+      }
+      return undefined
+    })
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/brand-code-listings',
+      pinia,
+    })
+    await flushPromises()
+
+    const exportButton = wrapper.get('[data-testid="reference-export"]')
+    expect(exportButton.text()).toContain('Export')
+    await exportButton.trigger('click')
+    await flushPromises()
+
+    const exportUrl = fetchMock.mock.calls
+      .map(([input]) => (input instanceof Request ? input.url : String(input)))
+      .find((url) => url.includes('/api/v1/admin/reference/Brand/export'))
+    expect(exportUrl).toContain('includeRetired=false')
+    expect(exportUrl).toContain('sortBy=key')
+    expect(createObjectURL).toHaveBeenCalled()
+    expect(revokeObjectURL).toHaveBeenCalled()
+
+    anchorClick.mockRestore()
+    delete (URL as unknown as Record<string, unknown>).createObjectURL
+    delete (URL as unknown as Record<string, unknown>).revokeObjectURL
+    wrapper.unmount()
+  })
+
+  it('hides the Excel export on coding maintenance pages', async () => {
+    stubApi()
+    const pinia = authenticatedPinia()
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/brands',
+      pinia,
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="reference-export"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('clears the search when navigating to another reference page', async () => {
     stubApi()
     const pinia = authenticatedPinia()

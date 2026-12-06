@@ -91,6 +91,7 @@ public sealed class ReconciliationAndPermissionTests(ApiPostgresFixture fixture)
     [InlineData("/api/v1/admin/roles")]
     [InlineData("/api/v1/admin/permissions")]
     [InlineData("/api/v1/admin/reference/Brand")]
+    [InlineData("/api/v1/admin/reference/Brand/export")]
     [InlineData("/api/v1/admin/suppliers")]
     [InlineData("/api/v1/admin/doctors")]
     [InlineData("/api/v1/admin/skus")]

@@ -99,6 +99,8 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfInventorySummaryRepository>();
         services.AddScoped<xOpti.Application.Reference.IReferenceDirectory, Repositories.EfReferenceDirectory>();
         services.AddScoped<xOpti.Application.Reference.IReferenceWriter, Repositories.EfReferenceWriter>();
+        services.AddScoped<xOpti.Application.Reference.IReferenceExportWriter,
+            Documents.ClosedXmlReferenceExportWriter>();
         services.AddScoped<xOpti.Application.Reference.IPartyDirectory, Repositories.EfPartyDirectory>();
         services.AddScoped<xOpti.Application.Inventory.Catalogue.ICatalogueStore,
             Repositories.EfCatalogueStore>();

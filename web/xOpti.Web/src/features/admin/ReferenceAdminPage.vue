@@ -72,6 +72,7 @@ const pagination = ref({
   sortDirection: 'asc' as 'asc' | 'desc',
 })
 const showRetired = ref(false)
+const exporting = ref(false)
 
 const dialogOpen = ref(false)
 const dialogMode = ref<'view' | 'edit' | 'create' | 'retire'>('view')
@@ -163,6 +164,47 @@ function onGridFetch(params: {
 function toggleShowRetired(): void {
   showRetired.value = !showRetired.value
   void load()
+}
+
+async function exportListing(): Promise<void> {
+  exporting.value = true
+  clearMessages()
+  try {
+    const query = new URLSearchParams()
+    const term = (search.value ?? '').trim()
+    if (term) query.set('search', term)
+    query.set('includeRetired', String(showRetired.value))
+    if (pagination.value.sortKey) query.set('sortBy', pagination.value.sortKey)
+    query.set('sortDirection', pagination.value.sortDirection)
+
+    const response = await api.request(
+      `/api/v1/admin/reference/${kind.value}/export?${query.toString()}`)
+    if (!response.ok) {
+      errorMessage.value = 'The export failed. Please try again.'
+      return
+    }
+
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = exportFileName(response) ?? `${page.value.id}.xlsx`
+    link.click()
+    URL.revokeObjectURL(url)
+    notice.value = `Export generated for ${page.value.title.toLowerCase()}.`
+  } catch (error) {
+    handleError(error)
+  } finally {
+    exporting.value = false
+  }
+}
+
+function exportFileName(response: Response): string | null {
+  const disposition = response.headers.get('content-disposition')
+  if (!disposition) return null
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+  if (encoded?.[1]) return decodeURIComponent(encoded[1])
+  return /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? null
 }
 
 async function restoreRecord(item: ReferenceItem): Promise<void> {
@@ -318,6 +360,18 @@ onMounted(() => load())
           @click="toggleShowRetired"
         >
           {{ showRetired ? 'Hide retired' : 'Show retired' }}
+        </v-btn>
+        <v-btn
+          v-if="page.reportListing"
+          variant="outlined"
+          size="small"
+          prepend-icon="mdi-file-excel-outline"
+          :loading="exporting"
+          :disabled="forbidden"
+          data-testid="reference-export"
+          @click="exportListing"
+        >
+          Export
         </v-btn>
         <v-btn
           color="primary"

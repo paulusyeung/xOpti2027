@@ -637,6 +637,22 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<PagedResult<ReferenceItemDto>>();
 
+        v1.MapGet("/admin/reference/{kind}/export", async (
+            ReferenceKind kind,
+            string? search,
+            bool? includeRetired,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportReferencesQuery(
+                    kind, search, includeRetired ?? false, sortBy, sortDirection), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}");
+
         v1.MapPost("/admin/reference/{kind}", async (
             ReferenceKind kind,
             ReferenceMutationRequest request,
