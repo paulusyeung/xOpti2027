@@ -8093,6 +8093,8 @@ export interface components {
         EmployeeReportRowDto: {
             code: string;
             name: null | string;
+            firstName: null | string;
+            lastName: null | string;
             initial: null | string;
             jobTitle: null | string;
             status: null | string;

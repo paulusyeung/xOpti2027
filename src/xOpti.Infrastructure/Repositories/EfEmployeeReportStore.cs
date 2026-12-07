@@ -76,6 +76,8 @@ public sealed class EfEmployeeReportStore(XOptiDbContext context) : IEmployeeRep
                     WHEN s.staff_first_name IS NOT NULL THEN trim(s.staff_first_name)
                     WHEN s.staff_last_name IS NOT NULL THEN trim(s.staff_last_name)
                     ELSE '' END AS "name",
+               s.staff_first_name AS "first_name",
+               s.staff_last_name AS "last_name",
                s.staff_initial AS "initial",
                COALESCE(jt.job_title, s.job_title) AS "job_title",
                js.name AS "status",
@@ -130,6 +132,8 @@ public sealed class EfEmployeeReportStore(XOptiDbContext context) : IEmployeeRep
     private static EmployeeReportRowDto Map(EmployeeRow row) => new(
         row.StaffCode,
         row.Name,
+        row.FirstName,
+        row.LastName,
         row.Initial,
         row.JobTitle,
         row.Status,
@@ -193,6 +197,10 @@ public sealed class EfEmployeeReportStore(XOptiDbContext context) : IEmployeeRep
         public string StaffCode { get; set; } = string.Empty;
 
         public string? Name { get; set; }
+
+        public string? FirstName { get; set; }
+
+        public string? LastName { get; set; }
 
         public string? Initial { get; set; }
 

@@ -11572,6 +11572,8 @@
         "required": [
           "code",
           "name",
+          "firstName",
+          "lastName",
           "initial",
           "jobTitle",
           "status",
@@ -11598,6 +11600,18 @@
             "type": "string"
           },
           "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastName": {
             "type": [
               "null",
               "string"

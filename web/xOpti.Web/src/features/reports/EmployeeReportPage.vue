@@ -2,11 +2,14 @@
 import { onMounted, ref } from 'vue'
 import { api } from '@/api/client'
 import DataGridPanel from '@/components/grid/DataGridPanel.vue'
+import StaffInfoDialog from '@/features/admin/StaffInfoDialog.vue'
 import { EMPLOYEE_REPORT_COLUMNS } from './employeeReports'
 
 interface EmployeeReportRow {
   code: string
   name?: string | null
+  firstName?: string | null
+  lastName?: string | null
   initial?: string | null
   jobTitle?: string | null
   status?: string | null
@@ -47,6 +50,8 @@ const pagination = ref({
   sortKey: 'name' as string | null,
   sortDirection: 'asc' as 'asc' | 'desc',
 })
+const staffDialogOpen = ref(false)
+const selectedStaff = ref<EmployeeReportRow | null>(null)
 
 const currencyFormatter = new Intl.NumberFormat('en-CA', {
   style: 'currency',
@@ -105,6 +110,11 @@ function onGridFetch(params: {
 }): void {
   pagination.value = { ...params }
   void load()
+}
+
+function openStaff(item: Record<string, unknown>): void {
+  selectedStaff.value = item as unknown as EmployeeReportRow
+  staffDialogOpen.value = true
 }
 
 async function exportReport(): Promise<void> {
@@ -168,11 +178,13 @@ onMounted(() => {
       v-model:search="search"
       :loading="loading"
       item-key="code"
+      link-key="code"
       search-label="Search employees"
       empty-text="No employees."
       data-testid="employee-report-grid"
       @refresh="load()"
       @fetch="onGridFetch"
+      @open="openStaff($event)"
     >
       <template #toolbar-actions>
         <v-btn
@@ -188,5 +200,14 @@ onMounted(() => {
       </template>
       <template #cell-salaryBasic="{ value }">{{ money(value) }}</template>
     </DataGridPanel>
+
+    <StaffInfoDialog
+      v-model="staffDialogOpen"
+      :code="selectedStaff?.code ?? null"
+      :first-name="selectedStaff?.firstName"
+      :last-name="selectedStaff?.lastName"
+      :job-title-name="selectedStaff?.jobTitle"
+      @saved="load()"
+    />
   </div>
 </template>

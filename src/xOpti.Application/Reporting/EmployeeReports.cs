@@ -9,6 +9,8 @@ namespace xOpti.Application.Reporting;
 public sealed record EmployeeReportRowDto(
     string Code,
     string? Name,
+    string? FirstName,
+    string? LastName,
     string? Initial,
     string? JobTitle,
     string? Status,
