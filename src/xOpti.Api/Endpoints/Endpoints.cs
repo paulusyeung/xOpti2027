@@ -831,6 +831,52 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<PagedResult<xOpti.Application.Identity.Staff.LegacyStaffDto>>();
 
+        v1.MapGet("/admin/staff/options", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new xOpti.Application.Identity.Staff.GetStaffFormOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<xOpti.Application.Identity.Staff.StaffFormOptionsDto>();
+
+        v1.MapGet("/admin/staff/legacy/{code}", async (
+            string code,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new xOpti.Application.Identity.Staff.GetLegacyStaffQuery(code), cancellationToken);
+            return result is null ? Results.NotFound() : Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<xOpti.Application.Identity.Staff.LegacyStaffDetailsDto>();
+
+        v1.MapPut("/admin/staff/legacy/{code}", async (
+            string code,
+            UpdateLegacyStaffRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var update = new xOpti.Application.Identity.Staff.LegacyStaffUpdate(
+                code, request.FullName, request.FirstName, request.Initial, request.LastName,
+                request.JobTitle, request.JobNature, request.SecurityLevel, request.Password,
+                request.DateHired, request.DateLeaved,
+                request.SalaryBasic, request.SalaryPer, request.SalaryPayPeriod,
+                request.CommissionRate, request.CommissionBonus, request.CommissionGeneral,
+                request.Sin, request.Sex, request.MaritalStatus, request.Birthday,
+                request.HomeAddress, request.HomeCity, request.HomeProvince, request.HomePostalCode,
+                request.HomeCountry, request.HomePhone, request.HomeFax);
+            var result = await dispatcher.DispatchAsync(
+                new xOpti.Application.Identity.Staff.UpdateLegacyStaffCommand(update, request.Reason),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<xOpti.Application.Identity.Staff.LegacyStaffDetailsDto>();
+
         v1.MapGet("/inventory/{sku}", async (
             string sku,
             IRequestDispatcher dispatcher,
@@ -2812,6 +2858,37 @@ public sealed record SetPricesRequest(
     decimal? GradeA, decimal? GradeB, decimal? GradeC, string Reason);
 
 public sealed record ChangeRoleRequest(string Role, string Reason);
+
+public sealed record UpdateLegacyStaffRequest(
+    string? FullName,
+    string? FirstName,
+    string? Initial,
+    string? LastName,
+    string? JobTitle,
+    string? JobNature,
+    int SecurityLevel,
+    string? Password,
+    string? DateHired,
+    string? DateLeaved,
+    decimal SalaryBasic,
+    string? SalaryPer,
+    string? SalaryPayPeriod,
+    int CommissionRate,
+    int CommissionBonus,
+    int CommissionGeneral,
+    string? Sin,
+    string? Sex,
+    string? MaritalStatus,
+    string? Birthday,
+    string? HomeAddress,
+    int HomeCity,
+    string? HomeProvince,
+    string? HomePostalCode,
+    string? HomeCountry,
+    string? HomePhone,
+    string? HomeFax,
+    string? Reason);
+
 
 public sealed record SetBranchRequest(string? BranchCode, string Reason);
 

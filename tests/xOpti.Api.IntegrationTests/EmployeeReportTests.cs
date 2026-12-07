@@ -36,6 +36,16 @@ public sealed class EmployeeReportTests(ApiPostgresFixture fixture)
 
             INSERT INTO public.job_title (job_title_code, job_title)
             VALUES ('ETST', 'REPORT TEST TITLE') ON CONFLICT (job_title_code) DO NOTHING;
+            INSERT INTO public.job_nature (code, name)
+            VALUES ('F', 'Full Time') ON CONFLICT (code) DO NOTHING;
+            INSERT INTO public.sex (code, sex)
+            VALUES ('F', 'Female') ON CONFLICT (code) DO NOTHING;
+            INSERT INTO public.marital_status (code, marital_status)
+            VALUES ('M', 'Married') ON CONFLICT (code) DO NOTHING;
+            INSERT INTO public.pay_per (code, name)
+            VALUES ('A', 'Annual') ON CONFLICT (code) DO NOTHING;
+            INSERT INTO public.pay_period (code, name)
+            VALUES ('M', 'Monthly') ON CONFLICT (code) DO NOTHING;
             INSERT INTO public.job_status (code, name)
             VALUES ('T', 'TEST STATUS') ON CONFLICT (code) DO NOTHING;
             INSERT INTO public.sex (code, sex)
@@ -121,6 +131,73 @@ public sealed class EmployeeReportTests(ApiPostgresFixture fixture)
 
         var response = await clerk.GetAsync("/api/v1/admin/reports/employees");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task LegacyStaffDetails_CanBeReadAndUpdated()
+    {
+        await SeedAsync();
+        using var manager = await ManagerAsync();
+
+        var before = await BodyAsync(await manager.GetAsync("/api/v1/admin/staff/legacy/9901"));
+        Assert.Equal("9901", before.GetProperty("code").GetString());
+        Assert.Equal("2020-01-01", before.GetProperty("dateHired").GetString());
+        Assert.Equal("1990-05-06", before.GetProperty("birthday").GetString());
+
+        var payload = new
+        {
+            fullName = "REPORT TESTER",
+            firstName = "REPORT",
+            initial = "ZZ",
+            lastName = "TESTER",
+            jobTitle = "ETST",
+            jobNature = "F",
+            securityLevel = 4,
+            password = "TESTPW",
+            dateHired = "2021-02-03",
+            dateLeaved = (string?)null,
+            salaryBasic = 2345.67m,
+            salaryPer = "A",
+            salaryPayPeriod = "M",
+            commissionRate = 9,
+            commissionBonus = 8,
+            commissionGeneral = 7,
+            sin = "987654321",
+            sex = "F",
+            maritalStatus = "M",
+            birthday = "1988-04-05",
+            homeAddress = "2 REPORT ST",
+            homeCity = 9902,
+            homeProvince = "BC",
+            homePostalCode = "V6B1A1",
+            homeCountry = "CA",
+            homePhone = "5554321",
+            homeFax = "5558765",
+        };
+        var response = await manager.PutAsync("/api/v1/admin/staff/legacy/9901", payload);
+        if (response.StatusCode != System.Net.HttpStatusCode.OK)
+        {
+            Assert.Fail(await response.Content.ReadAsStringAsync());
+        }
+
+        var after = await BodyAsync(response);
+        Assert.Equal("ZZ", after.GetProperty("initial").GetString());
+        Assert.Equal("2021-02-03", after.GetProperty("dateHired").GetString());
+        Assert.Equal("1988-04-05", after.GetProperty("birthday").GetString());
+        Assert.Equal(2345.67m, after.GetProperty("salaryBasic").GetDecimal());
+        Assert.Equal("TESTPW", after.GetProperty("password").GetString());
+        Assert.Equal("5554321", after.GetProperty("homePhone").GetString());
+        Assert.Equal(9, after.GetProperty("commissionRate").GetInt32());
+    }
+
+    [Fact]
+    public async Task StaffFormOptions_AreAvailable()
+    {
+        using var manager = await ManagerAsync();
+        var options = await BodyAsync(await manager.GetAsync("/api/v1/admin/staff/options"));
+        Assert.NotEmpty(options.GetProperty("jobTitles").EnumerateArray());
+        Assert.NotEmpty(options.GetProperty("sexes").EnumerateArray());
+        Assert.NotEmpty(options.GetProperty("countries").EnumerateArray());
     }
 
     [Fact]

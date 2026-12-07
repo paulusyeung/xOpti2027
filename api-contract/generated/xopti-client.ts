@@ -1858,6 +1858,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/staff/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffFormOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/legacy/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LegacyStaffDetailsDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateLegacyStaffRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LegacyStaffDetailsDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/{sku}": {
         parameters: {
             query?: never;
@@ -8259,6 +8356,53 @@ export interface components {
             deficitLotNo: null | string;
             consumptions: components["schemas"]["IssueConsumptionDto"][];
         };
+        LegacyStaffDetailsDto: {
+            code: string;
+            fullName: null | string;
+            firstName: null | string;
+            initial: null | string;
+            lastName: null | string;
+            jobTitle: null | string;
+            jobTitleName: null | string;
+            jobNature: null | string;
+            jobNatureName: null | string;
+            /** Format: int32 */
+            securityLevel: number | string;
+            password: null | string;
+            dateHired: null | string;
+            dateLeaved: null | string;
+            /** Format: double */
+            salaryBasic: number | string;
+            salaryPer: null | string;
+            salaryPerName: null | string;
+            salaryPayPeriod: null | string;
+            salaryPayPeriodName: null | string;
+            /** Format: int32 */
+            commissionRate: number | string;
+            /** Format: int32 */
+            commissionBonus: number | string;
+            /** Format: int32 */
+            commissionGeneral: number | string;
+            sin: null | string;
+            sex: null | string;
+            sexName: null | string;
+            maritalStatus: null | string;
+            maritalStatusName: null | string;
+            birthday: null | string;
+            homeAddress: null | string;
+            /** Format: int32 */
+            homeCity: number | string;
+            homeCityName: null | string;
+            homeProvince: null | string;
+            homeProvinceName: null | string;
+            homePostalCode: null | string;
+            homeCountry: null | string;
+            homeCountryName: null | string;
+            homeCountryPhoneCode: null | string;
+            homeCityPhoneCode: null | string;
+            homePhone: null | string;
+            homeFax: null | string;
+        };
         LegacyStaffDto: {
             code: string;
             firstName: null | string;
@@ -9228,6 +9372,21 @@ export interface components {
             account: components["schemas"]["StaffAccountDto"];
             resetToken: string;
         };
+        StaffFormOptionsDto: {
+            jobTitles: components["schemas"]["StaffOption"][];
+            jobNatures: components["schemas"]["StaffOption"][];
+            sexes: components["schemas"]["StaffOption"][];
+            maritalStatuses: components["schemas"]["StaffOption"][];
+            payPers: components["schemas"]["StaffOption"][];
+            payPeriods: components["schemas"]["StaffOption"][];
+            cities: components["schemas"]["StaffOption"][];
+            provinces: components["schemas"]["StaffOption"][];
+            countries: components["schemas"]["StaffOption"][];
+        };
+        StaffOption: {
+            code: string;
+            name: string;
+        };
         StockAdjustmentPrintRequest: {
             transactionNumber: string;
             reason: null | string;
@@ -9424,6 +9583,42 @@ export interface components {
         UnretireReferenceRequest: {
             key: string;
             reason: string;
+        };
+        UpdateLegacyStaffRequest: {
+            fullName: null | string;
+            firstName: null | string;
+            initial: null | string;
+            lastName: null | string;
+            jobTitle: null | string;
+            jobNature: null | string;
+            /** Format: int32 */
+            securityLevel: number | string;
+            password: null | string;
+            dateHired: null | string;
+            dateLeaved: null | string;
+            /** Format: double */
+            salaryBasic: number | string;
+            salaryPer: null | string;
+            salaryPayPeriod: null | string;
+            /** Format: int32 */
+            commissionRate: number | string;
+            /** Format: int32 */
+            commissionBonus: number | string;
+            /** Format: int32 */
+            commissionGeneral: number | string;
+            sin: null | string;
+            sex: null | string;
+            maritalStatus: null | string;
+            birthday: null | string;
+            homeAddress: null | string;
+            /** Format: int32 */
+            homeCity: number | string;
+            homeProvince: null | string;
+            homePostalCode: null | string;
+            homeCountry: null | string;
+            homePhone: null | string;
+            homeFax: null | string;
+            reason: null | string;
         };
         UpdateOrderRequest: {
             /** Format: int32 */

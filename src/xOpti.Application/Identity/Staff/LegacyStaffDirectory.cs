@@ -23,6 +23,14 @@ public interface ILegacyStaffDirectory
         string? afterCode,
         int limit,
         CancellationToken cancellationToken);
+
+    Task<LegacyStaffDetailsDto?> GetDetailsAsync(
+        string code, CancellationToken cancellationToken);
+
+    Task<StaffFormOptionsDto> GetOptionsAsync(CancellationToken cancellationToken);
+
+    Task<LegacyStaffDetailsDto?> UpdateAsync(
+        LegacyStaffUpdate update, CancellationToken cancellationToken);
 }
 
 public sealed record ListLegacyStaffQuery(string? Search, string? Cursor, int PageSize)
