@@ -1466,6 +1466,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customer-reports/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerReportOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customer-reports/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number | string;
+                    includeZeroPurchase?: boolean;
+                    country?: string;
+                    lastName?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path: {
+                    kind: components["schemas"]["CustomerReportKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerReportPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customer-reports/{kind}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number | string;
+                    includeZeroPurchase?: boolean;
+                    country?: string;
+                    lastName?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path: {
+                    kind: components["schemas"]["CustomerReportKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reference/{kind}/retire": {
         parameters: {
             query?: never;
@@ -7780,6 +7903,48 @@ export interface components {
             statusText?: null | string;
             salesPerson?: null | string;
             particulars?: null | string;
+        };
+        CustomerReportCountryDto: {
+            code: string;
+            name: string;
+        };
+        /** @enum {unknown} */
+        CustomerReportKind: "BirthdayReminder" | "CustomerListingActive" | "CustomerListingGeneral" | "CustomerListingInactive" | "InsuranceReminder" | "PrescriptionReminder" | "VipListingInactive";
+        CustomerReportOptionsDto: {
+            countries: components["schemas"]["CustomerReportCountryDto"][];
+            lastNames: string[];
+        };
+        CustomerReportPageDto: {
+            items: components["schemas"]["CustomerReportRowDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+        };
+        CustomerReportRowDto: {
+            /** Format: int32 */
+            customerId: number | string;
+            vipCard: null | string;
+            /** Format: double */
+            netPurchase: number | string;
+            /** Format: double */
+            purchaseAmount: number | string;
+            /** Format: double */
+            refundAmount: number | string;
+            /** Format: double */
+            markdownSave: number | string;
+            /** Format: double */
+            couponSave: number | string;
+            name: null | string;
+            birthday: null | string;
+            country: null | string;
+            address: null | string;
+            homePhone: null | string;
+            officePhone: null | string;
+            joinDate: null | string;
+            lastPurchase: null | string;
+            insuranceDate: null | string;
+            /** Format: double */
+            vipDiscountPct: null | number | string;
+            prescriptionReminder: null | string;
         };
         CustomerStatementDto: {
             /** Format: int32 */

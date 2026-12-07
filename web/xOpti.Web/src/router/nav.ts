@@ -1,5 +1,9 @@
 import { PermissionNames } from '@/security/permissions'
 import type { RuntimeConfig } from '@/runtime/config'
+import {
+  customerReportByLabel,
+  customerReportPath,
+} from '@/features/reports/customerReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
 export interface NavItem {
@@ -32,6 +36,22 @@ function reportLeaves(
   icon = 'mdi-file-document-outline',
 ): NavItem[] {
   return titles.map((title) => ({ to, title, icon, permission }))
+}
+
+/** Builds the leaf nodes of Report > Customer, one route per legacy listing. */
+function customerReportLeaves(
+  titles: readonly string[],
+  permission: string,
+): NavItem[] {
+  return titles.map((title) => {
+    const report = customerReportByLabel(title)
+    return {
+      to: report ? customerReportPath(report) : '/admin/customers',
+      title,
+      icon: 'mdi-file-document-outline',
+      permission,
+    }
+  })
 }
 
 /**
@@ -138,7 +158,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'mdi-account-group-outline',
         permission: PermissionNames.SalesOrderCreate,
         testId: 'nav-report-customer',
-        children: reportLeaves([
+        children: customerReportLeaves([
           'Birthday Reminder',
           'Customer Listing (Active)',
           'Customer Listing (General)',
@@ -146,7 +166,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           'Insurance Reminder',
           'Prescription Reminder',
           'VIP Listing (Inactive)',
-        ], '/admin/customers', PermissionNames.SalesOrderCreate),
+        ], PermissionNames.SalesOrderCreate),
       },
       {
         to: '/admin/staff',

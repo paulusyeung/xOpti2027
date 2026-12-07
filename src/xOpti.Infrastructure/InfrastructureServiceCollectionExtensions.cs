@@ -95,6 +95,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfStockReceivedStore>();
         services.AddScoped<xOpti.Application.Reporting.IStockRejectedStore,
             Repositories.EfStockRejectedStore>();
+        services.AddScoped<xOpti.Application.Reporting.ICustomerReportStore,
+            Repositories.EfCustomerReportStore>();
+        services.AddScoped<xOpti.Application.Reporting.ICustomerReportExportWriter,
+            Documents.ClosedXmlCustomerReportExportWriter>();
         services.AddScoped<xOpti.Application.Inventory.GetInventorySummary.IInventorySummaryRepository,
             Repositories.EfInventorySummaryRepository>();
         services.AddScoped<xOpti.Application.Reference.IReferenceDirectory, Repositories.EfReferenceDirectory>();

@@ -6,6 +6,7 @@ export interface GridColumn {
   key: string
   title: string
   sortable?: boolean
+  align?: 'start' | 'center' | 'end'
 }
 
 const props = withDefaults(defineProps<{
@@ -21,6 +22,7 @@ const props = withDefaults(defineProps<{
   linkKey?: string
   rowTestIdPrefix?: string
   total?: number | null
+  defaultSortKey?: string
 }>(), {
   searchLabel: 'Search',
   emptyText: 'No records.',
@@ -47,7 +49,7 @@ const emit = defineEmits<{
 
 const view: GridView = useGridView(props.viewId, {
   visibleColumns: props.columns.map((column) => column.key),
-  sortKey: props.columns[0]?.key ?? null,
+  sortKey: props.defaultSortKey ?? props.columns[0]?.key ?? null,
   sortDirection: 'asc',
   checkboxMode: false,
   viewMode: 'table',
@@ -138,6 +140,12 @@ const sortBy = computed(() => {
   const key = view.sortKey.value
   return key ? [{ key, order: view.sortDirection.value }] : []
 })
+
+// Server-paged grids already arrive in the requested order; keep Vuetify from
+// re-sorting the current page (which would compare formatted strings).
+const customKeySort = computed(() => props.total !== null
+  ? Object.fromEntries(props.columns.map((column) => [column.key, () => 0]))
+  : undefined)
 
 function onSortByUpdate(value: unknown): void {
   const first = Array.isArray(value)
@@ -390,7 +398,7 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
           <span v-if="view.checkboxMode.value" class="text-caption text-medium-emphasis">
             {{ selectedKeys.length }} selected
           </span>
-          <span v-else class="text-caption text-medium-emphasis">{{ items.length }} records</span>
+          <span v-else class="text-caption text-medium-emphasis">{{ totalItems }} records</span>
         </div>
 
         <v-data-table
@@ -399,6 +407,7 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
           :items="displayItems"
           :item-value="itemKey"
           :sort-by="sortBy"
+          :custom-key-sort="customKeySort"
           @update:sort-by="onSortByUpdate"
           :loading="loading"
           density="comfortable"
@@ -409,7 +418,11 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
         >
           <template #item="{ item, props }">
             <tr v-bind="props" :data-testid="`${rowTestIdPrefix}${item[itemKey]}`">
-              <td v-for="column in tableHeaders" :key="column.key">
+              <td
+                v-for="column in tableHeaders"
+                :key="column.key"
+                :class="column.align === 'end' ? 'text-right' : column.align === 'center' ? 'text-center' : undefined"
+              >
                 <v-checkbox-btn
                   v-if="column.key === '__checkbox'"
                   :model-value="isSelected(item)"

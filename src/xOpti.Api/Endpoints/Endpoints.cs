@@ -653,6 +653,58 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}");
 
+        v1.MapGet("/admin/customer-reports/options", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetCustomerReportOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<CustomerReportOptionsDto>();
+
+        v1.MapGet("/admin/customer-reports/{kind}", async (
+            CustomerReportKind kind,
+            int? days,
+            bool? includeZeroPurchase,
+            string? country,
+            string? lastName,
+            int? page,
+            int? pageSize,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetCustomerReportQuery(
+                    kind, days ?? 30, includeZeroPurchase ?? true, country, lastName,
+                    page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<CustomerReportPageDto>();
+
+        v1.MapGet("/admin/customer-reports/{kind}/export", async (
+            CustomerReportKind kind,
+            int? days,
+            bool? includeZeroPurchase,
+            string? country,
+            string? lastName,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportCustomerReportQuery(
+                    kind, days ?? 30, includeZeroPurchase ?? true, country, lastName,
+                    sortBy, sortDirection), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}");
+
         v1.MapPost("/admin/reference/{kind}", async (
             ReferenceKind kind,
             ReferenceMutationRequest request,

@@ -4,9 +4,11 @@ import { useSessionStore } from '@/stores/session'
 import { useShellStore } from '@/stores/shell'
 import { isFeatureEnabled } from './nav'
 import { REFERENCE_PAGES, referencePath } from './referencePages'
+import { CUSTOMER_REPORTS, customerReportPath } from '@/features/reports/customerReports'
 import { PermissionNames } from '@/security/permissions'
 
 const referenceAdminPage = () => import('@/features/admin/ReferenceAdminPage.vue')
+const customerReportPage = () => import('@/features/reports/CustomerReportPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -17,6 +19,8 @@ declare module 'vue-router' {
     /** Deployment feature that must be enabled for the route to exist. */
     feature?: 'analytics'
     title?: string
+    /** Report > Customer listing rendered by the shared customer report page. */
+    reportId?: string
   }
 }
 
@@ -63,6 +67,16 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/features/reports/ReportsPage.vue'),
     meta: { permission: PermissionNames.ReportFinancial, title: 'Reports' },
   },
+  ...CUSTOMER_REPORTS.map((report) => ({
+    path: customerReportPath(report),
+    name: `customer-report-${report.id}`,
+    component: customerReportPage,
+    meta: {
+      permission: PermissionNames.SalesOrderCreate,
+      title: report.title,
+      reportId: report.id,
+    },
+  })),
   {
     path: '/admin/claims',
     name: 'claims',
