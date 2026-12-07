@@ -78,6 +78,12 @@ export const routes: RouteRecordRaw[] = [
     },
   })),
   {
+    path: '/admin/reports/employees',
+    name: 'employee-report',
+    component: () => import('@/features/reports/EmployeeReportPage.vue'),
+    meta: { permission: PermissionNames.MasterDataMaintain, title: 'Employee Listing' },
+  },
+  {
     path: '/admin/claims',
     name: 'claims',
     component: () => import('@/features/claims/ClaimsPage.vue'),

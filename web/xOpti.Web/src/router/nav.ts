@@ -169,14 +169,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         ], PermissionNames.SalesOrderCreate),
       },
       {
-        to: '/admin/staff',
+        to: '/admin/reports/employees',
         title: 'Employee',
         icon: 'mdi-account-tie-outline',
         permission: PermissionNames.MasterDataMaintain,
         testId: 'nav-report-employee',
-        children: reportLeaves([
-          'Employee Listing',
-        ], '/admin/staff', PermissionNames.MasterDataMaintain),
+        children: [
+          {
+            to: '/admin/reports/employees',
+            title: 'Employee Listing',
+            icon: 'mdi-file-document-outline',
+            permission: PermissionNames.MasterDataMaintain,
+          },
+        ],
       },
       {
         to: '/admin/inventory',

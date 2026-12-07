@@ -478,7 +478,15 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
                   @click="toggleSelected(rowKey(item))"
                 />
                 <div class="flex-grow-1">
-                  <div class="font-weight-semibold">{{ cardValue(item, detailColumns[0] ?? columns[0]!) }}</div>
+                  <div class="font-weight-semibold">
+                    <slot
+                      v-if="$slots[`cell-${(detailColumns[0] ?? columns[0]!).key}`]"
+                      :name="`cell-${(detailColumns[0] ?? columns[0]!).key}`"
+                      :item="item"
+                      :value="item[(detailColumns[0] ?? columns[0]!).key]"
+                    />
+                    <template v-else>{{ cardValue(item, detailColumns[0] ?? columns[0]!) }}</template>
+                  </div>
                   <div class="text-caption text-medium-emphasis">{{ rowKey(item) }}</div>
                 </div>
                 <v-tooltip location="top" text="Edit">
@@ -503,7 +511,15 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
                   class="d-flex justify-space-between text-caption"
                 >
                   <span class="text-medium-emphasis">{{ column.title }}</span>
-                  <span>{{ cardValue(item, column) }}</span>
+                  <span>
+                    <slot
+                      v-if="$slots[`cell-${column.key}`]"
+                      :name="`cell-${column.key}`"
+                      :item="item"
+                      :value="item[column.key]"
+                    />
+                    <template v-else>{{ cardValue(item, column) }}</template>
+                  </span>
                 </div>
               </div>
             </v-card>

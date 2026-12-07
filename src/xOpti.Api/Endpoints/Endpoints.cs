@@ -705,6 +705,36 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}");
 
+        v1.MapGet("/admin/reports/employees", async (
+            string? search,
+            int? page,
+            int? pageSize,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetEmployeeReportQuery(
+                    search, page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<EmployeeReportPageDto>();
+
+        v1.MapGet("/admin/reports/employees/export", async (
+            string? search,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportEmployeeReportQuery(search, sortBy, sortDirection), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}");
+
         v1.MapPost("/admin/reference/{kind}", async (
             ReferenceKind kind,
             ReferenceMutationRequest request,

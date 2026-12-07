@@ -1589,6 +1589,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeReportPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/employees/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reference/{kind}/retire": {
         parameters: {
             query?: never;
@@ -8006,6 +8084,38 @@ export interface components {
             country: null | string;
             phone: null | string;
             postalCode: null | string;
+        };
+        EmployeeReportPageDto: {
+            items: components["schemas"]["EmployeeReportRowDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+        };
+        EmployeeReportRowDto: {
+            code: string;
+            name: null | string;
+            initial: null | string;
+            jobTitle: null | string;
+            status: null | string;
+            sex: null | string;
+            maritalStatus: null | string;
+            /** Format: int32 */
+            level: number | string;
+            sin: null | string;
+            birthday: null | string;
+            hired: null | string;
+            leaved: null | string;
+            address: null | string;
+            homePhone: null | string;
+            homeFax: null | string;
+            /** Format: double */
+            salaryBasic: number | string;
+            bankAccount: null | string;
+            salary: null | string;
+            pay: null | string;
+            /** Format: int32 */
+            commissionRate: number | string;
+            /** Format: int32 */
+            commissionBonus: number | string;
         };
         FinalizeDailyCloseRequest: {
             branchCode: string;
