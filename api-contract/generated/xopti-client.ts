@@ -1706,6 +1706,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/ledger/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    excludeZero?: boolean;
+                    lastReceivedBefore?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/ledger/{sku}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sku: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryLedgerDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/ledger/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    excludeZero?: boolean;
+                    lastReceivedBefore?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    excludeZero?: boolean;
+                    lastReceivedBefore?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryLedgerPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/employees": {
         parameters: {
             query?: never;
@@ -8463,6 +8627,62 @@ export interface components {
             qtySaleOrder: number | string;
             /** Format: int32 */
             insufficient: number | string;
+        };
+        InventoryLedgerDetailDto: {
+            sku: string;
+            lines: components["schemas"]["InventoryLedgerLineDto"][];
+        };
+        InventoryLedgerLineDto: {
+            date: string;
+            type: string;
+            txNumber: string;
+            reference: null | string;
+            /** Format: int32 */
+            quantity: number | string;
+            /** Format: double */
+            netCost: number | string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: int32 */
+            onHandQuantity: number | string;
+            /** Format: double */
+            onHandAverageCost: number | string;
+            /** Format: double */
+            onHandAmount: number | string;
+        };
+        InventoryLedgerPageDto: {
+            items: components["schemas"]["InventoryLedgerRowDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+        };
+        InventoryLedgerRowDto: {
+            sku: string;
+            departmentName: null | string;
+            className: null | string;
+            categoryName: null | string;
+            supplierName: null | string;
+            brandDescription: null | string;
+            model: null | string;
+            color: null | string;
+            size: null | string;
+            materialDescription: null | string;
+            description: null | string;
+            /** Format: int32 */
+            qtyOnHand: number | string;
+            /** Format: double */
+            averageCost: number | string;
+            /** Format: double */
+            currentValue: number | string;
+            /** Format: int32 */
+            reorderLevel: number | string;
+            /** Format: int32 */
+            reorderQty: number | string;
+            /** Format: int32 */
+            saleOrderQty: number | string;
+            /** Format: int32 */
+            holdQty: number | string;
+            lastIssued: null | string;
+            lastReceived: null | string;
         };
         InventoryReconciliationDto: {
             /** Format: int32 */

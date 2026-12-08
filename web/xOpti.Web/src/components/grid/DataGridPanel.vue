@@ -23,6 +23,8 @@ const props = withDefaults(defineProps<{
   rowTestIdPrefix?: string
   total?: number | null
   defaultSortKey?: string
+  expandable?: boolean
+  expanded?: string[]
 }>(), {
   searchLabel: 'Search',
   emptyText: 'No records.',
@@ -32,10 +34,13 @@ const props = withDefaults(defineProps<{
   linkKey: 'key',
   rowTestIdPrefix: 'grid-row-',
   total: null,
+  expandable: false,
+  expanded: () => [],
 })
 
 const emit = defineEmits<{
   'update:search': [value: string]
+  'update:expanded': [value: string[]]
   search: [value: string]
   refresh: []
   open: [item: Record<string, unknown>]
@@ -160,8 +165,25 @@ function onSortByUpdate(value: unknown): void {
 
 const tableHeaders = computed(() => [
   ...(view.checkboxMode.value ? [{ key: '__checkbox', title: '', sortable: false }] : []),
+  ...(props.expandable ? [{ key: '__expand', title: '', sortable: false }] : []),
   ...headers.value,
 ])
+
+const expandedModel = computed({
+  get: () => props.expanded,
+  set: (value: string[]) => emit('update:expanded', value),
+})
+
+function isExpanded(item: Record<string, unknown>): boolean {
+  return expandedModel.value.includes(rowKey(item))
+}
+
+function toggleExpand(item: Record<string, unknown>): void {
+  const key = rowKey(item)
+  expandedModel.value = isExpanded(item)
+    ? expandedModel.value.filter((value) => value !== key)
+    : [...expandedModel.value, key]
+}
 
 const detailColumns = computed(() => props.columns
   .filter((column) => column.key !== 'actions' && view.visibleColumns.value.includes(column.key)))
@@ -408,6 +430,8 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
           :item-value="itemKey"
           :sort-by="sortBy"
           :custom-key-sort="customKeySort"
+          :show-expand="expandable"
+          v-model:expanded="expandedModel"
           @update:sort-by="onSortByUpdate"
           :loading="loading"
           density="comfortable"
@@ -428,6 +452,16 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
                   :model-value="isSelected(item)"
                   data-testid="grid-row-checkbox"
                   @click.stop="toggleSelected(rowKey(item))"
+                />
+                <v-btn
+                  v-else-if="column.key === '__expand'"
+                  :icon="isExpanded(item) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+                  variant="text"
+                  size="small"
+                  density="compact"
+                  :aria-label="isExpanded(item) ? 'Collapse row' : 'Expand row'"
+                  :data-testid="`grid-expand-${rowKey(item)}`"
+                  @click.stop="toggleExpand(item)"
                 />
                 <slot
                   v-else-if="$slots[`cell-${column.key}`]"
@@ -452,6 +486,9 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
           </template>
           <template #no-data>
             <div class="pa-6 text-center text-medium-emphasis">{{ emptyText }}</div>
+          </template>
+          <template v-if="expandable" #expanded-row="slotProps">
+            <slot name="expanded-row" v-bind="slotProps" />
           </template>
         </v-data-table>
 

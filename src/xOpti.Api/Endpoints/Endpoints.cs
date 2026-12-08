@@ -752,6 +752,82 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
 
+        v1.MapGet("/admin/inventory-reports/ledger/export", async (
+            string? department,
+            string? @class,
+            string? category,
+            bool? excludeZero,
+            string? lastReceivedBefore,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInventoryLedgerQuery(
+                    department, @class, category, excludeZero ?? false,
+                    lastReceivedBefore, sortBy, sortDirection), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/ledger/{sku}/lines", async (
+            string sku,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInventoryLedgerLinesQuery(sku), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InventoryLedgerDetailDto>();
+
+        v1.MapGet("/admin/inventory-reports/ledger/preview", async (
+            string? department,
+            string? @class,
+            string? category,
+            bool? excludeZero,
+            string? lastReceivedBefore,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInventoryLedgerQuery(
+                    department, @class, category, excludeZero ?? false,
+                    lastReceivedBefore, sortBy, sortDirection), cancellationToken);
+            // Serving the PDF inline over HTTP lets the viewer's Save button
+            // default to the descriptive report name instead of a blob UUID.
+            http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
+            return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/ledger", async (
+            string? department,
+            string? @class,
+            string? category,
+            bool? excludeZero,
+            string? lastReceivedBefore,
+            int? page,
+            int? pageSize,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInventoryLedgerQuery(
+                    department, @class, category, excludeZero ?? false, lastReceivedBefore,
+                    page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InventoryLedgerPageDto>();
+
         v1.MapGet("/admin/reports/employees", async (
             string? search,
             int? page,
