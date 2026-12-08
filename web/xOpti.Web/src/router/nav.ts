@@ -4,6 +4,10 @@ import {
   customerReportByLabel,
   customerReportPath,
 } from '@/features/reports/customerReports'
+import {
+  inventoryReportByLabel,
+  inventoryReportPath,
+} from '@/features/reports/inventoryReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
 export interface NavItem {
@@ -47,6 +51,22 @@ function customerReportLeaves(
     const report = customerReportByLabel(title)
     return {
       to: report ? customerReportPath(report) : '/admin/customers',
+      title,
+      icon: 'mdi-file-document-outline',
+      permission,
+    }
+  })
+}
+
+/** Builds the leaf nodes of Report > Inventory, one route per legacy listing. */
+function inventoryReportLeaves(
+  titles: readonly string[],
+  permission: string,
+): NavItem[] {
+  return titles.map((title) => {
+    const report = inventoryReportByLabel(title)
+    return {
+      to: report ? inventoryReportPath(report) : '/admin/inventory',
       title,
       icon: 'mdi-file-document-outline',
       permission,
@@ -189,7 +209,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'mdi-warehouse',
         permission: PermissionNames.InventoryAdjust,
         testId: 'nav-report-inventory',
-        children: reportLeaves([
+        children: inventoryReportLeaves([
           'Insufficient Stock Listing',
           'Inventory Ledger',
           'Inventory Listing (By LSP)',
@@ -204,7 +224,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           'Stock Received',
           'Stock Received (By Supplier)',
           'Stock Rejected',
-        ], '/admin/inventory', PermissionNames.InventoryAdjust),
+        ], PermissionNames.InventoryAdjust),
       },
       {
         to: '/admin/reports',

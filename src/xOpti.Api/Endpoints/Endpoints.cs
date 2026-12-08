@@ -705,6 +705,53 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}");
 
+        v1.MapGet("/admin/inventory-reports/insufficient-stock/options", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInsufficientStockOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InsufficientStockOptionsDto>();
+
+        v1.MapGet("/admin/inventory-reports/insufficient-stock", async (
+            string? department,
+            string? @class,
+            string? category,
+            int? page,
+            int? pageSize,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInsufficientStockReportQuery(
+                    department, @class, category, page ?? 1, pageSize ?? 50,
+                    sortBy, sortDirection), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InsufficientStockPageDto>();
+
+        v1.MapGet("/admin/inventory-reports/insufficient-stock/export", async (
+            string? department,
+            string? @class,
+            string? category,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInsufficientStockReportQuery(
+                    department, @class, category, sortBy, sortDirection), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
         v1.MapGet("/admin/reports/employees", async (
             string? search,
             int? page,

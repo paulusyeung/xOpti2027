@@ -1589,6 +1589,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/insufficient-stock/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InsufficientStockOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/insufficient-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InsufficientStockPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/insufficient-stock/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/employees": {
         parameters: {
             query?: never;
@@ -8306,10 +8423,56 @@ export interface components {
             resumeFrom: null | number | string;
             errors: components["schemas"]["CountRowError"][];
         };
+        InsufficientStockOptionsDto: {
+            departments: components["schemas"]["InventoryReportOptionDto"][];
+            classes: components["schemas"]["InventoryReportOptionDto"][];
+            categories: components["schemas"]["InventoryReportOptionDto"][];
+        };
+        InsufficientStockPageDto: {
+            items: components["schemas"]["InsufficientStockRowDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+        };
+        InsufficientStockRowDto: {
+            sku: string;
+            departmentCode: null | string;
+            departmentName: null | string;
+            classCode: null | string;
+            className: null | string;
+            categoryCode: null | string;
+            categoryName: null | string;
+            brandCode: null | string;
+            model: null | string;
+            supplierCode: null | string;
+            supplierName: null | string;
+            color: null | string;
+            size: null | string;
+            materialCode: null | string;
+            materialDescription: null | string;
+            /** Format: double */
+            diameter: null | number | string;
+            /** Format: double */
+            sphere: null | number | string;
+            /** Format: double */
+            cylinder: null | number | string;
+            /** Format: double */
+            baseCurve: null | number | string;
+            /** Format: int32 */
+            qtyOnHand: number | string;
+            /** Format: int32 */
+            qtySaleOrder: number | string;
+            /** Format: int32 */
+            insufficient: number | string;
+        };
         InventoryReconciliationDto: {
             /** Format: int32 */
             checkedSkus: number | string;
             drifts: components["schemas"]["ReconciliationRowDto"][];
+        };
+        InventoryReportOptionDto: {
+            code: string;
+            name: string;
+            parent: null | string;
         };
         InventorySummariesDto: {
             /** Format: date */

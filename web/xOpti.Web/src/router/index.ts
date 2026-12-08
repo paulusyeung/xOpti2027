@@ -5,10 +5,12 @@ import { useShellStore } from '@/stores/shell'
 import { isFeatureEnabled } from './nav'
 import { REFERENCE_PAGES, referencePath } from './referencePages'
 import { CUSTOMER_REPORTS, customerReportPath } from '@/features/reports/customerReports'
+import { INVENTORY_REPORTS, inventoryReportPath } from '@/features/reports/inventoryReports'
 import { PermissionNames } from '@/security/permissions'
 
 const referenceAdminPage = () => import('@/features/admin/ReferenceAdminPage.vue')
 const customerReportPage = () => import('@/features/reports/CustomerReportPage.vue')
+const inventoryReportPage = () => import('@/features/reports/InsufficientStockReportPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -19,7 +21,7 @@ declare module 'vue-router' {
     /** Deployment feature that must be enabled for the route to exist. */
     feature?: 'analytics'
     title?: string
-    /** Report > Customer listing rendered by the shared customer report page. */
+    /** Report > Customer/Inventory listing rendered by a shared report page. */
     reportId?: string
   }
 }
@@ -73,6 +75,16 @@ export const routes: RouteRecordRaw[] = [
     component: customerReportPage,
     meta: {
       permission: PermissionNames.SalesOrderCreate,
+      title: report.title,
+      reportId: report.id,
+    },
+  })),
+  ...INVENTORY_REPORTS.map((report) => ({
+    path: inventoryReportPath(report),
+    name: `inventory-report-${report.id}`,
+    component: inventoryReportPage,
+    meta: {
+      permission: PermissionNames.InventoryAdjust,
       title: report.title,
       reportId: report.id,
     },

@@ -103,6 +103,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfEmployeeReportStore>();
         services.AddScoped<xOpti.Application.Reporting.IEmployeeReportExportWriter,
             Documents.ClosedXmlEmployeeReportExportWriter>();
+        services.AddScoped<xOpti.Application.Reporting.IInsufficientStockReportStore,
+            Repositories.EfInsufficientStockReportStore>();
+        services.AddScoped<xOpti.Application.Reporting.IInsufficientStockReportExportWriter,
+            Documents.ClosedXmlInsufficientStockReportExportWriter>();
         services.AddScoped<xOpti.Application.Inventory.GetInventorySummary.IInventorySummaryRepository,
             Repositories.EfInventorySummaryRepository>();
         services.AddScoped<xOpti.Application.Reference.IReferenceDirectory, Repositories.EfReferenceDirectory>();
