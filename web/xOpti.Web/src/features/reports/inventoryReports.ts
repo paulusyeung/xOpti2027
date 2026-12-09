@@ -89,6 +89,33 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'totalLsp', title: 'Total LSP', align: 'end' },
     ],
   },
+  {
+    id: 'inventory-listing-short',
+    label: 'Inventory Listing (Short)',
+    title: 'Inventory Listing (Short)',
+    subtitle: 'On-hand stock with average cost, extended cost and optical measurements, with optional balance and received-date filters.',
+    defaultSortKey: 'brand',
+    columns: [
+      { key: 'sku', title: 'SKU No.' },
+      { key: 'departmentName', title: 'Department' },
+      { key: 'className', title: 'Class' },
+      { key: 'categoryName', title: 'Category' },
+      { key: 'brandCode', title: 'Brand' },
+      { key: 'model', title: 'Model' },
+      { key: 'supplierName', title: 'Supplier' },
+      { key: 'color', title: 'Color' },
+      { key: 'size', title: 'Size' },
+      { key: 'materialDescription', title: 'Material' },
+      { key: 'diameter', title: 'Diameter', align: 'end' },
+      { key: 'sphere', title: 'Sp.', align: 'end' },
+      { key: 'cylinder', title: 'Cy.', align: 'end' },
+      { key: 'baseCurve', title: 'B.C.', align: 'end' },
+      { key: 'lastReceived', title: 'LR Date' },
+      { key: 'qtyOnHand', title: 'Quantity', align: 'end' },
+      { key: 'unitCost', title: 'Unit Cost', align: 'end' },
+      { key: 'totalCost', title: 'Total Cost', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!

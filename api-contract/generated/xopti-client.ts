@@ -1706,6 +1706,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/short/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    excludeZero?: boolean;
+                    lastReceivedBefore?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/short": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    excludeZero?: boolean;
+                    lastReceivedBefore?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryShortPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/lsp/export": {
         parameters: {
             query?: never;
@@ -8844,6 +8930,38 @@ export interface components {
             code: string;
             name: string;
             parent: null | string;
+        };
+        InventoryShortPageDto: {
+            items: components["schemas"]["InventoryShortRowDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+        };
+        InventoryShortRowDto: {
+            sku: string;
+            departmentName: null | string;
+            className: null | string;
+            categoryName: null | string;
+            brandCode: null | string;
+            model: null | string;
+            supplierName: null | string;
+            color: null | string;
+            size: null | string;
+            materialDescription: null | string;
+            /** Format: double */
+            diameter: null | number | string;
+            /** Format: double */
+            sphere: null | number | string;
+            /** Format: double */
+            cylinder: null | number | string;
+            /** Format: double */
+            baseCurve: null | number | string;
+            lastReceived: null | string;
+            /** Format: int32 */
+            qtyOnHand: number | string;
+            /** Format: double */
+            unitCost: number | string;
+            /** Format: double */
+            totalCost: number | string;
         };
         InventorySummariesDto: {
             /** Format: date */

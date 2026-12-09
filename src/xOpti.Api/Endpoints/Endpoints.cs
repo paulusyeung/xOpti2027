@@ -752,6 +752,47 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
 
+        v1.MapGet("/admin/inventory-reports/short/export", async (
+            string? department,
+            string? @class,
+            string? category,
+            bool? excludeZero,
+            string? lastReceivedBefore,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInventoryShortQuery(
+                    department, @class, category, excludeZero ?? false,
+                    lastReceivedBefore, sortBy, sortDirection), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/short", async (
+            string? department,
+            string? @class,
+            string? category,
+            bool? excludeZero,
+            string? lastReceivedBefore,
+            int? page,
+            int? pageSize,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInventoryShortQuery(
+                    department, @class, category, excludeZero ?? false, lastReceivedBefore,
+                    page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InventoryShortPageDto>();
+
         v1.MapGet("/admin/inventory-reports/lsp/export", async (
             string? department,
             string? @class,

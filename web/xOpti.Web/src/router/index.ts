@@ -13,6 +13,7 @@ const customerReportPage = () => import('@/features/reports/CustomerReportPage.v
 const inventoryReportPage = () => import('@/features/reports/InsufficientStockReportPage.vue')
 const inventoryLedgerPage = () => import('@/features/reports/InventoryLedgerPage.vue')
 const inventoryLspPage = () => import('@/features/reports/InventoryLspReportPage.vue')
+const inventoryShortPage = () => import('@/features/reports/InventoryShortReportPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -86,6 +87,7 @@ export const routes: RouteRecordRaw[] = [
     name: `inventory-report-${report.id}`,
     component: report.id === 'inventory-ledger' ? inventoryLedgerPage
       : report.id === 'inventory-listing-by-lsp' ? inventoryLspPage
+      : report.id === 'inventory-listing-short' ? inventoryShortPage
       : inventoryReportPage,
     meta: {
       permission: PermissionNames.InventoryAdjust,
