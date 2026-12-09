@@ -113,6 +113,10 @@ public static class InfrastructureServiceCollectionExtensions
             Documents.QuestPdfInventoryLedgerExportWriter>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryLedgerExcelExportWriter,
             Documents.ClosedXmlInventoryLedgerExportWriter>();
+        services.AddScoped<xOpti.Application.Reporting.IInventoryLspReportStore,
+            Repositories.EfInventoryLspReportStore>();
+        services.AddScoped<xOpti.Application.Reporting.IInventoryLspExportWriter,
+            Documents.ClosedXmlInventoryLspExportWriter>();
         services.AddScoped<xOpti.Application.Inventory.GetInventorySummary.IInventorySummaryRepository,
             Repositories.EfInventorySummaryRepository>();
         services.AddScoped<xOpti.Application.Reference.IReferenceDirectory, Repositories.EfReferenceDirectory>();

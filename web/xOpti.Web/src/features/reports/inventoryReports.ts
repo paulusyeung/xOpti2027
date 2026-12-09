@@ -66,6 +66,29 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'lastReceived', title: 'Last Received Date' },
     ],
   },
+  {
+    id: 'inventory-listing-by-lsp',
+    label: 'Inventory Listing (By LSP)',
+    title: 'Inventory Listing (By LSP)',
+    subtitle: 'On-hand stock with least selling prices, with optional balance and received-date filters.',
+    defaultSortKey: 'sku',
+    columns: [
+      { key: 'sku', title: 'SKU No.' },
+      { key: 'departmentName', title: 'Department' },
+      { key: 'className', title: 'Class' },
+      { key: 'categoryName', title: 'Category' },
+      { key: 'brandCode', title: 'Brand' },
+      { key: 'model', title: 'Model' },
+      { key: 'supplierName', title: 'Supplier' },
+      { key: 'color', title: 'Color' },
+      { key: 'size', title: 'Size' },
+      { key: 'materialDescription', title: 'Material' },
+      { key: 'lastReceived', title: 'LR Date' },
+      { key: 'qtyOnHand', title: 'Quantity', align: 'end' },
+      { key: 'unitLsp', title: 'Unit LSP', align: 'end' },
+      { key: 'totalLsp', title: 'Total LSP', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!

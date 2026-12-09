@@ -1706,6 +1706,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/lsp/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    excludeZero?: boolean;
+                    lastReceivedBefore?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/lsp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    excludeZero?: boolean;
+                    lastReceivedBefore?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryLspPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/ledger/export": {
         parameters: {
             query?: never;
@@ -8724,6 +8810,30 @@ export interface components {
             holdQty: number | string;
             lastIssued: null | string;
             lastReceived: null | string;
+        };
+        InventoryLspPageDto: {
+            items: components["schemas"]["InventoryLspRowDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+        };
+        InventoryLspRowDto: {
+            sku: string;
+            departmentName: null | string;
+            className: null | string;
+            categoryName: null | string;
+            brandCode: null | string;
+            model: null | string;
+            supplierName: null | string;
+            color: null | string;
+            size: null | string;
+            materialDescription: null | string;
+            lastReceived: null | string;
+            /** Format: int32 */
+            qtyOnHand: number | string;
+            /** Format: double */
+            unitLsp: number | string;
+            /** Format: double */
+            totalLsp: number | string;
         };
         InventoryReconciliationDto: {
             /** Format: int32 */
