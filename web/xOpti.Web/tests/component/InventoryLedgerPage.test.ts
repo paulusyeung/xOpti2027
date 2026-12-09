@@ -48,6 +48,10 @@ function stubApi() {
       return new Response('pdf', { status: 200,
         headers: { 'content-disposition': "attachment; filename*=UTF-8''Inventory%20Ledger.pdf" } })
     }
+    if (url.includes('/inventory-reports/ledger/export-excel')) {
+      return new Response('xlsx', { status: 200,
+        headers: { 'content-disposition': "attachment; filename*=UTF-8''Inventory%20Ledger.xlsx" } })
+    }
     if (url.includes('/inventory-reports/ledger/LEDGER001/lines')) {
       return json({ sku: 'LEDGER001', lines })
     }
@@ -145,6 +149,19 @@ describe('InventoryLedgerPage', () => {
     expect(lines!.textContent).toContain('B/F Balance')
     expect(lines!.textContent).toContain('SR1')
     expect(calls.some((call) => call.url.includes('/ledger/LEDGER001/lines'))).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('downloads an Excel workbook with one worksheet per SKU', async () => {
+    const { wrapper, calls } = await mountPage()
+    await wrapper.get('[data-testid="inventory-ledger-export-excel"]').trigger('click')
+    await flushPromises()
+    await flushPromises()
+
+    expect(calls.some((call) => call.url.includes('/inventory-reports/ledger/export-excel?')
+      && call.url.includes('sortBy=sku'))).toBe(true)
+    expect(wrapper.get('[data-testid="inventory-ledger-notice"]').text())
+      .toContain('Excel export generated')
     wrapper.unmount()
   })
 

@@ -270,3 +270,81 @@ public static class LedgerSelection
             + ", and " + parts[^1];
     }
 }
+
+/// <summary>Excel workbook: one worksheet per SKU with its stock ledger.</summary>
+public sealed record ExportInventoryLedgerExcelQuery(
+    string? Department = null,
+    string? Class = null,
+    string? Category = null,
+    bool ExcludeZero = false,
+    string? LastReceivedBefore = null,
+    string? SortBy = null,
+    string? SortDirection = null)
+    : IQuery<InventoryLedgerExportResult>, IHasPermissions
+{
+    public const string ContentType =
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    public const string FileName = "Inventory Ledger.xlsx";
+
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
+}
+
+public sealed class ExportInventoryLedgerExcelQueryValidator
+    : AbstractValidator<ExportInventoryLedgerExcelQuery>
+{
+    public ExportInventoryLedgerExcelQueryValidator()
+    {
+        RuleFor(x => x.Department).MaximumLength(2);
+        RuleFor(x => x.Class).MaximumLength(2);
+        RuleFor(x => x.Category).MaximumLength(2);
+        RuleFor(x => x.LastReceivedBefore).Matches(@"^\d{4}-\d{2}-\d{2}$")
+            .When(x => x.LastReceivedBefore is not null);
+        RuleFor(x => x.SortBy).MaximumLength(40);
+        RuleFor(x => x.SortDirection).Must(value =>
+            value is null || value.Equals("asc", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("desc", StringComparison.OrdinalIgnoreCase));
+    }
+}
+
+public interface IInventoryLedgerExcelExportWriter
+{
+    byte[] Write(
+        string title,
+        string selection,
+        IReadOnlyList<(InventoryLedgerRowDto Parent, IReadOnlyList<InventoryLedgerLineDto> Lines)> rows);
+}
+
+public sealed class ExportInventoryLedgerExcelHandler(
+    IInventoryLedgerStore store,
+    IInventoryLedgerExcelExportWriter writer)
+    : IRequestHandler<ExportInventoryLedgerExcelQuery, InventoryLedgerExportResult>
+{
+    public async Task<InventoryLedgerExportResult> Handle(
+        ExportInventoryLedgerExcelQuery request, CancellationToken cancellationToken)
+    {
+        var rows = await store.QueryWithLinesAsync(
+            request.Department, request.Class, request.Category,
+            request.ExcludeZero, request.LastReceivedBefore,
+            request.SortBy, request.SortDirection,
+            ExportInventoryLedgerHandler.MaxExportSkus + 1, cancellationToken);
+        if (rows.Count > ExportInventoryLedgerHandler.MaxExportSkus)
+        {
+            throw new ValidationFailedException(new[]
+            {
+                new ValidationFieldError("Selection", "too-many-skus",
+                    $"Narrow the selection; the export is limited to {ExportInventoryLedgerHandler.MaxExportSkus} SKUs."),
+            });
+        }
+
+        var names = await store.GetSelectionNamesAsync(
+            request.Department, request.Class, request.Category, cancellationToken);
+        var selection = LedgerSelection.Describe(
+            names.DepartmentName, names.ClassName, names.CategoryName,
+            request.ExcludeZero, request.LastReceivedBefore);
+        var content = writer.Write("Inventory Ledger", selection, rows);
+        return new InventoryLedgerExportResult(
+            ExportInventoryLedgerExcelQuery.FileName,
+            ExportInventoryLedgerExcelQuery.ContentType,
+            content);
+    }
+}

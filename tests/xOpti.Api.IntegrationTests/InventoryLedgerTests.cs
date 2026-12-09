@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
+using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using xOpti.Api.IntegrationTests.Support;
 using xOpti.Application.Reporting;
@@ -200,6 +202,49 @@ public sealed class InventoryLedgerTests(ApiPostgresFixture fixture)
         Assert.Equal(-1, lines[2].GetProperty("quantity").GetInt32());
         Assert.Equal(-20m, lines[2].GetProperty("amount").GetDecimal());
         Assert.Equal(2, lines[2].GetProperty("onHandQuantity").GetInt32());
+    }
+
+    [Fact]
+    public async Task InventoryLedger_ExcelExportUsesOneWorksheetPerSku()
+    {
+        await SeedAsync();
+        using var manager = await SignInAsync("manager");
+
+        var response = await manager.GetAsync(
+            "/api/v1/admin/inventory-reports/ledger/export-excel?department=ZL&sortBy=sku&sortDirection=asc");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            response.Content.Headers.ContentType?.MediaType);
+
+        using var stream = await response.Content.ReadAsStreamAsync();
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+
+        var workbookEntry = archive.GetEntry("xl/workbook.xml");
+        Assert.NotNull(workbookEntry);
+        using var reader = new StreamReader(workbookEntry!.Open());
+        var workbook = XDocument.Parse(await reader.ReadToEndAsync());
+        XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        var sheets = workbook.Descendants(ns + "sheet")
+            .Attributes("name").Select(attribute => attribute.Value).ToList();
+        Assert.Equal(3, sheets.Count);
+        Assert.Contains(SkuInStock, sheets);
+        Assert.Contains(SkuZero, sheets);
+        Assert.Contains(SkuRecent, sheets);
+
+        var sheet = archive.GetEntry("xl/worksheets/sheet1.xml");
+        Assert.NotNull(sheet);
+        using var sheetReader = new StreamReader(sheet!.Open());
+        var sheetXml = await sheetReader.ReadToEndAsync();
+        Assert.Contains("A1:J1", sheetXml);
+        Assert.Contains("A2:J2", sheetXml);
+
+        var sharedStrings = archive.GetEntry("xl/sharedStrings.xml");
+        Assert.NotNull(sharedStrings);
+        using var stringsReader = new StreamReader(sharedStrings!.Open());
+        var strings = await stringsReader.ReadToEndAsync();
+        Assert.Contains("SKU No.", strings);
+        Assert.Contains("B/F Balance", strings);
+        Assert.Contains("Last Received Date", strings);
     }
 
     [Fact]

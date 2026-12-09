@@ -359,6 +359,31 @@ watch(() => filters.class, pruneFilters)
 onMounted(() => {
   void loadOptions()
 })
+async function exportExcelReport(): Promise<void> {
+  exporting.value = true
+  errorMessage.value = null
+  try {
+    const response = await api.request(
+      `/api/v1/admin/inventory-reports/ledger/export-excel?${queryParameters(false).toString()}`)
+    if (!response.ok) {
+      await handleResponseError(response, 'The inventory ledger could not be loaded.')
+      return
+    }
+
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'Inventory Ledger.xlsx'
+    link.click()
+    URL.revokeObjectURL(url)
+    notice.value = `Excel export generated for ${report.value.title}.`
+  } catch {
+    errorMessage.value = 'The export failed. Please try again.'
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <template>
@@ -496,6 +521,16 @@ onMounted(() => {
           @click="exportReport"
         >
           Export PDF
+        </v-btn>
+        <v-btn
+          variant="outlined"
+          size="small"
+          prepend-icon="mdi-file-excel-outline"
+          :loading="exporting"
+          data-testid="inventory-ledger-export-excel"
+          @click="exportExcelReport"
+        >
+          Export to Excel
         </v-btn>
       </template>
       <template #cell-averageCost="{ value }">{{ money(value) }}</template>

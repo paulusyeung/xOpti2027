@@ -771,6 +771,25 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
 
+        v1.MapGet("/admin/inventory-reports/ledger/export-excel", async (
+            string? department,
+            string? @class,
+            string? category,
+            bool? excludeZero,
+            string? lastReceivedBefore,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInventoryLedgerExcelQuery(
+                    department, @class, category, excludeZero ?? false,
+                    lastReceivedBefore, sortBy, sortDirection), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
         v1.MapGet("/admin/inventory-reports/ledger/{sku}/lines", async (
             string sku,
             IRequestDispatcher dispatcher,
