@@ -116,6 +116,30 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'totalCost', title: 'Total Cost', align: 'end' },
     ],
   },
+  {
+    id: 'inventory-on-hand-summary',
+    label: 'Inventory On Hand Summary',
+    title: 'Inventory On Hand Summary',
+    subtitle: 'Department-by-class stock quantities and values across all sales departments.',
+    defaultSortKey: 'departmentName',
+    columns: [
+      { key: 'departmentName', title: 'Department' },
+      { key: 'measure', title: 'Measure' },
+      { key: 'total', title: 'Total', align: 'end' },
+    ],
+  },
+  {
+    id: 'inventory-special-on-hand',
+    label: 'Inventory Special On Hand Analysis',
+    title: 'Inventory Special On Hand Analysis',
+    subtitle: 'Frame and sunglasses stock analysis by category and brand.',
+    defaultSortKey: 'rowName',
+    columns: [
+      { key: 'rowName', title: 'Total' },
+      { key: 'measure', title: 'Measure' },
+      { key: 'total', title: 'Total', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!

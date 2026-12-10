@@ -752,6 +752,56 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
 
+        v1.MapGet("/admin/inventory-reports/special-on-hand/export", async (
+            bool? includeLocal,
+            bool? includeLsp,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInventorySpecialOnHandQuery(includeLocal ?? true, includeLsp ?? false),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/special-on-hand", async (
+            bool? includeLocal,
+            bool? includeLsp,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInventorySpecialOnHandQuery(includeLocal ?? true, includeLsp ?? false),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InventoryOnHandSummaryDto>();
+
+        v1.MapGet("/admin/inventory-reports/on-hand-summary/export", async (
+            bool? includeLsp,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInventoryOnHandSummaryQuery(includeLsp ?? false), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/on-hand-summary", async (
+            bool? includeLsp,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInventoryOnHandSummaryQuery(includeLsp ?? false), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InventoryOnHandSummaryDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,
