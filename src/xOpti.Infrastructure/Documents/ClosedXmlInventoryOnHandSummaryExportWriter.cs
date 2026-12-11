@@ -3,21 +3,31 @@ using xOpti.Application.Reporting;
 
 namespace xOpti.Infrastructure.Documents;
 
-/// <summary>ClosedXML export of the three Inventory On Hand Summary cross-tabs.</summary>
+/// <summary>ClosedXML export of the shared inventory cross-tab layout.</summary>
 public sealed class ClosedXmlInventoryOnHandSummaryExportWriter
-    : IInventoryOnHandSummaryExportWriter, IInventorySpecialOnHandExportWriter
+    : IInventoryOnHandSummaryExportWriter, IInventorySpecialOnHandExportWriter,
+      IInventorySpecialPurchaseExportWriter
 {
     private const string CurrencyFormat = "\"$\"#,##0.00;(\"$\"#,##0.00)";
     private const string QuantityFormat = "#,##0;(#,##0)";
     private const string HeaderFill = "#E8EEF7";
 
-    public byte[] Write(InventoryOnHandSummaryDto report)
+    public byte[] Write(InventoryOnHandSummaryDto report) =>
+        Write(report, "Inventory On Hand Summary", "Department / Class");
+
+    byte[] IInventorySpecialOnHandExportWriter.Write(InventoryOnHandSummaryDto report) =>
+        Write(report, "Inventory Special On Hand Analysis", "Total / Brand");
+
+    byte[] IInventorySpecialPurchaseExportWriter.Write(InventoryOnHandSummaryDto report) =>
+        Write(report, "Inventory Special Purchase Analysis", "Total / Brand");
+
+    private byte[] Write(InventoryOnHandSummaryDto report, string title, string rowLabel)
     {
         using var workbook = new XLWorkbook();
         foreach (var tab in report.Tabs)
         {
             var sheet = workbook.Worksheets.Add(SafeSheetName(tab.Title));
-            WriteTab(sheet, tab, report.IncludeLsp);
+            WriteTab(sheet, title, rowLabel, tab, report.IncludeLsp);
         }
 
         using var stream = new MemoryStream();
@@ -26,10 +36,11 @@ public sealed class ClosedXmlInventoryOnHandSummaryExportWriter
     }
 
     private static void WriteTab(
-        IXLWorksheet sheet, InventoryOnHandSummaryTabDto tab, bool includeLsp)
+        IXLWorksheet sheet, string title, string rowLabel,
+        InventoryOnHandSummaryTabDto tab, bool includeLsp)
     {
         var lastColumn = tab.Columns.Count + 3; // row label, measure, columns, Total
-        sheet.Cell(1, 1).Value = "Inventory On Hand Summary";
+        sheet.Cell(1, 1).Value = title;
         sheet.Cell(1, 1).Style.Font.Bold = true;
         sheet.Cell(1, 1).Style.Font.FontSize = 14;
         sheet.Cell(2, 1).Value = tab.Title + "   "
@@ -41,7 +52,7 @@ public sealed class ClosedXmlInventoryOnHandSummaryExportWriter
             XLAlignmentHorizontalValues.Left;
 
         const int headerRow = 4;
-        sheet.Cell(headerRow, 1).Value = "Department / Class";
+        sheet.Cell(headerRow, 1).Value = rowLabel;
         sheet.Cell(headerRow, 2).Value = "Measure";
         for (var index = 0; index < tab.Columns.Count; index++)
         {

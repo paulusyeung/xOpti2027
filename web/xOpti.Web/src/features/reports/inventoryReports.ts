@@ -140,6 +140,18 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'total', title: 'Total', align: 'end' },
     ],
   },
+  {
+    id: 'inventory-special-purchase',
+    label: 'Inventory Special Purchase Analysis',
+    title: 'Inventory Special Purchase Analysis',
+    subtitle: 'Frame and sunglasses purchases by category and brand for a selected date range.',
+    defaultSortKey: 'rowName',
+    columns: [
+      { key: 'rowName', title: 'Total' },
+      { key: 'measure', title: 'Measure' },
+      { key: 'total', title: 'Total', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!

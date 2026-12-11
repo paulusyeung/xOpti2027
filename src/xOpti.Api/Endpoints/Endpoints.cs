@@ -779,6 +779,41 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<InventoryOnHandSummaryDto>();
 
+        v1.MapGet("/admin/inventory-reports/special-purchase/export", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            bool? includeLocal,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInventorySpecialPurchaseQuery(
+                    dateFrom ?? InventorySpecialPurchaseDefaults.From,
+                    dateTo ?? InventorySpecialPurchaseDefaults.To,
+                    includeLocal ?? true),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/special-purchase", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            bool? includeLocal,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInventorySpecialPurchaseQuery(
+                    dateFrom ?? InventorySpecialPurchaseDefaults.From,
+                    dateTo ?? InventorySpecialPurchaseDefaults.To,
+                    includeLocal ?? true),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<InventoryOnHandSummaryDto>();
+
         v1.MapGet("/admin/inventory-reports/on-hand-summary/export", async (
             bool? includeLsp,
             IRequestDispatcher dispatcher,
