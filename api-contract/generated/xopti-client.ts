@@ -1856,6 +1856,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/restocking/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/restocking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RestockingReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/on-hand-summary/export": {
         parameters: {
             query?: never;
@@ -9989,6 +10063,34 @@ export interface components {
             duplicate: boolean;
             terminalCode: null | string;
             reason: string;
+        };
+        RestockingReportDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["RestockingReportRowDto"][];
+            /** Format: double */
+            totalQuantity: number | string;
+            /** Format: double */
+            totalCost: number | string;
+        };
+        RestockingReportRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            number: string;
+            date: string;
+            staffCode: string;
+            invoiceNumber: string;
+            customer: string;
+            particular: string;
+            sku: string;
+            /** Format: double */
+            quantity: number | string;
+            /** Format: double */
+            unitCost: number | string;
+            /** Format: double */
+            costAmounts: number | string;
         };
         ResubmitClaimRequest: {
             reason: string;

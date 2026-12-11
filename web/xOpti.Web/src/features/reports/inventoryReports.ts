@@ -152,6 +152,24 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'total', title: 'Total', align: 'end' },
     ],
   },
+  {
+    id: 'restocking-report',
+    label: 'Re-stocking Report',
+    title: 'Re-stocking Report',
+    subtitle: 'Refunded items returned to stock, grouped by date.',
+    defaultSortKey: 'sortOrder',
+    columns: [
+      { key: 'number', title: 'Number' },
+      { key: 'date', title: 'Date' },
+      { key: 'staffCode', title: 'Staff Code' },
+      { key: 'invoiceNumber', title: 'Invoice Number' },
+      { key: 'customer', title: 'Customer' },
+      { key: 'particular', title: 'Particular' },
+      { key: 'quantity', title: 'Quantity', align: 'end' },
+      { key: 'unitCost', title: 'Unit Cost', align: 'end' },
+      { key: 'costAmounts', title: 'Cost Amounts', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!

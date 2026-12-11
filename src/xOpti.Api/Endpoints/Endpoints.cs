@@ -814,6 +814,37 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<InventoryOnHandSummaryDto>();
 
+        v1.MapGet("/admin/inventory-reports/restocking/export", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportRestockingReportQuery(
+                    dateFrom ?? RestockingReportDefaults.From,
+                    dateTo ?? RestockingReportDefaults.To),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/restocking", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetRestockingReportQuery(
+                    dateFrom ?? RestockingReportDefaults.From,
+                    dateTo ?? RestockingReportDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<RestockingReportDto>();
+
         v1.MapGet("/admin/inventory-reports/on-hand-summary/export", async (
             bool? includeLsp,
             IRequestDispatcher dispatcher,
