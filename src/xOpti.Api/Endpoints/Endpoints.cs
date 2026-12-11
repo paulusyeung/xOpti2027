@@ -845,6 +845,27 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<RestockingReportDto>();
 
+        v1.MapGet("/admin/inventory-reports/sales-by-category/export", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportSalesByCategoryQuery(), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/admin/inventory-reports/sales-by-category", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetSalesByCategoryQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<SalesByCategoryDto>();
+
         v1.MapGet("/admin/inventory-reports/on-hand-summary/export", async (
             bool? includeLsp,
             IRequestDispatcher dispatcher,

@@ -1930,6 +1930,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/sales-by-category/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/sales-by-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SalesByCategoryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/on-hand-summary/export": {
         parameters: {
             query?: never;
@@ -10142,6 +10210,32 @@ export interface components {
         RoleGrantDto: {
             role: string;
             permissions: string[];
+        };
+        SalesByCategoryDto: {
+            rows: components["schemas"]["SalesByCategoryRowDto"][];
+            /** Format: double */
+            totalQuantity: number | string;
+            /** Format: double */
+            totalSales: number | string;
+            /** Format: double */
+            totalCost: number | string;
+            /** Format: double */
+            totalMargin: number | string;
+        };
+        SalesByCategoryRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            goodsAndServices: string;
+            /** Format: double */
+            quantity: number | string;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            cost: number | string;
+            /** Format: double */
+            margin: number | string;
+            /** Format: double */
+            grossMarginPercent: number | string;
         };
         SalesDocumentDto: {
             txNumber: string;

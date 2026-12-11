@@ -69,7 +69,7 @@ function inventoryReportLeaves(
       to: report ? inventoryReportPath(report) : '/admin/inventory',
       title,
       icon: 'mdi-file-document-outline',
-      permission,
+      permission: title === 'Sales by Category' ? PermissionNames.ReportFinancial : permission,
     }
   })
 }

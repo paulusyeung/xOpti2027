@@ -18,6 +18,7 @@ const inventoryOnHandSummaryPage = () => import('@/features/reports/InventoryOnH
 const inventorySpecialOnHandPage = () => import('@/features/reports/InventorySpecialOnHandPage.vue')
 const inventorySpecialPurchasePage = () => import('@/features/reports/InventorySpecialPurchasePage.vue')
 const restockingReportPage = () => import('@/features/reports/RestockingReportPage.vue')
+const salesByCategoryPage = () => import('@/features/reports/SalesByCategoryPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -96,9 +97,12 @@ export const routes: RouteRecordRaw[] = [
       : report.id === 'inventory-special-on-hand' ? inventorySpecialOnHandPage
       : report.id === 'inventory-special-purchase' ? inventorySpecialPurchasePage
       : report.id === 'restocking-report' ? restockingReportPage
+      : report.id === 'sales-by-category' ? salesByCategoryPage
       : inventoryReportPage,
     meta: {
-      permission: PermissionNames.InventoryAdjust,
+      permission: report.id === 'sales-by-category'
+        ? PermissionNames.ReportFinancial
+        : PermissionNames.InventoryAdjust,
       title: report.title,
       reportId: report.id,
     },

@@ -137,6 +137,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfRestockingReportStore>();
         services.AddScoped<xOpti.Application.Reporting.IRestockingReportExportWriter,
             Documents.ClosedXmlRestockingReportWriter>();
+        services.AddScoped<xOpti.Application.Reporting.ISalesByCategoryStore,
+            Repositories.EfSalesByCategoryStore>();
+        services.AddScoped<xOpti.Application.Reporting.ISalesByCategoryExportWriter,
+            Documents.ClosedXmlSalesByCategoryWriter>();
         services.AddScoped<xOpti.Application.Inventory.GetInventorySummary.IInventorySummaryRepository,
             Repositories.EfInventorySummaryRepository>();
         services.AddScoped<xOpti.Application.Reference.IReferenceDirectory, Repositories.EfReferenceDirectory>();

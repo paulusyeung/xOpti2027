@@ -170,6 +170,21 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'costAmounts', title: 'Cost Amounts', align: 'end' },
     ],
   },
+  {
+    id: 'sales-by-category',
+    label: 'Sales by Category',
+    title: 'Sales by Category',
+    subtitle: 'Monthly sold quantity, sales, cost and margin by goods and services category.',
+    defaultSortKey: 'sortOrder',
+    columns: [
+      { key: 'goodsAndServices', title: 'Goods and Services' },
+      { key: 'quantity', title: 'Sold Quantity', align: 'end' },
+      { key: 'sales', title: 'Sales', align: 'end' },
+      { key: 'cost', title: 'Cost', align: 'end' },
+      { key: 'margin', title: 'Margin', align: 'end' },
+      { key: 'grossMarginPercent', title: '% in Gross Margin', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!
