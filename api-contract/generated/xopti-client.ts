@@ -2372,6 +2372,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/stock-rejected/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/stock-rejected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockRejectedListingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -10953,6 +11027,46 @@ export interface components {
         StockReceivedPrintRequest: {
             transactionNumber: string;
             reason: null | string;
+        };
+        StockRejectedListingDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["StockRejectedListingRowDto"][];
+            /** Format: double */
+            totalQuantity: number | string;
+            /** Format: double */
+            totalNetAmount: number | string;
+            /** Format: double */
+            totalGst: number | string;
+            /** Format: double */
+            totalPst: number | string;
+            /** Format: double */
+            totalGrossAmount: number | string;
+        };
+        StockRejectedListingRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            rejectNumber: string;
+            staffCode: string;
+            purchaseNumber: string;
+            supplierName: string;
+            particular: string;
+            sku: string;
+            /** Format: double */
+            quantity: number | string;
+            /** Format: double */
+            unitCost: number | string;
+            /** Format: double */
+            netAmount: number | string;
+            /** Format: double */
+            gst: number | string;
+            /** Format: double */
+            pst: number | string;
+            /** Format: double */
+            grossAmount: number | string;
         };
         StockRejectedPrintRequest: {
             transactionNumber: string;

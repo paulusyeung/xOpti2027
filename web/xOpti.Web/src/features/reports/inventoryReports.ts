@@ -276,6 +276,27 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'grossPurchase', title: 'Gross Purchase', align: 'end' },
     ],
   },
+  {
+    id: 'stock-rejected',
+    label: 'Stock Rejected',
+    title: 'Stock Rejected',
+    subtitle: 'Stock rejected quantities and amounts for a selected date range.',
+    defaultSortKey: 'sortOrder',
+    columns: [
+      { key: 'date', title: 'Date' },
+      { key: 'rejectNumber', title: 'Reject Number' },
+      { key: 'staffCode', title: 'Staff Code' },
+      { key: 'purchaseNumber', title: 'Purchase Number' },
+      { key: 'supplierName', title: 'Supplier' },
+      { key: 'particular', title: 'SKU Brief Note' },
+      { key: 'quantity', title: 'Quantity', align: 'end' },
+      { key: 'unitCost', title: 'Unit Cost', align: 'end' },
+      { key: 'netAmount', title: 'Net Amounts', align: 'end' },
+      { key: 'gst', title: 'GST', align: 'end' },
+      { key: 'pst', title: 'PST', align: 'end' },
+      { key: 'grossAmount', title: 'Gross Amounts', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!
