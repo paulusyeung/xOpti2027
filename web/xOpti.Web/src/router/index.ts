@@ -21,6 +21,7 @@ const restockingReportPage = () => import('@/features/reports/RestockingReportPa
 const salesByCategoryPage = () => import('@/features/reports/SalesByCategoryPage.vue')
 const slowMovementReportPage = () => import('@/features/reports/SlowMovementReportPage.vue')
 const stockAdjustmentListingPage = () => import('@/features/reports/StockAdjustmentListingPage.vue')
+const stockReceivedListingPage = () => import('@/features/reports/StockReceivedListingPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -102,6 +103,7 @@ export const routes: RouteRecordRaw[] = [
       : report.id === 'sales-by-category' ? salesByCategoryPage
       : report.id === 'slow-movement-inventory-listing' ? slowMovementReportPage
       : report.id === 'stock-adjustment' ? stockAdjustmentListingPage
+      : report.id === 'stock-received' ? stockReceivedListingPage
       : inventoryReportPage,
     meta: {
       permission: report.id === 'sales-by-category'

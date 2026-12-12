@@ -230,6 +230,29 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'amount', title: 'Amount', align: 'end' },
     ],
   },
+  {
+    id: 'stock-received',
+    label: 'Stock Received',
+    title: 'Stock Received',
+    subtitle: 'Stock received journal quantities and purchase amounts for a selected date range.',
+    defaultSortKey: 'sortOrder',
+    columns: [
+      { key: 'date', title: 'Date' },
+      { key: 'receivedNumber', title: 'Received Number' },
+      { key: 'staffCode', title: 'Staff Code' },
+      { key: 'invoiceNumber', title: 'Invoice Number' },
+      { key: 'purchaseNumber', title: 'Purchase Number' },
+      { key: 'supplierName', title: 'Supplier' },
+      { key: 'particular', title: 'Particular (Description)' },
+      { key: 'quantity', title: 'Quantity', align: 'end' },
+      { key: 'unitLsp', title: 'Unit LSP', align: 'end' },
+      { key: 'unitCost', title: 'Unit Cost', align: 'end' },
+      { key: 'netPurchase', title: 'Net Purchase', align: 'end' },
+      { key: 'allTax', title: 'All Tax', align: 'end' },
+      { key: 'freight', title: 'Freight', align: 'end' },
+      { key: 'grossPurchase', title: 'Gross Purchase', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!

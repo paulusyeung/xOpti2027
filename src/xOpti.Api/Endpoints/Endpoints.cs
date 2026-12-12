@@ -952,6 +952,37 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<StockAdjustmentListingDto>();
 
+        v1.MapGet("/admin/inventory-reports/stock-received/export", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportStockReceivedListingQuery(
+                    dateFrom ?? StockReceivedListingDefaults.From,
+                    dateTo ?? StockReceivedListingDefaults.To),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/stock-received", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockReceivedListingQuery(
+                    dateFrom ?? StockReceivedListingDefaults.From,
+                    dateTo ?? StockReceivedListingDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockReceivedListingDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

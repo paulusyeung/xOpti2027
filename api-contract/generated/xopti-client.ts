@@ -2222,6 +2222,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/stock-received/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/stock-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockReceivedListingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -10722,6 +10796,49 @@ export interface components {
             amount: components["schemas"]["Money"];
             remarks: null | string;
             taxCode: null | string;
+        };
+        StockReceivedListingDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["StockReceivedListingRowDto"][];
+            /** Format: double */
+            totalQuantity: number | string;
+            /** Format: double */
+            totalNetPurchase: number | string;
+            /** Format: double */
+            totalAllTax: number | string;
+            /** Format: double */
+            totalFreight: number | string;
+            /** Format: double */
+            totalGrossPurchase: number | string;
+        };
+        StockReceivedListingRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            receivedNumber: string;
+            staffCode: string;
+            invoiceNumber: string;
+            purchaseNumber: string;
+            supplierName: string;
+            particular: string;
+            sku: string;
+            /** Format: double */
+            quantity: number | string;
+            /** Format: double */
+            unitLsp: number | string;
+            /** Format: double */
+            unitCost: number | string;
+            /** Format: double */
+            netPurchase: number | string;
+            /** Format: double */
+            allTax: number | string;
+            /** Format: double */
+            freight: number | string;
+            /** Format: double */
+            grossPurchase: number | string;
         };
         StockReceivedPrintRequest: {
             transactionNumber: string;
