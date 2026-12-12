@@ -83,7 +83,7 @@ describe('RestockingReportPage', () => {
       'Particular', 'Quantity', 'Unit Cost', 'Cost Amounts',
     ])
     expect(wrapper.text()).toContain('RS00028263')
-    expect(wrapper.text()).toContain('Dec 02, 2019')
+    expect(wrapper.text()).toContain('2019-12-02')
     expect(wrapper.text()).toContain('1,355.68')
     expect(calls.some((call) => call.url.includes('/restocking?')
       && call.url.includes('dateFrom=2019-12-01')

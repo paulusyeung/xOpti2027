@@ -175,12 +175,7 @@ async function exportReport(): Promise<void> {
 }
 
 function displayDate(value: unknown): string {
-  const text = String(value ?? '')
-  if (!ISO_DATE.test(text)) return text
-  const [year, month, day] = text.split('-').map(Number)
-  return new Date(year!, month! - 1, day!).toLocaleDateString('en-US', {
-    month: 'short', day: '2-digit', year: 'numeric',
-  })
+  return String(value ?? '')
 }
 
 function money(value: unknown): string {

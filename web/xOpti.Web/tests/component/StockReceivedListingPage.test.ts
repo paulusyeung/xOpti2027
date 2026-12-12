@@ -101,7 +101,7 @@ describe('StockReceivedListingPage', () => {
       'Net Purchase', 'All Tax', 'Freight', 'Gross Purchase',
     ])
     expect(wrapper.text()).toContain('SR00105701')
-    expect(wrapper.text()).toContain('Dec 02, 2019')
+    expect(wrapper.text()).toContain('2019-12-02')
     expect(wrapper.text()).toContain('17,516.12')
     expect(wrapper.text()).toContain('Grand Total')
     expect(wrapper.text()).toContain('73,724.01')

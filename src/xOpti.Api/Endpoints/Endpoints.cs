@@ -983,6 +983,41 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<StockReceivedListingDto>();
 
+        v1.MapGet("/admin/inventory-reports/stock-received-by-supplier/export", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            string? supplierCode,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportStockReceivedBySupplierQuery(
+                    dateFrom ?? StockReceivedBySupplierDefaults.From,
+                    dateTo ?? StockReceivedBySupplierDefaults.To,
+                    supplierCode),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/admin/inventory-reports/stock-received-by-supplier", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            string? supplierCode,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockReceivedBySupplierQuery(
+                    dateFrom ?? StockReceivedBySupplierDefaults.From,
+                    dateTo ?? StockReceivedBySupplierDefaults.To,
+                    supplierCode),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockReceivedBySupplierDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

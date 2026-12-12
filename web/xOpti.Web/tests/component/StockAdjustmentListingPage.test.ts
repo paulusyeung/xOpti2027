@@ -94,7 +94,7 @@ describe('StockAdjustmentListingPage', () => {
       'SKU No.', 'Date', 'Adjustment Number', 'Reference Number',
     ])
     expect(wrapper.text()).toContain('20008314')
-    expect(wrapper.text()).toContain('Dec 10, 2019')
+    expect(wrapper.text()).toContain('2019-12-10')
     expect(wrapper.text()).toContain('(1)')
     expect(wrapper.text()).toContain('-182.86')
     expect(wrapper.text()).toContain('Grand Total')
