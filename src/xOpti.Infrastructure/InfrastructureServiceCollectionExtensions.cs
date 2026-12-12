@@ -121,6 +121,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfInventoryShortReportStore>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryShortExportWriter,
             Documents.ClosedXmlInventoryShortExportWriter>();
+        services.AddScoped<xOpti.Application.Reporting.ICostMarginReportStore,
+            Repositories.EfCostMarginGoodsSoldStore>();
+        services.AddScoped<xOpti.Application.Reporting.ICostMarginExportWriter,
+            Documents.ClosedXmlCostMarginGoodsSoldWriter>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryStore,
             Repositories.EfInventoryOnHandSummaryStore>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryExportWriter,

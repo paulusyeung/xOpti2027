@@ -6,6 +6,10 @@ import { isFeatureEnabled } from './nav'
 import { REFERENCE_PAGES, referencePath } from './referencePages'
 import { CUSTOMER_REPORTS, customerReportPath } from '@/features/reports/customerReports'
 import { INVENTORY_REPORTS, inventoryReportPath } from '@/features/reports/inventoryReports'
+import {
+  COST_MARGIN_GOODS_SOLD_PATH,
+  COST_MARGIN_GOODS_SOLD_REPORT,
+} from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
 const referenceAdminPage = () => import('@/features/admin/ReferenceAdminPage.vue')
@@ -24,6 +28,7 @@ const stockAdjustmentListingPage = () => import('@/features/reports/StockAdjustm
 const stockReceivedListingPage = () => import('@/features/reports/StockReceivedListingPage.vue')
 const stockReceivedBySupplierPage = () => import('@/features/reports/StockReceivedBySupplierPage.vue')
 const stockRejectedListingPage = () => import('@/features/reports/StockRejectedListingPage.vue')
+const costMarginGoodsSoldPage = () => import('@/features/reports/CostMarginGoodsSoldPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -117,6 +122,16 @@ export const routes: RouteRecordRaw[] = [
       reportId: report.id,
     },
   })),
+  {
+    path: COST_MARGIN_GOODS_SOLD_PATH,
+    name: 'sales-report-cost-margin-goods-sold',
+    component: costMarginGoodsSoldPage,
+    meta: {
+      permission: PermissionNames.CostView,
+      title: COST_MARGIN_GOODS_SOLD_REPORT.title,
+      reportId: COST_MARGIN_GOODS_SOLD_REPORT.id,
+    },
+  },
   {
     path: '/admin/reports/employees',
     name: 'employee-report',

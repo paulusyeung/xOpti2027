@@ -2446,6 +2446,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/cost-margin/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InsufficientStockOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/cost-margin/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/cost-margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    category?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CostMarginPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -9013,6 +9130,49 @@ export interface components {
             /** Format: int64 */
             sessionId: null | number | string;
             reason: string;
+        };
+        CostMarginPageDto: {
+            items: components["schemas"]["CostMarginRowDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+            /** Format: double */
+            totalQuantity: number | string;
+            /** Format: double */
+            totalSalesAmount: number | string;
+            /** Format: double */
+            totalCost: number | string;
+            /** Format: double */
+            totalGrossMargin: number | string;
+        };
+        CostMarginRowDto: {
+            sku: string;
+            departmentName: null | string;
+            className: null | string;
+            categoryName: null | string;
+            brandCode: null | string;
+            model: null | string;
+            supplierName: null | string;
+            color: null | string;
+            size: null | string;
+            materialDescription: null | string;
+            /** Format: double */
+            diameter: null | number | string;
+            /** Format: double */
+            sphere: null | number | string;
+            /** Format: double */
+            cylinder: null | number | string;
+            /** Format: double */
+            baseCurve: null | number | string;
+            /** Format: double */
+            quantity: number | string;
+            /** Format: double */
+            salesAmount: number | string;
+            /** Format: double */
+            totalCost: number | string;
+            /** Format: double */
+            grossMargin: number | string;
+            /** Format: double */
+            percentInTotalSales: number | string;
         };
         CounterDto: {
             prefix: string;

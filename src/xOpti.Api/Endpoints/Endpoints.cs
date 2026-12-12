@@ -1049,6 +1049,53 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<StockRejectedListingDto>();
 
+        v1.MapGet("/admin/inventory-reports/cost-margin/options", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetCostMarginOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.CostView}")
+        .Produces<InsufficientStockOptionsDto>();
+
+        v1.MapGet("/admin/inventory-reports/cost-margin/export", async (
+            string? department,
+            string? @class,
+            string? category,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportCostMarginQuery(department, @class, category, sortBy, sortDirection),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.CostView}");
+
+        v1.MapGet("/admin/inventory-reports/cost-margin", async (
+            string? department,
+            string? @class,
+            string? category,
+            int? page,
+            int? pageSize,
+            string? sortBy,
+            string? sortDirection,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetCostMarginQuery(
+                    department, @class, category, page ?? 1, pageSize ?? 50, sortBy, sortDirection),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.CostView}")
+        .Produces<CostMarginPageDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,
