@@ -145,6 +145,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfSlowMovementReportStore>();
         services.AddScoped<xOpti.Application.Reporting.ISlowMovementExportWriter,
             Documents.ClosedXmlSlowMovementReportWriter>();
+        services.AddScoped<xOpti.Application.Reporting.IStockAdjustmentListingStore,
+            Repositories.EfStockAdjustmentListingStore>();
+        services.AddScoped<xOpti.Application.Reporting.IStockAdjustmentListingExportWriter,
+            Documents.ClosedXmlStockAdjustmentListingWriter>();
         services.AddScoped<xOpti.Application.Inventory.GetInventorySummary.IInventorySummaryRepository,
             Repositories.EfInventorySummaryRepository>();
         services.AddScoped<xOpti.Application.Reference.IReferenceDirectory, Repositories.EfReferenceDirectory>();

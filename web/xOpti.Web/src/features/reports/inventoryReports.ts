@@ -212,6 +212,24 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'totalCost', title: 'Total Cost', align: 'end' },
     ],
   },
+  {
+    id: 'stock-adjustment',
+    label: 'Stock Adjustment',
+    title: 'Stock Adjustment',
+    subtitle: 'Stock adjustment quantities and amounts for a selected date range.',
+    defaultSortKey: 'sortOrder',
+    columns: [
+      { key: 'sku', title: 'SKU No.' },
+      { key: 'date', title: 'Date' },
+      { key: 'adjustmentNumber', title: 'Adjustment Number' },
+      { key: 'referenceNumber', title: 'Reference Number' },
+      { key: 'staffCode', title: 'Staff Code' },
+      { key: 'particulars', title: 'Particulars' },
+      { key: 'particular', title: 'Particular' },
+      { key: 'quantity', title: 'Quantity', align: 'end' },
+      { key: 'amount', title: 'Amount', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!

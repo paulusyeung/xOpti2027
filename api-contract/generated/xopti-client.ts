@@ -2148,6 +2148,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/stock-adjustment/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/stock-adjustment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockAdjustmentListingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -10594,6 +10668,32 @@ export interface components {
         StaffOption: {
             code: string;
             name: string;
+        };
+        StockAdjustmentListingDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["StockAdjustmentListingRowDto"][];
+            /** Format: double */
+            totalQuantity: number | string;
+            /** Format: double */
+            totalAmount: number | string;
+        };
+        StockAdjustmentListingRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            sku: string;
+            date: string;
+            adjustmentNumber: string;
+            referenceNumber: string;
+            staffCode: string;
+            particulars: string;
+            particular: string;
+            /** Format: double */
+            quantity: number | string;
+            /** Format: double */
+            amount: number | string;
         };
         StockAdjustmentPrintRequest: {
             transactionNumber: string;
