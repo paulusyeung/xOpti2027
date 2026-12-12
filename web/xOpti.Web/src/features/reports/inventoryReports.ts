@@ -185,6 +185,33 @@ export const INVENTORY_REPORTS: readonly InventoryReportDefinition[] = [
       { key: 'grossMarginPercent', title: '% in Gross Margin', align: 'end' },
     ],
   },
+  {
+    id: 'slow-movement-inventory-listing',
+    label: 'Slow Movement Inventory Listing',
+    title: 'Slow Movement Inventory Listing',
+    subtitle: 'Inventory with no sale on or after the period cutoff, based on last sale date.',
+    defaultSortKey: 'departmentName',
+    columns: [
+      { key: 'sku', title: 'SKU No.' },
+      { key: 'lastIssued', title: 'LSaleDate' },
+      { key: 'departmentName', title: 'Department' },
+      { key: 'className', title: 'Class' },
+      { key: 'categoryName', title: 'Category' },
+      { key: 'brandCode', title: 'Brand' },
+      { key: 'model', title: 'Model' },
+      { key: 'supplierName', title: 'Supplier' },
+      { key: 'color', title: 'Color' },
+      { key: 'size', title: 'Size' },
+      { key: 'materialDescription', title: 'Material' },
+      { key: 'diameter', title: 'Diameter', align: 'end' },
+      { key: 'sphere', title: 'Sp.', align: 'end' },
+      { key: 'cylinder', title: 'Cy.', align: 'end' },
+      { key: 'baseCurve', title: 'B.C.', align: 'end' },
+      { key: 'qtyOnHand', title: 'Quantity', align: 'end' },
+      { key: 'unitCost', title: 'Unit Cost', align: 'end' },
+      { key: 'totalCost', title: 'Total Cost', align: 'end' },
+    ],
+  },
 ]
 
 export const DEFAULT_INVENTORY_REPORT = INVENTORY_REPORTS[0]!
