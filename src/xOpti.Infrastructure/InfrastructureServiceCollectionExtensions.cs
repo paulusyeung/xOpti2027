@@ -137,6 +137,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfInvoiceListByDateReportStore>();
         services.AddScoped<xOpti.Application.Reporting.IInvoiceListByDateExportWriter,
             Documents.ClosedXmlInvoiceListByDateWriter>();
+        services.AddScoped<xOpti.Application.Reporting.IInvoiceListByInvoiceNoReportStore,
+            Repositories.EfInvoiceListByInvoiceNoReportStore>();
+        services.AddScoped<xOpti.Application.Reporting.IInvoiceListByInvoiceNoExportWriter,
+            Documents.ClosedXmlInvoiceListByInvoiceNoWriter>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryStore,
             Repositories.EfInventoryOnHandSummaryStore>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryExportWriter,

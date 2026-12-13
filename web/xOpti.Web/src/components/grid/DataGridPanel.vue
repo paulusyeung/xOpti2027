@@ -27,6 +27,9 @@ const props = withDefaults(defineProps<{
   defaultSortKey?: string
   expandable?: boolean
   expanded?: string[]
+  /** Treat rows with rowKind "total" as a footer row: excluded from the
+   *  record count and pagination, always shown at the end of the page. */
+  excludeTotalRowsFromCount?: boolean
 }>(), {
   searchLabel: 'Search',
   emptyText: 'No records.',
@@ -38,6 +41,7 @@ const props = withDefaults(defineProps<{
   total: null,
   expandable: false,
   expanded: () => [],
+  excludeTotalRowsFromCount: false,
 })
 
 const emit = defineEmits<{
@@ -73,11 +77,14 @@ function selectSortDirection(direction: 'asc' | 'desc'): void {
 const page = ref(1)
 const pageSizeOptions = [10, 25, 50, 100]
 
-const totalItems = computed(() => props.total ?? props.items.length)
+const recordItems = computed(() => props.excludeTotalRowsFromCount
+  ? props.items.filter((item) => item.rowKind !== 'total')
+  : props.items)
+const totalItems = computed(() => props.total ?? recordItems.value.length)
 const pageCount = computed(() => Math.max(1, Math.ceil(totalItems.value / view.pageSize.value)))
 const displayItems = computed(() => {
   if (props.total !== null) return props.items
-  const sorted = [...props.items]
+  const sorted = [...recordItems.value]
   const key = view.sortKey.value
   if (key) {
     const direction = view.sortDirection.value === 'desc' ? -1 : 1
@@ -88,7 +95,9 @@ const displayItems = computed(() => {
     })
   }
   const start = (page.value - 1) * view.pageSize.value
-  return sorted.slice(start, start + view.pageSize.value)
+  const pageRows = sorted.slice(start, start + view.pageSize.value)
+  if (!props.excludeTotalRowsFromCount) return pageRows
+  return [...pageRows, ...props.items.filter((item) => item.rowKind === 'total')]
 })
 const rangeText = computed(() => {
   const total = totalItems.value

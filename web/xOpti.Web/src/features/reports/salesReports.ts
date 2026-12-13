@@ -125,3 +125,32 @@ export function invoiceListByDateReportById(
 ): InventoryReportDefinition | undefined {
   return id === INVOICE_LIST_BY_DATE_REPORT.id ? INVOICE_LIST_BY_DATE_REPORT : undefined
 }
+
+export const INVOICE_LIST_BY_INVOICE_NO_REPORT: InventoryReportDefinition = {
+  id: 'invoice-list-by-invoice-no',
+  label: 'Invoice List (By Invoice No.)',
+  title: 'Invoice List (By Invoice No.)',
+  subtitle: 'Retail invoices in an invoice-number range with sales, tax, deposit and payment received.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'invoiceNumber', title: 'Invoice Number' },
+    { key: 'date', title: 'Date', width: '120px' },
+    { key: 'staffCode', title: 'Staff Code' },
+    { key: 'orderNumber', title: 'Order Number' },
+    { key: 'particulars', title: 'Particular' },
+    { key: 'salesAmount', title: 'Sales Amount', align: 'end' },
+    { key: 'gst', title: 'GST', align: 'end' },
+    { key: 'pst', title: 'PST', align: 'end' },
+    { key: 'grossSales', title: 'Gross Sales', align: 'end' },
+    { key: 'depositToSales', title: 'Deposit To Sales', align: 'end' },
+    { key: 'paymentReceived', title: 'Payment Received', align: 'end' },
+  ],
+}
+
+export const INVOICE_LIST_BY_INVOICE_NO_PATH = '/admin/reports/sales/invoice-list-by-invoice-no'
+
+export function invoiceListByInvoiceNoReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === INVOICE_LIST_BY_INVOICE_NO_REPORT.id ? INVOICE_LIST_BY_INVOICE_NO_REPORT : undefined
+}

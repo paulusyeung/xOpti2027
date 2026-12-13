@@ -1197,6 +1197,37 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
         .Produces<InvoiceListByDateDto>();
 
+        v1.MapGet("/admin/inventory-reports/invoice-list-by-invoice-no/export", async (
+            string? txNumberFrom,
+            string? txNumberTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInvoiceListByInvoiceNoQuery(
+                    txNumberFrom ?? InvoiceListByInvoiceNoDefaults.From,
+                    txNumberTo ?? InvoiceListByInvoiceNoDefaults.To),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/admin/inventory-reports/invoice-list-by-invoice-no", async (
+            string? txNumberFrom,
+            string? txNumberTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInvoiceListByInvoiceNoQuery(
+                    txNumberFrom ?? InvoiceListByInvoiceNoDefaults.From,
+                    txNumberTo ?? InvoiceListByInvoiceNoDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<InvoiceListByInvoiceNoDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

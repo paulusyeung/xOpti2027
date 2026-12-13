@@ -13,6 +13,7 @@ import {
   DAILY_CASH_RECEIPTS_PATH,
   EXCEPTIONAL_SALES_PATH,
   INVOICE_LIST_BY_DATE_PATH,
+  INVOICE_LIST_BY_INVOICE_NO_PATH,
 } from '@/features/reports/salesReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
@@ -259,7 +260,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                 ? { ...item, to: EXCEPTIONAL_SALES_PATH }
                 : item.title === 'Invoice List (By Date)'
                   ? { ...item, to: INVOICE_LIST_BY_DATE_PATH }
-                  : item),
+                  : item.title === 'Invoice List (By Invoice No.)'
+                    ? { ...item, to: INVOICE_LIST_BY_INVOICE_NO_PATH }
+                    : item),
       },
       {
         to: '/admin/reports',
