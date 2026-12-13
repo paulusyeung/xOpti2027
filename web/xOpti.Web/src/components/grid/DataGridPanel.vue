@@ -7,6 +7,8 @@ export interface GridColumn {
   title: string
   sortable?: boolean
   align?: 'start' | 'center' | 'end'
+  /** Optional minimum column width (e.g. '120px') so values do not wrap. */
+  width?: string
 }
 
 const props = withDefaults(defineProps<{
@@ -446,6 +448,7 @@ function cardValue(item: Record<string, unknown>, column: GridColumn): string {
                 v-for="column in tableHeaders"
                 :key="column.key"
                 :class="column.align === 'end' ? 'text-right' : column.align === 'center' ? 'text-center' : undefined"
+                :style="'width' in column && column.width ? { minWidth: column.width } : undefined"
               >
                 <v-checkbox-btn
                   v-if="column.key === '__checkbox'"

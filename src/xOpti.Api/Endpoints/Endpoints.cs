@@ -1166,6 +1166,37 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
         .Produces<ExceptionalSalesDto>();
 
+        v1.MapGet("/admin/inventory-reports/invoice-list-by-date/export", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportInvoiceListByDateQuery(
+                    dateFrom ?? InvoiceListByDateDefaults.From,
+                    dateTo ?? InvoiceListByDateDefaults.To),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/admin/inventory-reports/invoice-list-by-date", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetInvoiceListByDateQuery(
+                    dateFrom ?? InvoiceListByDateDefaults.From,
+                    dateTo ?? InvoiceListByDateDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<InvoiceListByDateDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

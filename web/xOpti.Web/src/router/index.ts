@@ -13,6 +13,8 @@ import {
   DAILY_CASH_RECEIPTS_REPORT,
   EXCEPTIONAL_SALES_PATH,
   EXCEPTIONAL_SALES_REPORT,
+  INVOICE_LIST_BY_DATE_PATH,
+  INVOICE_LIST_BY_DATE_REPORT,
 } from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
@@ -35,6 +37,7 @@ const stockRejectedListingPage = () => import('@/features/reports/StockRejectedL
 const costMarginGoodsSoldPage = () => import('@/features/reports/CostMarginGoodsSoldPage.vue')
 const dailyCashReceiptsPage = () => import('@/features/reports/DailyCashReceiptsPage.vue')
 const exceptionalSalesPage = () => import('@/features/reports/ExceptionalSalesReportPage.vue')
+const invoiceListByDatePage = () => import('@/features/reports/InvoiceListByDatePage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -156,6 +159,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.ReportFinancial,
       title: EXCEPTIONAL_SALES_REPORT.title,
       reportId: EXCEPTIONAL_SALES_REPORT.id,
+    },
+  },
+  {
+    path: INVOICE_LIST_BY_DATE_PATH,
+    name: 'sales-report-invoice-list-by-date',
+    component: invoiceListByDatePage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: INVOICE_LIST_BY_DATE_REPORT.title,
+      reportId: INVOICE_LIST_BY_DATE_REPORT.id,
     },
   },
   {

@@ -2715,6 +2715,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/invoice-list-by-date/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/invoice-list-by-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceListByDateDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -10137,6 +10211,53 @@ export interface components {
             lots: components["schemas"]["LotValuationDto"][];
             averageCost: null | components["schemas"]["Money"];
             extendedCost: null | components["schemas"]["Money"];
+        };
+        InvoiceListByDateDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["InvoiceListByDateRowDto"][];
+            /** Format: double */
+            totalSalesAmount: number | string;
+            /** Format: double */
+            totalGst: number | string;
+            /** Format: double */
+            totalPst: number | string;
+            /** Format: double */
+            totalGrossSales: number | string;
+            /** Format: double */
+            totalDepositToSales: number | string;
+            /** Format: double */
+            totalPaymentReceived: number | string;
+            /** Format: int32 */
+            invoiceCount: number | string;
+            /** Format: int32 */
+            refundCount: number | string;
+            /** Format: double */
+            averageGrossSalesPerInvoice: number | string;
+        };
+        InvoiceListByDateRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            invoiceNumber: string;
+            staffCode: string;
+            orderNumber: string;
+            particulars: string;
+            skus: string[];
+            /** Format: double */
+            salesAmount: number | string;
+            /** Format: double */
+            gst: number | string;
+            /** Format: double */
+            pst: number | string;
+            /** Format: double */
+            grossSales: number | string;
+            /** Format: double */
+            depositToSales: number | string;
+            /** Format: double */
+            paymentReceived: number | string;
         };
         InvoiceReportPrintRequest: {
             invoiceNumber: string;

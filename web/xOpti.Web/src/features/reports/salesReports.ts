@@ -96,3 +96,32 @@ export function exceptionalSalesReportById(
 ): InventoryReportDefinition | undefined {
   return id === EXCEPTIONAL_SALES_REPORT.id ? EXCEPTIONAL_SALES_REPORT : undefined
 }
+
+export const INVOICE_LIST_BY_DATE_REPORT: InventoryReportDefinition = {
+  id: 'invoice-list-by-date',
+  label: 'Invoice List (By Date)',
+  title: 'Invoice List (By Date)',
+  subtitle: 'Retail invoices by date with sales, tax, deposit and payment received.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'date', title: 'Date', width: '120px' },
+    { key: 'invoiceNumber', title: 'Invoice Number' },
+    { key: 'staffCode', title: 'Staff Code' },
+    { key: 'orderNumber', title: 'Order Number' },
+    { key: 'particulars', title: 'Particular' },
+    { key: 'salesAmount', title: 'Sales Amount', align: 'end' },
+    { key: 'gst', title: 'GST', align: 'end' },
+    { key: 'pst', title: 'PST', align: 'end' },
+    { key: 'grossSales', title: 'Gross Sales', align: 'end' },
+    { key: 'depositToSales', title: 'Deposit To Sales', align: 'end' },
+    { key: 'paymentReceived', title: 'Payment Received', align: 'end' },
+  ],
+}
+
+export const INVOICE_LIST_BY_DATE_PATH = '/admin/reports/sales/invoice-list-by-date'
+
+export function invoiceListByDateReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === INVOICE_LIST_BY_DATE_REPORT.id ? INVOICE_LIST_BY_DATE_REPORT : undefined
+}
