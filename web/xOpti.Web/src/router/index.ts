@@ -11,6 +11,8 @@ import {
   COST_MARGIN_GOODS_SOLD_REPORT,
   DAILY_CASH_RECEIPTS_PATH,
   DAILY_CASH_RECEIPTS_REPORT,
+  EXCEPTIONAL_SALES_PATH,
+  EXCEPTIONAL_SALES_REPORT,
 } from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
@@ -32,6 +34,7 @@ const stockReceivedBySupplierPage = () => import('@/features/reports/StockReceiv
 const stockRejectedListingPage = () => import('@/features/reports/StockRejectedListingPage.vue')
 const costMarginGoodsSoldPage = () => import('@/features/reports/CostMarginGoodsSoldPage.vue')
 const dailyCashReceiptsPage = () => import('@/features/reports/DailyCashReceiptsPage.vue')
+const exceptionalSalesPage = () => import('@/features/reports/ExceptionalSalesReportPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -143,6 +146,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.ReportFinancial,
       title: DAILY_CASH_RECEIPTS_REPORT.title,
       reportId: DAILY_CASH_RECEIPTS_REPORT.id,
+    },
+  },
+  {
+    path: EXCEPTIONAL_SALES_PATH,
+    name: 'sales-report-exceptional-sales-report',
+    component: exceptionalSalesPage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: EXCEPTIONAL_SALES_REPORT.title,
+      reportId: EXCEPTIONAL_SALES_REPORT.id,
     },
   },
   {

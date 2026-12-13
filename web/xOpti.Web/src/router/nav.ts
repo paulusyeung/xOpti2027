@@ -11,6 +11,7 @@ import {
 import {
   COST_MARGIN_GOODS_SOLD_PATH,
   DAILY_CASH_RECEIPTS_PATH,
+  EXCEPTIONAL_SALES_PATH,
 } from '@/features/reports/salesReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
@@ -253,7 +254,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             ? { ...item, to: COST_MARGIN_GOODS_SOLD_PATH, permission: PermissionNames.CostView }
             : item.title === 'Daily Cash Receipts'
               ? { ...item, to: DAILY_CASH_RECEIPTS_PATH }
-              : item),
+              : item.title === 'Exceptional Sales Report'
+                ? { ...item, to: EXCEPTIONAL_SALES_PATH }
+                : item),
       },
       {
         to: '/admin/reports',

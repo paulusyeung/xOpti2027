@@ -67,3 +67,32 @@ export function dailyCashReceiptsReportById(
 ): InventoryReportDefinition | undefined {
   return id === DAILY_CASH_RECEIPTS_REPORT.id ? DAILY_CASH_RECEIPTS_REPORT : undefined
 }
+
+export const EXCEPTIONAL_SALES_REPORT: InventoryReportDefinition = {
+  id: 'exceptional-sales-report',
+  label: 'Exceptional Sales Report',
+  title: 'Exceptional Sales Report',
+  subtitle: 'Sales lines with gross margin below or above the selected percentages for a selected date range.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'invoiceNumber', title: 'Invoice Number' },
+    { key: 'date', title: 'Date' },
+    { key: 'staffCode', title: 'Staff Code' },
+    { key: 'orderNumber', title: 'Order Number' },
+    { key: 'customerName', title: 'Customer' },
+    { key: 'particulars', title: 'Particular' },
+    { key: 'units', title: 'Units', align: 'end' },
+    { key: 'salesAmount', title: 'Sales Amount', align: 'end' },
+    { key: 'costAmounts', title: 'Cost Amounts', align: 'end' },
+    { key: 'margin', title: 'Margin', align: 'end' },
+    { key: 'marginPct', title: 'Margin %', align: 'end' },
+  ],
+}
+
+export const EXCEPTIONAL_SALES_PATH = '/admin/reports/sales/exceptional-sales-report'
+
+export function exceptionalSalesReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === EXCEPTIONAL_SALES_REPORT.id ? EXCEPTIONAL_SALES_REPORT : undefined
+}

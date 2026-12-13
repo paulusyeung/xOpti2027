@@ -2637,6 +2637,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/exceptional-sales/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                    pctBelow?: number | string;
+                    pctAbove?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/exceptional-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                    pctBelow?: number | string;
+                    pctAbove?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExceptionalSalesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -9733,6 +9811,40 @@ export interface components {
             commissionRate: number | string;
             /** Format: int32 */
             commissionBonus: number | string;
+        };
+        ExceptionalSalesDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            /** Format: double */
+            pctBelow: number | string;
+            /** Format: double */
+            pctAbove: number | string;
+            rows: components["schemas"]["ExceptionalSalesRowDto"][];
+            /** Format: int32 */
+            recordsPrinted: number | string;
+        };
+        ExceptionalSalesRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            invoiceNumber: string;
+            date: string;
+            staffCode: string;
+            orderNumber: string;
+            customerName: string;
+            particulars: string;
+            sku: string;
+            /** Format: double */
+            units: number | string;
+            /** Format: double */
+            salesAmount: number | string;
+            /** Format: double */
+            costAmounts: number | string;
+            /** Format: double */
+            margin: number | string;
+            /** Format: double */
+            marginPct: number | string;
         };
         FinalizeDailyCloseRequest: {
             branchCode: string;

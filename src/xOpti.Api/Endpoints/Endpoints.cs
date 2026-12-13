@@ -1127,6 +1127,45 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
         .Produces<DailyCashReceiptsDto>();
 
+        v1.MapGet("/admin/inventory-reports/exceptional-sales/export", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            decimal? pctBelow,
+            decimal? pctAbove,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportExceptionalSalesReportQuery(
+                    dateFrom ?? ExceptionalSalesDefaults.From,
+                    dateTo ?? ExceptionalSalesDefaults.To,
+                    pctBelow ?? ExceptionalSalesDefaults.PctBelow,
+                    pctAbove ?? ExceptionalSalesDefaults.PctAbove),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/admin/inventory-reports/exceptional-sales", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            decimal? pctBelow,
+            decimal? pctAbove,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetExceptionalSalesReportQuery(
+                    dateFrom ?? ExceptionalSalesDefaults.From,
+                    dateTo ?? ExceptionalSalesDefaults.To,
+                    pctBelow ?? ExceptionalSalesDefaults.PctBelow,
+                    pctAbove ?? ExceptionalSalesDefaults.PctAbove),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<ExceptionalSalesDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

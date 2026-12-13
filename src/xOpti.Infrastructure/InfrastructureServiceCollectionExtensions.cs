@@ -129,6 +129,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfDailyCashReceiptsStore>();
         services.AddScoped<xOpti.Application.Reporting.IDailyCashReceiptsExportWriter,
             Documents.ClosedXmlDailyCashReceiptsWriter>();
+        services.AddScoped<xOpti.Application.Reporting.IExceptionalSalesReportStore,
+            Repositories.EfExceptionalSalesReportStore>();
+        services.AddScoped<xOpti.Application.Reporting.IExceptionalSalesExportWriter,
+            Documents.ClosedXmlExceptionalSalesWriter>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryStore,
             Repositories.EfInventoryOnHandSummaryStore>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryExportWriter,
