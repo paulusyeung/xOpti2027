@@ -2563,6 +2563,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/daily-cash-receipts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/daily-cash-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DailyCashReceiptsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -9559,6 +9633,56 @@ export interface components {
             input: components["schemas"]["CustomerInput"];
             confirmDuplicate: boolean;
             reason: string;
+        };
+        DailyCashReceiptsDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["DailyCashReceiptsRowDto"][];
+            /** Format: double */
+            totalSales: number | string;
+            /** Format: double */
+            totalGst: number | string;
+            /** Format: double */
+            totalPst: number | string;
+            /** Format: double */
+            totalGrossSales: number | string;
+            /** Format: double */
+            totalDepositToSales: number | string;
+            /** Format: double */
+            totalBalanceReceived: number | string;
+            /** Format: double */
+            totalDepositReceived: number | string;
+            /** Format: double */
+            totalRow: number | string;
+            /** Format: double */
+            netSales: number | string;
+        };
+        DailyCashReceiptsRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            invoiceNumber: string;
+            orderNumber: string;
+            staffCode: string;
+            particulars: string;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            gst: number | string;
+            /** Format: double */
+            pst: number | string;
+            /** Format: double */
+            grossSales: number | string;
+            /** Format: double */
+            depositToSales: number | string;
+            /** Format: double */
+            balanceReceived: number | string;
+            /** Format: double */
+            depositReceived: number | string;
+            /** Format: double */
+            rowTotal: number | string;
         };
         DeactivateBranchRequest: {
             reason: string;

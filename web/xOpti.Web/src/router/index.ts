@@ -9,6 +9,8 @@ import { INVENTORY_REPORTS, inventoryReportPath } from '@/features/reports/inven
 import {
   COST_MARGIN_GOODS_SOLD_PATH,
   COST_MARGIN_GOODS_SOLD_REPORT,
+  DAILY_CASH_RECEIPTS_PATH,
+  DAILY_CASH_RECEIPTS_REPORT,
 } from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
@@ -29,6 +31,7 @@ const stockReceivedListingPage = () => import('@/features/reports/StockReceivedL
 const stockReceivedBySupplierPage = () => import('@/features/reports/StockReceivedBySupplierPage.vue')
 const stockRejectedListingPage = () => import('@/features/reports/StockRejectedListingPage.vue')
 const costMarginGoodsSoldPage = () => import('@/features/reports/CostMarginGoodsSoldPage.vue')
+const dailyCashReceiptsPage = () => import('@/features/reports/DailyCashReceiptsPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -130,6 +133,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.CostView,
       title: COST_MARGIN_GOODS_SOLD_REPORT.title,
       reportId: COST_MARGIN_GOODS_SOLD_REPORT.id,
+    },
+  },
+  {
+    path: DAILY_CASH_RECEIPTS_PATH,
+    name: 'sales-report-daily-cash-receipts',
+    component: dailyCashReceiptsPage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: DAILY_CASH_RECEIPTS_REPORT.title,
+      reportId: DAILY_CASH_RECEIPTS_REPORT.id,
     },
   },
   {

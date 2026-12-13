@@ -36,3 +36,34 @@ export function costMarginGoodsSoldReportById(
 ): InventoryReportDefinition | undefined {
   return id === COST_MARGIN_GOODS_SOLD_REPORT.id ? COST_MARGIN_GOODS_SOLD_REPORT : undefined
 }
+
+export const DAILY_CASH_RECEIPTS_REPORT: InventoryReportDefinition = {
+  id: 'daily-cash-receipts',
+  label: 'Daily Cash Receipts',
+  title: 'Daily Cash Receipts',
+  subtitle: 'Daily cash sales, deposits and balances received for a selected date range.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'date', title: 'Date' },
+    { key: 'invoiceNumber', title: 'Invoice Number' },
+    { key: 'orderNumber', title: 'Order Number' },
+    { key: 'staffCode', title: 'Staff Code' },
+    { key: 'particulars', title: 'Particulars' },
+    { key: 'sales', title: 'Sales', align: 'end' },
+    { key: 'gst', title: 'GST', align: 'end' },
+    { key: 'pst', title: 'PST', align: 'end' },
+    { key: 'grossSales', title: 'Gross Sales', align: 'end' },
+    { key: 'depositToSales', title: 'Deposit to Sales', align: 'end' },
+    { key: 'balanceReceived', title: 'Balance Received', align: 'end' },
+    { key: 'depositReceived', title: 'Deposit Received', align: 'end' },
+    { key: 'rowTotal', title: 'Total', align: 'end' },
+  ],
+}
+
+export const DAILY_CASH_RECEIPTS_PATH = '/admin/reports/sales/daily-cash-receipts'
+
+export function dailyCashReceiptsReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === DAILY_CASH_RECEIPTS_REPORT.id ? DAILY_CASH_RECEIPTS_REPORT : undefined
+}

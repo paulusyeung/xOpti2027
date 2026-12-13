@@ -8,7 +8,10 @@ import {
   inventoryReportByLabel,
   inventoryReportPath,
 } from '@/features/reports/inventoryReports'
-import { COST_MARGIN_GOODS_SOLD_PATH } from '@/features/reports/salesReports'
+import {
+  COST_MARGIN_GOODS_SOLD_PATH,
+  DAILY_CASH_RECEIPTS_PATH,
+} from '@/features/reports/salesReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
 export interface NavItem {
@@ -248,7 +251,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         ], '/admin/reports', PermissionNames.ReportFinancial, 'mdi-chart-line')
           .map((item) => item.title === 'Cost and Margin of Goods Sold'
             ? { ...item, to: COST_MARGIN_GOODS_SOLD_PATH, permission: PermissionNames.CostView }
-            : item),
+            : item.title === 'Daily Cash Receipts'
+              ? { ...item, to: DAILY_CASH_RECEIPTS_PATH }
+              : item),
       },
       {
         to: '/admin/reports',
