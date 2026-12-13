@@ -2863,6 +2863,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/orders-by-date/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/orders-by-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrdersByDateDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -10672,6 +10746,52 @@ export interface components {
         OrderReportPrintRequest: {
             orderNumber: string;
             reason: null | string;
+        };
+        OrdersByDateDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["OrdersByDateRowDto"][];
+            /** Format: double */
+            totalOrderAmount: number | string;
+            /** Format: double */
+            totalDepositReceived: number | string;
+            /** Format: double */
+            totalBalanceDue: number | string;
+            /** Format: double */
+            totalSalesAmount: number | string;
+            /** Format: double */
+            totalSalesDeposit: number | string;
+            /** Format: int32 */
+            orderCount: number | string;
+            /** Format: int32 */
+            voidCount: number | string;
+            /** Format: double */
+            averageGrossSalesPerOrder: number | string;
+            /** Format: double */
+            grossSalesTotal: number | string;
+        };
+        OrdersByDateRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            orderNumber: string;
+            staffCode: string;
+            particulars: string;
+            skus: string[];
+            depositMethod: string;
+            invoiceNumber: string;
+            /** Format: double */
+            orderAmount: number | string;
+            /** Format: double */
+            depositReceived: number | string;
+            /** Format: double */
+            balanceDue: number | string;
+            /** Format: double */
+            salesAmount: number | string;
+            /** Format: double */
+            salesDeposit: number | string;
         };
         PackingListLineDto: {
             /** Format: int32 */

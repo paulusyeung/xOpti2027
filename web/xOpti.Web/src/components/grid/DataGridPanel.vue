@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
   expandable?: boolean
   expanded?: string[]
   /** Treat rows with rowKind "total" as a footer row: excluded from the
-   *  record count and pagination, always shown at the end of the page. */
+   *  record count and pagination, shown only at the end of the last page. */
   excludeTotalRowsFromCount?: boolean
 }>(), {
   searchLabel: 'Search',
@@ -97,6 +97,8 @@ const displayItems = computed(() => {
   const start = (page.value - 1) * view.pageSize.value
   const pageRows = sorted.slice(start, start + view.pageSize.value)
   if (!props.excludeTotalRowsFromCount) return pageRows
+  // The footer (Grand Total) row belongs only on the last page.
+  if (page.value < pageCount.value) return pageRows
   return [...pageRows, ...props.items.filter((item) => item.rowKind === 'total')]
 })
 const rangeText = computed(() => {

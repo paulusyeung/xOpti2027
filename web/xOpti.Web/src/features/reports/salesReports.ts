@@ -154,3 +154,32 @@ export function invoiceListByInvoiceNoReportById(
 ): InventoryReportDefinition | undefined {
   return id === INVOICE_LIST_BY_INVOICE_NO_REPORT.id ? INVOICE_LIST_BY_INVOICE_NO_REPORT : undefined
 }
+
+export const ORDERS_BY_DATE_REPORT: InventoryReportDefinition = {
+  id: 'orders-by-date',
+  label: 'Orders Report (By Date)',
+  title: 'Orders Report (By Date)',
+  subtitle: 'Orders in progress and transferred to sales, with deposits and balances due.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'date', title: 'Date', width: '120px' },
+    { key: 'orderNumber', title: 'Order Number' },
+    { key: 'staffCode', title: 'Staff Code' },
+    { key: 'particulars', title: 'Particular' },
+    { key: 'depositMethod', title: 'Deposit Method' },
+    { key: 'orderAmount', title: 'Order Amount', align: 'end' },
+    { key: 'depositReceived', title: 'Deposit Received', align: 'end' },
+    { key: 'balanceDue', title: 'Balance Due', align: 'end' },
+    { key: 'invoiceNumber', title: 'Invoice Number' },
+    { key: 'salesAmount', title: 'Deposit + Sales', align: 'end' },
+    { key: 'salesDeposit', title: 'Deposit Only', align: 'end' },
+  ],
+}
+
+export const ORDERS_BY_DATE_PATH = '/admin/reports/sales/orders-by-date'
+
+export function ordersByDateReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === ORDERS_BY_DATE_REPORT.id ? ORDERS_BY_DATE_REPORT : undefined
+}
