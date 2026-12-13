@@ -2937,6 +2937,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/orders-by-order-no/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    txNumberFrom?: string;
+                    txNumberTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/orders-by-order-no": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    txNumberFrom?: string;
+                    txNumberTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrdersByOrderNoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -10777,6 +10851,50 @@ export interface components {
             sortOrder: string;
             date: string;
             orderNumber: string;
+            staffCode: string;
+            particulars: string;
+            skus: string[];
+            depositMethod: string;
+            invoiceNumber: string;
+            /** Format: double */
+            orderAmount: number | string;
+            /** Format: double */
+            depositReceived: number | string;
+            /** Format: double */
+            balanceDue: number | string;
+            /** Format: double */
+            salesAmount: number | string;
+            /** Format: double */
+            salesDeposit: number | string;
+        };
+        OrdersByOrderNoDto: {
+            txNumberFrom: string;
+            txNumberTo: string;
+            rows: components["schemas"]["OrdersByOrderNoRowDto"][];
+            /** Format: double */
+            totalOrderAmount: number | string;
+            /** Format: double */
+            totalDepositReceived: number | string;
+            /** Format: double */
+            totalBalanceDue: number | string;
+            /** Format: double */
+            totalSalesAmount: number | string;
+            /** Format: double */
+            totalSalesDeposit: number | string;
+            /** Format: int32 */
+            orderCount: number | string;
+            /** Format: int32 */
+            voidCount: number | string;
+            /** Format: double */
+            averageGrossSalesPerOrder: number | string;
+            /** Format: double */
+            grossSalesTotal: number | string;
+        };
+        OrdersByOrderNoRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            orderNumber: string;
+            date: string;
             staffCode: string;
             particulars: string;
             skus: string[];

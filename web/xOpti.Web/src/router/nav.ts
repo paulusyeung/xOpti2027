@@ -15,6 +15,7 @@ import {
   INVOICE_LIST_BY_DATE_PATH,
   INVOICE_LIST_BY_INVOICE_NO_PATH,
   ORDERS_BY_DATE_PATH,
+  ORDERS_BY_ORDER_NO_PATH,
 } from '@/features/reports/salesReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
@@ -265,7 +266,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                     ? { ...item, to: INVOICE_LIST_BY_INVOICE_NO_PATH }
                     : item.title === 'Orders Report (By Date)'
                       ? { ...item, to: ORDERS_BY_DATE_PATH }
-                      : item),
+                      : item.title === 'Orders Report (By Order No.)'
+                        ? { ...item, to: ORDERS_BY_ORDER_NO_PATH }
+                        : item),
       },
       {
         to: '/admin/reports',

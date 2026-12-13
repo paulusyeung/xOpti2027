@@ -19,6 +19,8 @@ import {
   INVOICE_LIST_BY_INVOICE_NO_REPORT,
   ORDERS_BY_DATE_PATH,
   ORDERS_BY_DATE_REPORT,
+  ORDERS_BY_ORDER_NO_PATH,
+  ORDERS_BY_ORDER_NO_REPORT,
 } from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
@@ -44,6 +46,7 @@ const exceptionalSalesPage = () => import('@/features/reports/ExceptionalSalesRe
 const invoiceListByDatePage = () => import('@/features/reports/InvoiceListByDatePage.vue')
 const invoiceListByInvoiceNoPage = () => import('@/features/reports/InvoiceListByInvoiceNoPage.vue')
 const ordersByDatePage = () => import('@/features/reports/OrdersByDatePage.vue')
+const ordersByOrderNoPage = () => import('@/features/reports/OrdersByOrderNoPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -195,6 +198,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.ReportFinancial,
       title: ORDERS_BY_DATE_REPORT.title,
       reportId: ORDERS_BY_DATE_REPORT.id,
+    },
+  },
+  {
+    path: ORDERS_BY_ORDER_NO_PATH,
+    name: 'sales-report-orders-by-order-no',
+    component: ordersByOrderNoPage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: ORDERS_BY_ORDER_NO_REPORT.title,
+      reportId: ORDERS_BY_ORDER_NO_REPORT.id,
     },
   },
   {
