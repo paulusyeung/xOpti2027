@@ -25,6 +25,8 @@ import {
   OUTSTANDING_ORDERS_REPORT,
   RECEIPTS_REPORT,
   RECEIPTS_REPORT_PATH,
+  SALES_RETURN_JOURNAL_PATH,
+  SALES_RETURN_JOURNAL_REPORT,
 } from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
@@ -53,6 +55,7 @@ const ordersByDatePage = () => import('@/features/reports/OrdersByDatePage.vue')
 const ordersByOrderNoPage = () => import('@/features/reports/OrdersByOrderNoPage.vue')
 const outstandingOrdersPage = () => import('@/features/reports/OutstandingOrdersPage.vue')
 const receiptsReportPage = () => import('@/features/reports/ReceiptsReportPage.vue')
+const salesReturnJournalPage = () => import('@/features/reports/SalesReturnJournalPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -234,6 +237,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.ReportFinancial,
       title: RECEIPTS_REPORT.title,
       reportId: RECEIPTS_REPORT.id,
+    },
+  },
+  {
+    path: SALES_RETURN_JOURNAL_PATH,
+    name: 'sales-report-sales-return-journal',
+    component: salesReturnJournalPage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: SALES_RETURN_JOURNAL_REPORT.title,
+      reportId: SALES_RETURN_JOURNAL_REPORT.id,
     },
   },
   {

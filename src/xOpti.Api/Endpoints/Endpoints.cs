@@ -1352,6 +1352,37 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
         .Produces<ReceiptsReportDto>();
 
+        v1.MapGet("/admin/inventory-reports/sales-return-journal/export", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportSalesReturnJournalQuery(
+                    dateFrom ?? SalesReturnJournalDefaults.From,
+                    dateTo ?? SalesReturnJournalDefaults.To),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/admin/inventory-reports/sales-return-journal", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetSalesReturnJournalQuery(
+                    dateFrom ?? SalesReturnJournalDefaults.From,
+                    dateTo ?? SalesReturnJournalDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<SalesReturnJournalDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

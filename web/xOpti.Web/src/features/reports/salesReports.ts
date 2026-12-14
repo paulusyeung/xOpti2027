@@ -266,3 +266,33 @@ export function receiptsReportById(
 ): InventoryReportDefinition | undefined {
   return id === RECEIPTS_REPORT.id ? RECEIPTS_REPORT : undefined
 }
+
+export const SALES_RETURN_JOURNAL_REPORT: InventoryReportDefinition = {
+  id: 'sales-return-journal',
+  label: 'Sales Return Journal',
+  title: 'Sales Return Journal',
+  subtitle: 'Void orders and refund invoices by date, with refunds and advance deposits.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'date', title: 'Date', width: '120px' },
+    { key: 'staffCode', title: 'Staff Code' },
+    { key: 'returnNumber', title: 'Return Number' },
+    { key: 'referenceNumber', title: 'Reference Number' },
+    { key: 'particulars', title: 'Particulars' },
+    { key: 'sales', title: 'Sales', align: 'end' },
+    { key: 'gst', title: 'GST', align: 'end' },
+    { key: 'pst', title: 'PST', align: 'end' },
+    { key: 'grossSales', title: 'Gross Sales', align: 'end' },
+    { key: 'depositToSales', title: 'Deposit To Sales', align: 'end' },
+    { key: 'refundSales', title: 'Refund Sales', align: 'end' },
+    { key: 'advancedDeposit', title: 'Advanced Deposit', align: 'end' },
+  ],
+}
+
+export const SALES_RETURN_JOURNAL_PATH = '/admin/reports/sales/sales-return-journal'
+
+export function salesReturnJournalReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === SALES_RETURN_JOURNAL_REPORT.id ? SALES_RETURN_JOURNAL_REPORT : undefined
+}

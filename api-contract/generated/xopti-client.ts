@@ -3159,6 +3159,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/sales-return-journal/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/sales-return-journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SalesReturnJournalDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -11785,6 +11859,50 @@ export interface components {
             taxCode: null | string;
             /** Format: int32 */
             qtyOnHand: number | string;
+        };
+        SalesReturnJournalDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["SalesReturnJournalRowDto"][];
+            /** Format: double */
+            totalSales: number | string;
+            /** Format: double */
+            totalGst: number | string;
+            /** Format: double */
+            totalPst: number | string;
+            /** Format: double */
+            totalGrossSales: number | string;
+            /** Format: double */
+            totalDepositToSales: number | string;
+            /** Format: double */
+            totalRefundSales: number | string;
+            /** Format: double */
+            totalAdvancedDeposit: number | string;
+        };
+        SalesReturnJournalRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            staffCode: string;
+            returnNumber: string;
+            referenceNumber: string;
+            particulars: string;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            gst: number | string;
+            /** Format: double */
+            pst: number | string;
+            /** Format: double */
+            grossSales: number | string;
+            /** Format: double */
+            depositToSales: number | string;
+            /** Format: double */
+            refundSales: number | string;
+            /** Format: double */
+            advancedDeposit: number | string;
         };
         SaveAnalyticsViewRequest: {
             viewKey: string;
