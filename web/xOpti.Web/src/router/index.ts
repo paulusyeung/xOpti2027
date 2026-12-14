@@ -21,6 +21,8 @@ import {
   ORDERS_BY_DATE_REPORT,
   ORDERS_BY_ORDER_NO_PATH,
   ORDERS_BY_ORDER_NO_REPORT,
+  OUTSTANDING_ORDERS_PATH,
+  OUTSTANDING_ORDERS_REPORT,
 } from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
@@ -47,6 +49,7 @@ const invoiceListByDatePage = () => import('@/features/reports/InvoiceListByDate
 const invoiceListByInvoiceNoPage = () => import('@/features/reports/InvoiceListByInvoiceNoPage.vue')
 const ordersByDatePage = () => import('@/features/reports/OrdersByDatePage.vue')
 const ordersByOrderNoPage = () => import('@/features/reports/OrdersByOrderNoPage.vue')
+const outstandingOrdersPage = () => import('@/features/reports/OutstandingOrdersPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -208,6 +211,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.ReportFinancial,
       title: ORDERS_BY_ORDER_NO_REPORT.title,
       reportId: ORDERS_BY_ORDER_NO_REPORT.id,
+    },
+  },
+  {
+    path: OUTSTANDING_ORDERS_PATH,
+    name: 'sales-report-outstanding-orders-on-hand',
+    component: outstandingOrdersPage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: OUTSTANDING_ORDERS_REPORT.title,
+      reportId: OUTSTANDING_ORDERS_REPORT.id,
     },
   },
   {

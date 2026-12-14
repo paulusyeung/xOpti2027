@@ -149,6 +149,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfOrdersByOrderNoReportStore>();
         services.AddScoped<xOpti.Application.Reporting.IOrdersByOrderNoExportWriter,
             Documents.ClosedXmlOrdersByOrderNoWriter>();
+        services.AddScoped<xOpti.Application.Reporting.IOutstandingOrdersReportStore,
+            Repositories.EfOutstandingOrdersReportStore>();
+        services.AddScoped<xOpti.Application.Reporting.IOutstandingOrdersExportWriter,
+            Documents.ClosedXmlOutstandingOrdersWriter>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryStore,
             Repositories.EfInventoryOnHandSummaryStore>();
         services.AddScoped<xOpti.Application.Reporting.IInventoryOnHandSummaryExportWriter,

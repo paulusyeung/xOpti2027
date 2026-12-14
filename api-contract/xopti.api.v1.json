@@ -3153,6 +3153,73 @@
         }
       }
     },
+    "/api/v1/admin/inventory-reports/outstanding-orders/export": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory-reports/outstanding-orders": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutstandingOrdersDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/inventory-reports/short/export": {
       "get": {
         "tags": [
@@ -18123,6 +18190,152 @@
             "format": "double"
           },
           "salesDeposit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "OutstandingOrdersDto": {
+        "required": [
+          "dateFrom",
+          "dateTo",
+          "rows",
+          "totalGrossSales",
+          "totalDepositReceived",
+          "totalBalanceDue",
+          "orderCount",
+          "averageGrossSalesPerOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "dateFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutstandingOrdersRowDto"
+            }
+          },
+          "totalGrossSales": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "totalDepositReceived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "totalBalanceDue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "orderCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "averageGrossSalesPerOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "OutstandingOrdersRowDto": {
+        "required": [
+          "rowKind",
+          "sortOrder",
+          "orderNumber",
+          "date",
+          "particulars",
+          "skus",
+          "customerName",
+          "homePhone",
+          "officePhone",
+          "depositMethod",
+          "grossSales",
+          "depositReceived",
+          "balanceDue"
+        ],
+        "type": "object",
+        "properties": {
+          "rowKind": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "particulars": {
+            "type": "string"
+          },
+          "skus": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "homePhone": {
+            "type": "string"
+          },
+          "officePhone": {
+            "type": "string"
+          },
+          "depositMethod": {
+            "type": "string"
+          },
+          "grossSales": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "depositReceived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "balanceDue": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",

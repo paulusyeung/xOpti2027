@@ -212,3 +212,31 @@ export function ordersByOrderNoReportById(
 ): InventoryReportDefinition | undefined {
   return id === ORDERS_BY_ORDER_NO_REPORT.id ? ORDERS_BY_ORDER_NO_REPORT : undefined
 }
+
+export const OUTSTANDING_ORDERS_REPORT: InventoryReportDefinition = {
+  id: 'outstanding-orders-on-hand',
+  label: 'Outstanding Orders on hand',
+  title: 'Outstanding Orders on hand',
+  subtitle: 'Confirmed orders still outstanding, with customer contact details and balances due.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'orderNumber', title: 'Order No' },
+    { key: 'date', title: 'Date', width: '120px' },
+    { key: 'particulars', title: 'Particular' },
+    { key: 'customerName', title: 'Customer Name' },
+    { key: 'homePhone', title: 'Home Phone' },
+    { key: 'officePhone', title: 'Office Phone' },
+    { key: 'depositMethod', title: 'Deposit Method' },
+    { key: 'grossSales', title: 'Gross Sales', align: 'end' },
+    { key: 'depositReceived', title: 'Deposit Received', align: 'end' },
+    { key: 'balanceDue', title: 'Balance Due', align: 'end' },
+  ],
+}
+
+export const OUTSTANDING_ORDERS_PATH = '/admin/reports/sales/outstanding-orders-on-hand'
+
+export function outstandingOrdersReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === OUTSTANDING_ORDERS_REPORT.id ? OUTSTANDING_ORDERS_REPORT : undefined
+}

@@ -3011,6 +3011,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/outstanding-orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/outstanding-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutstandingOrdersDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -10910,6 +10984,41 @@ export interface components {
             salesAmount: number | string;
             /** Format: double */
             salesDeposit: number | string;
+        };
+        OutstandingOrdersDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["OutstandingOrdersRowDto"][];
+            /** Format: double */
+            totalGrossSales: number | string;
+            /** Format: double */
+            totalDepositReceived: number | string;
+            /** Format: double */
+            totalBalanceDue: number | string;
+            /** Format: int32 */
+            orderCount: number | string;
+            /** Format: double */
+            averageGrossSalesPerOrder: number | string;
+        };
+        OutstandingOrdersRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            orderNumber: string;
+            date: string;
+            particulars: string;
+            skus: string[];
+            customerName: string;
+            homePhone: string;
+            officePhone: string;
+            depositMethod: string;
+            /** Format: double */
+            grossSales: number | string;
+            /** Format: double */
+            depositReceived: number | string;
+            /** Format: double */
+            balanceDue: number | string;
         };
         PackingListLineDto: {
             /** Format: int32 */
