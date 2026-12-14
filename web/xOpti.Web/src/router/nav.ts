@@ -21,6 +21,7 @@ import {
   SALES_RETURN_JOURNAL_PATH,
   SALES_REPORT_PATH,
 } from '@/features/reports/salesReports'
+import { WHOLESALES_SUMMARY_BY_DATE_PATH } from '@/features/reports/wholesaleReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
 export interface NavItem {
@@ -305,7 +306,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         children: reportLeaves([
           'Wholesales Summary (By Date)',
           'Wholesales Summary (By No.)',
-        ], '/admin/wholesale', PermissionNames.WholesaleInvoicePost),
+        ], '/admin/wholesale', PermissionNames.WholesaleInvoicePost)
+          .map((item) => item.title === 'Wholesales Summary (By Date)'
+            ? {
+                ...item,
+                to: WHOLESALES_SUMMARY_BY_DATE_PATH,
+                permission: PermissionNames.ReportFinancial,
+              }
+            : item),
       },
     ],
   },

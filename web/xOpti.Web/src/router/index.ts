@@ -30,6 +30,10 @@ import {
   SALES_REPORT,
   SALES_REPORT_PATH,
 } from '@/features/reports/salesReports'
+import {
+  WHOLESALES_SUMMARY_BY_DATE_PATH,
+  WHOLESALES_SUMMARY_BY_DATE_REPORT,
+} from '@/features/reports/wholesaleReports'
 import { PermissionNames } from '@/security/permissions'
 
 const referenceAdminPage = () => import('@/features/admin/ReferenceAdminPage.vue')
@@ -59,6 +63,8 @@ const outstandingOrdersPage = () => import('@/features/reports/OutstandingOrders
 const receiptsReportPage = () => import('@/features/reports/ReceiptsReportPage.vue')
 const salesReturnJournalPage = () => import('@/features/reports/SalesReturnJournalPage.vue')
 const salesReportPage = () => import('@/features/reports/SalesReportPage.vue')
+const wholesalesSummaryByDatePage = () =>
+  import('@/features/reports/WholesalesSummaryByDatePage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -260,6 +266,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.ReportFinancial,
       title: SALES_REPORT.title,
       reportId: SALES_REPORT.id,
+    },
+  },
+  {
+    path: WHOLESALES_SUMMARY_BY_DATE_PATH,
+    name: 'wholesale-wholesales-summary-by-date',
+    component: wholesalesSummaryByDatePage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: WHOLESALES_SUMMARY_BY_DATE_REPORT.title,
+      reportId: WHOLESALES_SUMMARY_BY_DATE_REPORT.id,
     },
   },
   {

@@ -3307,6 +3307,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/wholesales-summary-by-date/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/wholesales-summary-by-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WholesalesSummaryByDateDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -13089,6 +13163,45 @@ export interface components {
             purchaseOrderNumber: null | string;
             /** Format: date */
             dueDate: null | string;
+        };
+        WholesalesSummaryByDateDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["WholesalesSummaryRowDto"][];
+            /** Format: double */
+            totalSalesAmount: number | string;
+            /** Format: double */
+            totalTax: number | string;
+            /** Format: double */
+            totalFreight: number | string;
+            /** Format: double */
+            totalAmount: number | string;
+            /** Format: int32 */
+            invoiceCount: number | string;
+            /** Format: int32 */
+            refundCount: number | string;
+            /** Format: double */
+            averageGrossSalesPerInvoice: number | string;
+        };
+        WholesalesSummaryRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            wholesalesNumber: string;
+            staffCode: string;
+            referenceNumber: string;
+            particulars: string;
+            skus: string[];
+            /** Format: double */
+            salesAmount: number | string;
+            /** Format: double */
+            totalTax: number | string;
+            /** Format: double */
+            freight: number | string;
+            /** Format: double */
+            totalAmount: number | string;
         };
         WholesaleStatementDto: {
             /** Format: int32 */
