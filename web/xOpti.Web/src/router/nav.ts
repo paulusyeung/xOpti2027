@@ -19,6 +19,7 @@ import {
   OUTSTANDING_ORDERS_PATH,
   RECEIPTS_REPORT_PATH,
   SALES_RETURN_JOURNAL_PATH,
+  SALES_REPORT_PATH,
 } from '@/features/reports/salesReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
@@ -277,7 +278,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                             ? { ...item, to: RECEIPTS_REPORT_PATH }
                             : item.title === 'Sales Return Journal'
                               ? { ...item, to: SALES_RETURN_JOURNAL_PATH }
-                              : item),
+                              : item.title === 'Sales Report'
+                                ? { ...item, to: SALES_REPORT_PATH }
+                                : item),
       },
       {
         to: '/admin/reports',

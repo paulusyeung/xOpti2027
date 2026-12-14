@@ -296,3 +296,32 @@ export function salesReturnJournalReportById(
 ): InventoryReportDefinition | undefined {
   return id === SALES_RETURN_JOURNAL_REPORT.id ? SALES_RETURN_JOURNAL_REPORT : undefined
 }
+
+export const SALES_REPORT: InventoryReportDefinition = {
+  id: 'sales-report',
+  label: 'Sales Report',
+  title: 'Sales Report',
+  subtitle: 'Invoices and refunds against them by date, with deposits and payments received.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'date', title: 'Date', width: '120px' },
+    { key: 'invoiceNumber', title: 'Invoice Number' },
+    { key: 'staffCode', title: 'Staff Code' },
+    { key: 'orderNumber', title: 'Order Number' },
+    { key: 'particulars', title: 'Particular' },
+    { key: 'salesAmount', title: 'Sales Amount', align: 'end' },
+    { key: 'gst', title: 'GST', align: 'end' },
+    { key: 'pst', title: 'PST', align: 'end' },
+    { key: 'grossSales', title: 'Gross Sales', align: 'end' },
+    { key: 'depositToSales', title: 'Deposit To Sales', align: 'end' },
+    { key: 'paymentReceived', title: 'Payment Received', align: 'end' },
+  ],
+}
+
+export const SALES_REPORT_PATH = '/admin/reports/sales/sales-report'
+
+export function salesReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === SALES_REPORT.id ? SALES_REPORT : undefined
+}
