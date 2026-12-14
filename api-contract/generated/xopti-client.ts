@@ -3085,6 +3085,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/receipts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory-reports/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceiptsReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -11263,6 +11337,52 @@ export interface components {
         };
         ReasonRequest: {
             reason: string;
+        };
+        ReceiptsReportDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["ReceiptsReportRowDto"][];
+            summaryRows: components["schemas"]["ReceiptsSummaryRowDto"][];
+            /** Format: double */
+            totalDepositToSales: number | string;
+            /** Format: double */
+            totalBalanceReceived: number | string;
+            /** Format: double */
+            totalDepositReceived: number | string;
+            /** Format: double */
+            totalRow: number | string;
+        };
+        ReceiptsReportRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            orderNumber: string;
+            invoiceNumber: string;
+            particulars: string;
+            /** Format: double */
+            depositToSales: number | string;
+            /** Format: double */
+            balanceReceived: number | string;
+            /** Format: double */
+            depositReceived: number | string;
+            /** Format: double */
+            rowTotal: number | string;
+        };
+        ReceiptsSummaryRowDto: {
+            rowKind: string;
+            sortOrder: string;
+            date: string;
+            depositMethod: string;
+            /** Format: double */
+            originalTender: number | string;
+            /** Format: double */
+            equivalentAmounts: number | string;
+            /** Format: double */
+            changeAmounts: number | string;
+            /** Format: double */
+            netEquivalentTender: number | string;
         };
         ReceiveStockLineRequest: {
             sku: string;

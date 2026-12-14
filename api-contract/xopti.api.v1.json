@@ -3220,6 +3220,73 @@
         }
       }
     },
+    "/api/v1/admin/inventory-reports/receipts/export": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inventory-reports/receipts": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptsReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/inventory-reports/short/export": {
       "get": {
         "tags": [
@@ -19507,6 +19574,199 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "ReceiptsReportDto": {
+        "required": [
+          "dateFrom",
+          "dateTo",
+          "rows",
+          "summaryRows",
+          "totalDepositToSales",
+          "totalBalanceReceived",
+          "totalDepositReceived",
+          "totalRow"
+        ],
+        "type": "object",
+        "properties": {
+          "dateFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptsReportRowDto"
+            }
+          },
+          "summaryRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptsSummaryRowDto"
+            }
+          },
+          "totalDepositToSales": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "totalBalanceReceived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "totalDepositReceived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "totalRow": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ReceiptsReportRowDto": {
+        "required": [
+          "rowKind",
+          "sortOrder",
+          "date",
+          "orderNumber",
+          "invoiceNumber",
+          "particulars",
+          "depositToSales",
+          "balanceReceived",
+          "depositReceived",
+          "rowTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "rowKind": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "particulars": {
+            "type": "string"
+          },
+          "depositToSales": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "balanceReceived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "depositReceived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rowTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ReceiptsSummaryRowDto": {
+        "required": [
+          "rowKind",
+          "sortOrder",
+          "date",
+          "depositMethod",
+          "originalTender",
+          "equivalentAmounts",
+          "changeAmounts",
+          "netEquivalentTender"
+        ],
+        "type": "object",
+        "properties": {
+          "rowKind": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "depositMethod": {
+            "type": "string"
+          },
+          "originalTender": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "equivalentAmounts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "changeAmounts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "netEquivalentTender": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

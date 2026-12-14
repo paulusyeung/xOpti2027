@@ -23,6 +23,8 @@ import {
   ORDERS_BY_ORDER_NO_REPORT,
   OUTSTANDING_ORDERS_PATH,
   OUTSTANDING_ORDERS_REPORT,
+  RECEIPTS_REPORT,
+  RECEIPTS_REPORT_PATH,
 } from '@/features/reports/salesReports'
 import { PermissionNames } from '@/security/permissions'
 
@@ -50,6 +52,7 @@ const invoiceListByInvoiceNoPage = () => import('@/features/reports/InvoiceListB
 const ordersByDatePage = () => import('@/features/reports/OrdersByDatePage.vue')
 const ordersByOrderNoPage = () => import('@/features/reports/OrdersByOrderNoPage.vue')
 const outstandingOrdersPage = () => import('@/features/reports/OutstandingOrdersPage.vue')
+const receiptsReportPage = () => import('@/features/reports/ReceiptsReportPage.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -221,6 +224,16 @@ export const routes: RouteRecordRaw[] = [
       permission: PermissionNames.ReportFinancial,
       title: OUTSTANDING_ORDERS_REPORT.title,
       reportId: OUTSTANDING_ORDERS_REPORT.id,
+    },
+  },
+  {
+    path: RECEIPTS_REPORT_PATH,
+    name: 'sales-report-receipts-report',
+    component: receiptsReportPage,
+    meta: {
+      permission: PermissionNames.ReportFinancial,
+      title: RECEIPTS_REPORT.title,
+      reportId: RECEIPTS_REPORT.id,
     },
   },
   {

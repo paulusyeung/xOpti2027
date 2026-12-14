@@ -240,3 +240,29 @@ export function outstandingOrdersReportById(
 ): InventoryReportDefinition | undefined {
   return id === OUTSTANDING_ORDERS_REPORT.id ? OUTSTANDING_ORDERS_REPORT : undefined
 }
+
+export const RECEIPTS_REPORT: InventoryReportDefinition = {
+  id: 'receipts-report',
+  label: 'Receipts Report',
+  title: 'Receipts Report',
+  subtitle: 'Deposits and balances received by date and payment method.',
+  defaultSortKey: 'sortOrder',
+  columns: [
+    { key: 'date', title: 'Date', width: '120px' },
+    { key: 'orderNumber', title: 'Order Number' },
+    { key: 'invoiceNumber', title: 'Invoice Number' },
+    { key: 'particulars', title: 'Particulars' },
+    { key: 'depositToSales', title: 'Deposit To Sales', align: 'end' },
+    { key: 'balanceReceived', title: 'Balance Received', align: 'end' },
+    { key: 'depositReceived', title: 'Deposit Received', align: 'end' },
+    { key: 'rowTotal', title: 'Total', align: 'end' },
+  ],
+}
+
+export const RECEIPTS_REPORT_PATH = '/admin/reports/sales/receipts-report'
+
+export function receiptsReportById(
+  id: string,
+): InventoryReportDefinition | undefined {
+  return id === RECEIPTS_REPORT.id ? RECEIPTS_REPORT : undefined
+}

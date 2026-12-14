@@ -17,6 +17,7 @@ import {
   ORDERS_BY_DATE_PATH,
   ORDERS_BY_ORDER_NO_PATH,
   OUTSTANDING_ORDERS_PATH,
+  RECEIPTS_REPORT_PATH,
 } from '@/features/reports/salesReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
@@ -271,7 +272,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                         ? { ...item, to: ORDERS_BY_ORDER_NO_PATH }
                         : item.title === 'Outstanding Orders on hand'
                           ? { ...item, to: OUTSTANDING_ORDERS_PATH }
-                          : item),
+                          : item.title === 'Receipts Report'
+                            ? { ...item, to: RECEIPTS_REPORT_PATH }
+                            : item),
       },
       {
         to: '/admin/reports',
