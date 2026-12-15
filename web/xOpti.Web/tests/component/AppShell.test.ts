@@ -28,11 +28,13 @@ describe('navigation visibility', () => {
   const withPermission = { hasPermission: (p: string) => p === 'report:financial' }
   const without = { hasPermission: () => false }
 
-  it('shows analytics only with the permission and the feature enabled', () => {
-    const analytics = NAV_ITEMS.find((i) => i.to === '/analytics')!
-    expect(isNavItemVisible(analytics, withPermission, { analyticsEnabled: true, wptLicenseKey: 'k' })).toBe(true)
-    expect(isNavItemVisible(analytics, withPermission, { analyticsEnabled: false, wptLicenseKey: null })).toBe(false)
-    expect(isNavItemVisible(analytics, without, { analyticsEnabled: true, wptLicenseKey: 'k' })).toBe(false)
+  it('shows the OLAP placeholders with the permission regardless of the analytics feature', () => {
+    for (const title of ['Sales by Cost', 'Sales by LSP']) {
+      const item = NAV_ITEMS.find((i) => i.title === title)!
+      expect(isNavItemVisible(item, withPermission, { analyticsEnabled: true, wptLicenseKey: 'k' })).toBe(true)
+      expect(isNavItemVisible(item, withPermission, { analyticsEnabled: false, wptLicenseKey: null })).toBe(true)
+      expect(isNavItemVisible(item, without, { analyticsEnabled: true, wptLicenseKey: 'k' })).toBe(false)
+    }
   })
 
   it('gives each reference-backed legacy item a unique destination', () => {
@@ -67,13 +69,14 @@ describe('AppShell', () => {
     wrapper.unmount()
   })
 
-  it('shows analytics to a user with the permission when the feature is enabled', async () => {
+  it('shows the OLAP placeholders to a user with the permission', async () => {
     const { pinia } = signedInSession(['report:financial'])
-    setRuntimeConfigForTests({ analyticsEnabled: true, wptLicenseKey: 'k' })
+    setRuntimeConfigForTests({ analyticsEnabled: false, wptLicenseKey: null })
     const { wrapper } = await mountInApp(AppShell, { path: '/', pinia })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="nav-analytics"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="nav-sales-by-cost"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="nav-sales-by-lsp"]').exists()).toBe(true)
     wrapper.unmount()
   })
 

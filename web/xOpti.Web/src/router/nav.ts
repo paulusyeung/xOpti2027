@@ -125,19 +125,18 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: 'mdi-chart-box-outline',
     items: [
       {
-        to: '/analytics',
+        to: '/admin/reports',
         title: 'Sales by Cost',
         icon: 'mdi-chart-line',
         permission: PermissionNames.ReportFinancial,
-        feature: 'analytics',
-        testId: 'nav-analytics',
+        testId: 'nav-sales-by-cost',
       },
       {
-        to: '/analytics',
+        to: '/admin/reports',
         title: 'Sales by LSP',
         icon: 'mdi-chart-areaspline',
         permission: PermissionNames.ReportFinancial,
-        feature: 'analytics',
+        testId: 'nav-sales-by-lsp',
       },
       { to: '/admin/reports', title: 'Order In Progress', icon: 'mdi-progress-clock', permission: PermissionNames.ReportFinancial },
     ],
