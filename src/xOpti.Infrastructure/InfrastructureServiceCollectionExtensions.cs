@@ -161,6 +161,10 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfSalesReportStore>();
         services.AddScoped<xOpti.Application.Reporting.ISalesReportExportWriter,
             Documents.ClosedXmlSalesReportWriter>();
+        services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByNoStore,
+            Repositories.EfWholesalesSummaryByNoStore>();
+        services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByNoExportWriter,
+            Documents.ClosedXmlWholesalesSummaryByNoWriter>();
         services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByDateStore,
             Repositories.EfWholesalesSummaryByDateStore>();
         services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByDateExportWriter,

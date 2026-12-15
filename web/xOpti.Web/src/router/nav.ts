@@ -21,7 +21,10 @@ import {
   SALES_RETURN_JOURNAL_PATH,
   SALES_REPORT_PATH,
 } from '@/features/reports/salesReports'
-import { WHOLESALES_SUMMARY_BY_DATE_PATH } from '@/features/reports/wholesaleReports'
+import {
+  WHOLESALES_SUMMARY_BY_DATE_PATH,
+  WHOLESALES_SUMMARY_BY_NO_PATH,
+} from '@/features/reports/wholesaleReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
 
 export interface NavItem {
@@ -313,7 +316,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                 to: WHOLESALES_SUMMARY_BY_DATE_PATH,
                 permission: PermissionNames.ReportFinancial,
               }
-            : item),
+            : item.title === 'Wholesales Summary (By No.)'
+              ? {
+                  ...item,
+                  to: WHOLESALES_SUMMARY_BY_NO_PATH,
+                  permission: PermissionNames.ReportFinancial,
+                }
+              : item),
       },
     ],
   },

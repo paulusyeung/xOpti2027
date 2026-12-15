@@ -1445,6 +1445,37 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
         .Produces<WholesalesSummaryByDateDto>();
 
+        v1.MapGet("/admin/inventory-reports/wholesales-summary-by-no/export", async (
+            string? txNumberFrom,
+            string? txNumberTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ExportWholesalesSummaryByNoQuery(
+                    txNumberFrom ?? WholesalesSummaryByNoDefaults.From,
+                    txNumberTo ?? WholesalesSummaryByNoDefaults.To),
+                cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+
+        v1.MapGet("/admin/inventory-reports/wholesales-summary-by-no", async (
+            string? txNumberFrom,
+            string? txNumberTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetWholesalesSummaryByNoQuery(
+                    txNumberFrom ?? WholesalesSummaryByNoDefaults.From,
+                    txNumberTo ?? WholesalesSummaryByNoDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<WholesalesSummaryByNoDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,
