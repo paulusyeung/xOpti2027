@@ -104,6 +104,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { permission: PermissionNames.ReportFinancial, feature: 'analytics', title: 'Analytics' },
   },
   {
+    path: '/admin/olap/sales-by-cost',
+    name: 'olap-sales-by-cost',
+    component: () => import('@/features/analytics/SalesByCostPage.vue'),
+    meta: { permission: PermissionNames.ReportFinancial, title: 'Sales by Cost' },
+  },
+  {
     path: '/admin/wholesale/returns',
     name: 'wholesale-returns',
     component: () => import('@/features/wholesale/WholesaleReturnPage.vue'),

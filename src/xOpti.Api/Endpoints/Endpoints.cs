@@ -1476,6 +1476,22 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
         .Produces<WholesalesSummaryByNoDto>();
 
+        v1.MapGet("/admin/inventory-reports/olap-sales-by-cost", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetOlapSalesByCostQuery(
+                    dateFrom ?? OlapSalesByCostDefaults.From,
+                    dateTo ?? OlapSalesByCostDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<OlapSalesByCostDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

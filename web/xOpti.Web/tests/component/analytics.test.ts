@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import AnalyticsPage from '@/features/analytics/AnalyticsPage.vue'
 import { setRuntimeConfigForTests } from '@/runtime/config'
-import { mockState } from '../mocks/webpivottable'
 import { mountInApp } from './support'
 
 afterEach(() => {
@@ -12,17 +11,17 @@ afterEach(() => {
 })
 
 describe('analytics licence gating', () => {
-  it('shows a configuration error and never creates the component without a licence key', async () => {
+  it('creates the component on the free community licence without a licence key', async () => {
     setRuntimeConfigForTests({ analyticsEnabled: true, wptLicenseKey: null })
-    const before = mockState.moduleLoads
 
     const { wrapper } = await mountInApp(AnalyticsPage, { path: '/analytics' })
     await flushPromises()
+    await flushPromises()
 
-    expect(wrapper.find('[data-testid="analytics-config-error"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="wpt-view"]').exists()).toBe(false)
-    expect(mockState.moduleLoads).toBe(before)
-    expect(document.querySelector('web-pivot-table')).toBeNull()
+    expect(wrapper.find('[data-testid="analytics-config-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="wpt-view"]').exists()).toBe(true)
+    // Without a licence the page now loads its feed first; wait for it.
+    await vi.waitFor(() => expect(document.querySelector('web-pivot-table')).not.toBeNull())
     wrapper.unmount()
   })
 

@@ -125,7 +125,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: 'mdi-chart-box-outline',
     items: [
       {
-        to: '/admin/reports',
+        to: '/admin/olap/sales-by-cost',
         title: 'Sales by Cost',
         icon: 'mdi-chart-line',
         permission: PermissionNames.ReportFinancial,

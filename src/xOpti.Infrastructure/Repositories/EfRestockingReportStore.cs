@@ -39,7 +39,7 @@ public sealed class EfRestockingReportStore(XOptiDbContext context) : IRestockin
           AND h.ref_number LIKE 'RC%'
           AND h.date_of_entry >= {0} AND h.date_of_entry < {1}
           AND d.date_of_entry >= {0} AND d.date_of_entry < {1}
-        ORDER BY d.date_of_entry, h.tx_number, i.sku
+        ORDER BY d.date_of_entry, h.tx_number, i.sku, d.row_no
         """;
 
     public async Task<RestockingReportDto> QueryAsync(

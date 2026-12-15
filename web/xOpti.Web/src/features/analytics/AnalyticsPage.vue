@@ -65,7 +65,6 @@ async function loadViews(): Promise<void> {
 }
 
 async function loadFeed(): Promise<void> {
-  if (!config.wptLicenseKey) return
   busy.value = true
   error.value = null
   try {
@@ -150,7 +149,6 @@ async function exportView(): Promise<void> {
 }
 
 onMounted(async () => {
-  if (!config.wptLicenseKey) return
   if (import.meta.env.MODE === 'test' && pivotFixtureRows) {
     rows.value = [...pivotFixtureRows]
   }
@@ -161,11 +159,6 @@ onMounted(async () => {
 <template>
   <div data-testid="analytics-page">
     <h1 class="text-h5 mb-4">Analytics</h1>
-
-    <v-alert v-if="!config.wptLicenseKey" type="warning" variant="tonal"
-      data-testid="analytics-config-error">
-      Analytics is not configured: a licence key is required before the analytics component can load.
-    </v-alert>
 
     <v-alert v-if="error" type="error" variant="tonal" class="mb-3"
       data-testid="analytics-error">{{ error }}</v-alert>
@@ -180,7 +173,7 @@ onMounted(async () => {
       The result reached the {{ feed.rowCap }} row cap. Narrow the filters or export the data.
     </v-alert>
 
-    <v-card v-if="config.wptLicenseKey" variant="outlined" class="mb-4">
+    <v-card variant="outlined" class="mb-4">
       <v-card-text>
         <v-row dense>
           <v-col cols="12" md="3">
@@ -215,7 +208,7 @@ onMounted(async () => {
       </v-card-text>
     </v-card>
 
-    <v-card v-if="config.wptLicenseKey" variant="outlined" class="mb-4">
+    <v-card variant="outlined" class="mb-4">
       <v-card-title>Saved views</v-card-title>
       <v-card-text>
         <div class="d-flex ga-2 align-center flex-wrap">
@@ -234,7 +227,7 @@ onMounted(async () => {
     </v-card>
 
     <WptPivotView
-      v-if="config.wptLicenseKey && rows !== null"
+      v-if="rows !== null"
       :license-key="config.wptLicenseKey"
       :fixture-rows="rows"
     />

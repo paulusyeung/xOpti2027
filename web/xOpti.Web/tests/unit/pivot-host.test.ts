@@ -10,6 +10,8 @@ describe('pivot host', () => {
     document.body.appendChild(container)
     mockState.options = []
     mockState.rows = []
+    mockState.configures = []
+    mockState.sheets = []
   })
 
   it('configures licence, self-hosted locales, AI off, and no vendor sample links before loading data', async () => {
@@ -21,6 +23,48 @@ describe('pivot host', () => {
     expect(settings.ai).toEqual({ enabled: false })
     expect(settings.fileLinks).toEqual([])
     expect(mockState.rows).toEqual([{ a: 1 }])
+    handle.dispose()
+  })
+
+  it('passes the theme through to the component options', async () => {
+    const theme = { preset: 'dark', colors: { background: '#161916' } }
+    const handle = await mountPivot(container, { licenseKey: null, rows: [{ a: 1 }], theme })
+
+    expect(mockState.options.at(-1)?.theme).toEqual(theme)
+    expect(mockState.options.at(-1)?.licenseKey).toBeUndefined()
+    handle.dispose()
+  })
+
+  it('restores a saved sheet and reports later changes through the handle', async () => {
+    const saved = JSON.stringify({
+      pivot: { rows: ['a'], columns: [], values: [], fields: {} },
+      collapsed: { x: true },
+      options: {},
+    })
+    const handle = await mountPivot(container, {
+      licenseKey: null,
+      rows: [{ a: 1 }],
+      restoreSheet: saved,
+      configurePivot: { rows: ['a'] },
+    })
+
+    expect(mockState.sheets).toHaveLength(1)
+    expect(mockState.sheets[0]).toMatchObject({ pivot: { rows: ['a'] }, collapsed: { x: true } })
+    expect(mockState.configures).toHaveLength(0)
+    expect(handle.getSheetState()).toContain('"rows":["a"]')
+    handle.dispose()
+  })
+
+  it('falls back to configurePivot when the saved sheet is malformed', async () => {
+    const handle = await mountPivot(container, {
+      licenseKey: null,
+      rows: [{ a: 1 }],
+      restoreSheet: 'not json',
+      configurePivot: { rows: ['a'] },
+    })
+
+    expect(mockState.sheets).toHaveLength(0)
+    expect(mockState.configures).toHaveLength(1)
     handle.dispose()
   })
 
