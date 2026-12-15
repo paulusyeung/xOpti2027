@@ -107,7 +107,7 @@ describe('AppShell', () => {
       'Employee',
       'Inventory',
       'Sales',
-      'Various Special Reports',
+      'Special Report',
       'WholeSales',
     ])
   })
@@ -124,7 +124,7 @@ describe('AppShell', () => {
     const text = wrapper.find('[data-testid="nav-menu"]').text()
     for (const label of [
       'Sales', 'Customer', 'Inventory', 'Employee',
-      'Coding', 'WholeSales', 'Various Special Reports',
+      'Coding', 'WholeSales', 'Special Report',
     ]) {
       expect(text).toContain(label)
     }
@@ -135,7 +135,7 @@ describe('AppShell', () => {
       'nav-report-special',
       'nav-cost-and-margin-of-goods-sold', 'nav-birthday-reminder',
       'nav-insufficient-stock-listing', 'nav-employee-listing',
-      'nav-wholesales-summary-by-date', 'nav-report-special-leaf',
+      'nav-wholesales-summary-by-date',
     ]) {
       expect(wrapper.find(`[data-testid="${testId}"]`).exists(), testId).toBe(true)
     }

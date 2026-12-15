@@ -287,18 +287,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                                 : item),
       },
       {
-        to: '/admin/reports',
-        title: 'Various Special Reports',
-        icon: 'mdi-file-document-multiple-outline',
-        permission: PermissionNames.CostView,
+        to: '/admin/special-reports',
+        title: 'Special Report',
+        icon: 'mdi-file-document-outline',
+        permission: PermissionNames.ReportFinancial,
         testId: 'nav-report-special',
-        children: [{
-          to: '/admin/reports',
-          title: 'Various Special Reports',
-          icon: 'mdi-file-document-outline',
-          permission: PermissionNames.CostView,
-          testId: 'nav-report-special-leaf',
-        }],
       },
       {
         to: '/admin/wholesale',
@@ -337,7 +330,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { title: 'Job Nature', icon: 'mdi-account-hard-hat-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Job Nature') },
       { title: 'Salutation', icon: 'mdi-handshake-outline', permission: PermissionNames.MasterDataMaintain, to: referenceLink('Salutation') },
       { to: '/admin/security', title: 'Security', icon: 'mdi-shield-key-outline', permission: PermissionNames.MasterDataMaintain },
-      { to: '/admin/special-reports', title: 'Special Report', icon: 'mdi-file-document-outline', permission: PermissionNames.ReportFinancial },
     ],
   },
 ]
