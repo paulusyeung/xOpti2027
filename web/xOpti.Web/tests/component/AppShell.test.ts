@@ -77,6 +77,7 @@ describe('AppShell', () => {
 
     expect(wrapper.find('[data-testid="nav-sales-by-cost"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="nav-sales-by-lsp"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="nav-order-in-progress"]').exists()).toBe(true)
     wrapper.unmount()
   })
 

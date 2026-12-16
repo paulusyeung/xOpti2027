@@ -116,6 +116,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { permission: PermissionNames.ReportFinancial, title: 'Sales by LSP' },
   },
   {
+    path: '/admin/olap/order-in-progress',
+    name: 'olap-order-in-progress',
+    component: () => import('@/features/analytics/OrderInProgressPage.vue'),
+    meta: { permission: PermissionNames.ReportFinancial, title: 'Order In Progress' },
+  },
+  {
     path: '/admin/wholesale/returns',
     name: 'wholesale-returns',
     component: () => import('@/features/wholesale/WholesaleReturnPage.vue'),

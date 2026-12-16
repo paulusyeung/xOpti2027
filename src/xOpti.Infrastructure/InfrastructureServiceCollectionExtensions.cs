@@ -165,6 +165,8 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfOlapSalesByCostStore>();
         services.AddScoped<xOpti.Application.Reporting.IOlapSalesByLspStore,
             Repositories.EfOlapSalesByLspStore>();
+        services.AddScoped<xOpti.Application.Reporting.IOlapOrderInProgressStore,
+            Repositories.EfOlapOrderInProgressStore>();
         services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByNoStore,
             Repositories.EfWholesalesSummaryByNoStore>();
         services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByNoExportWriter,

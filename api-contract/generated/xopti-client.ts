@@ -3531,6 +3531,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/olap-order-in-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OlapOrderInProgressDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -11254,6 +11292,34 @@ export interface components {
             unitAmount: components["schemas"]["Money"];
             amount: components["schemas"]["Money"];
             taxCode: null | string;
+        };
+        OlapOrderInProgressDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["OlapOrderInProgressRowDto"][];
+            truncated: boolean;
+            /** Format: int32 */
+            rowCap: number | string;
+        };
+        OlapOrderInProgressRowDto: {
+            customer: string;
+            orderNo: string;
+            /** Format: int32 */
+            year: number | string;
+            /** Format: int32 */
+            quarter: number | string;
+            /** Format: int32 */
+            month: number | string;
+            /** Format: date */
+            day: string;
+            /** Format: double */
+            grossSale: number | string;
+            /** Format: double */
+            deposit: number | string;
+            /** Format: double */
+            balance: number | string;
         };
         OlapSalesByCostDto: {
             /** Format: date */

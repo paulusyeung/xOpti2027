@@ -138,7 +138,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         permission: PermissionNames.ReportFinancial,
         testId: 'nav-sales-by-lsp',
       },
-      { to: '/admin/reports', title: 'Order In Progress', icon: 'mdi-progress-clock', permission: PermissionNames.ReportFinancial },
+      { to: '/admin/olap/order-in-progress', title: 'Order In Progress', icon: 'mdi-progress-clock', permission: PermissionNames.ReportFinancial, testId: 'nav-order-in-progress' },
     ],
   },
   {
