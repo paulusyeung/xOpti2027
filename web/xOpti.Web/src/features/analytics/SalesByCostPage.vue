@@ -94,7 +94,8 @@ const toMenu = ref(false)
 // Department…Size on rows, Qty/Cost/Sales/Margin plus the calculated
 // Ratio field. Legacy computed Ratio as Margin*100/Sales of the
 // aggregated cells (formatted "% #.00"); here the calculated field
-// holds the fraction and the PERCENTAGE format renders it.
+// holds Margin*100/Sales and the NUMBER formatter adds the "% "
+// prefix to match the legacy display.
 const pivotConfig: Record<string, unknown> = {
   displayMode: 'grid',
   // Supplier/Brand/Model/Color/Size stay in the Fields List for users
@@ -109,7 +110,8 @@ const pivotConfig: Record<string, unknown> = {
     {
       field: 'Ratio',
       aggregation: 'SUM',
-      format: { category: 'PERCENTAGE', decimal: 2 },
+      format: { category: 'NUMBER', decimal: 2, separatorFlag: true },
+      formatter: ratioFormatter,
     },
   ],
   grid: { compactForm: false },
@@ -120,7 +122,14 @@ const pivotConfig: Record<string, unknown> = {
   expandCols: false,
 }
 
-const calculatedFields = [{ name: 'Ratio', formula: '{Margin}/{Sales}' }]
+const calculatedFields = [{ name: 'Ratio', formula: '{Margin}*100/{Sales}' }]
+
+// Legacy Ratio display: "% #.00" (percent sign prefix, two decimals).
+function ratioFormatter(value: unknown): string {
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return ''
+  return `% ${amount.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
 
 function todayIso(value: Date): string {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`

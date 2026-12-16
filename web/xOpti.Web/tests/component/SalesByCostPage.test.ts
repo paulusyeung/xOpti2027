@@ -84,7 +84,9 @@ describe('SalesByCostPage', () => {
     expect(config.columns).toEqual(['Year', 'Quarter', 'Month'])
     const values = config.values as Array<Record<string, unknown>>
     expect(values.map((value) => value.field)).toEqual(['Qty', 'Cost', 'Sales', 'Margin', 'Ratio'])
-    expect(values.at(-1)?.format).toEqual({ category: 'PERCENTAGE', decimal: 2 })
+    expect(values.at(-1)?.format).toEqual({ category: 'NUMBER', decimal: 2, separatorFlag: true })
+    expect(typeof values.at(-1)?.formatter).toBe('function')
+    expect((values.at(-1)?.formatter as (value: unknown) => string)(75.05)).toBe('% 75.05')
     wrapper.unmount()
   })
 

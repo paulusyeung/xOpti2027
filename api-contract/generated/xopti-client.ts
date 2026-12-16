@@ -3493,6 +3493,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory-reports/olap-sales-by-lsp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OlapSalesByLspDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/short/export": {
         parameters: {
             query?: never;
@@ -11246,6 +11284,40 @@ export interface components {
             qty: number | string;
             /** Format: double */
             cost: number | string;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            margin: number | string;
+        };
+        OlapSalesByLspDto: {
+            /** Format: date */
+            dateFrom: string;
+            /** Format: date */
+            dateTo: string;
+            rows: components["schemas"]["OlapSalesByLspRowDto"][];
+            truncated: boolean;
+            /** Format: int32 */
+            rowCap: number | string;
+        };
+        OlapSalesByLspRowDto: {
+            department: string;
+            class: string;
+            category: string;
+            supplier: string;
+            brand: string;
+            model: string;
+            color: string;
+            size: string;
+            /** Format: int32 */
+            year: number | string;
+            /** Format: int32 */
+            month: number | string;
+            /** Format: int32 */
+            quarter: number | string;
+            /** Format: int32 */
+            qty: number | string;
+            /** Format: double */
+            lsp: number | string;
             /** Format: double */
             sales: number | string;
             /** Format: double */

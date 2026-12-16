@@ -163,6 +163,8 @@ public static class InfrastructureServiceCollectionExtensions
             Documents.ClosedXmlSalesReportWriter>();
         services.AddScoped<xOpti.Application.Reporting.IOlapSalesByCostStore,
             Repositories.EfOlapSalesByCostStore>();
+        services.AddScoped<xOpti.Application.Reporting.IOlapSalesByLspStore,
+            Repositories.EfOlapSalesByLspStore>();
         services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByNoStore,
             Repositories.EfWholesalesSummaryByNoStore>();
         services.AddScoped<xOpti.Application.Reporting.IWholesalesSummaryByNoExportWriter,

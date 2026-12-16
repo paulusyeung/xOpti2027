@@ -1492,6 +1492,22 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
         .Produces<OlapSalesByCostDto>();
 
+        v1.MapGet("/admin/inventory-reports/olap-sales-by-lsp", async (
+            DateOnly? dateFrom,
+            DateOnly? dateTo,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetOlapSalesByLspQuery(
+                    dateFrom ?? OlapSalesByLspDefaults.From,
+                    dateTo ?? OlapSalesByLspDefaults.To),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces<OlapSalesByLspDto>();
+
         v1.MapGet("/admin/inventory-reports/short/export", async (
             string? department,
             string? @class,

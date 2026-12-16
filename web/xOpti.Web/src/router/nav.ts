@@ -132,7 +132,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         testId: 'nav-sales-by-cost',
       },
       {
-        to: '/admin/reports',
+        to: '/admin/olap/sales-by-lsp',
         title: 'Sales by LSP',
         icon: 'mdi-chart-areaspline',
         permission: PermissionNames.ReportFinancial,
