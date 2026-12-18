@@ -1309,9 +1309,15 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                         });
                     });
 
-                    header.Item().PaddingTop(7).Text(
-                        "The Optical Centre, Richmond - Stock Received Journal")
-                        .Bold().FontSize(11);
+                    header.Item().PaddingTop(7).Text(text =>
+                    {
+                        text.Span("The Optical Centre, Richmond - Stock Received Journal")
+                            .Bold().FontSize(11);
+                        if (!string.IsNullOrWhiteSpace(report.StatusText))
+                        {
+                            text.Span($"    Status: {report.StatusText}").Bold().FontSize(11);
+                        }
+                    });
 
                     header.Item().PaddingTop(37).Table(table =>
                     {

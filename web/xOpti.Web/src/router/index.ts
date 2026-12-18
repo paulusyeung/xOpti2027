@@ -438,6 +438,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { permission: PermissionNames.InventoryReceive, title: 'Purchasing' },
   },
   {
+    path: '/admin/stock-received',
+    name: 'stock-received',
+    component: () => import('@/features/admin/StockReceivedPage.vue'),
+    meta: { permission: PermissionNames.InventoryReceive, title: 'Stock Received' },
+  },
+  {
     path: '/admin/stock-ops',
     name: 'stock-ops',
     component: () => import('@/features/admin/StockOpsPage.vue'),

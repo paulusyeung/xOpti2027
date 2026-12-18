@@ -118,12 +118,18 @@ public sealed class TestClient : IDisposable
         return response;
     }
 
-    public async Task<HttpResponseMessage> PutAsync(string path, object body)
+    public async Task<HttpResponseMessage> PutAsync(
+        string path, object body, string? idempotencyKey = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Put, path)
         {
             Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"),
         };
+
+        if (idempotencyKey is not null)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
+        }
 
         if (CsrfToken is not null)
         {

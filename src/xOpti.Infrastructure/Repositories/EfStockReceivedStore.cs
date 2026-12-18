@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using xOpti.Application.Reporting;
+using xOpti.Domain.Values;
 using xOpti.Infrastructure.Persistence;
 
 namespace xOpti.Infrastructure.Repositories;
@@ -80,6 +81,7 @@ public sealed class EfStockReceivedStore(XOptiDbContext context) : IStockReceive
             header.TaxA.Amount,
             freight,
             header.TotalAmount.Amount,
-            lines);
+            lines,
+            TxStatus.Describe("SR", header.Status));
     }
 }

@@ -37,6 +37,8 @@ public class TxHeader
 
     public Money TaxC { get; set; }
 
+    public Money OtherCharges { get; set; }
+
     public Money GrossSale { get; set; }
 
     public Money SalesDiscount { get; set; }

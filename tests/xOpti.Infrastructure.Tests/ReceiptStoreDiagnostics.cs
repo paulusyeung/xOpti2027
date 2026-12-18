@@ -39,6 +39,7 @@ public class ReceiptStoreDiagnostics(PostgresFixture fixture)
         await store.PostAsync(new ReceiptPosting(
             "SR99990001", "00000101", "0001", "01",
             new[] { new ReceiveStockLine("DIAG0001", "DIAG-LOT", 1, 4.3650m, 0m, 0m, "N") },
-            4.3650m, 0m, 1), CancellationToken.None);
+            4.3650m, 0m, 1,
+            null, null, null, null, 0m, DateOnly.FromDateTime(DateTime.Today)), CancellationToken.None);
     }
 }

@@ -35,6 +35,7 @@ public static class LegacyMapping
             MoneyProp(e, x => x.TaxA, "tax_a");
             MoneyProp(e, x => x.TaxB, "tax_b");
             MoneyProp(e, x => x.TaxC, "tax_c");
+            MoneyProp(e, x => x.OtherCharges, "other_charges");
             MoneyProp(e, x => x.GrossSale, "gross_sale");
             MoneyProp(e, x => x.SalesDiscount, "sales_discount");
             MoneyProp(e, x => x.TotalAmount, "total_amount");

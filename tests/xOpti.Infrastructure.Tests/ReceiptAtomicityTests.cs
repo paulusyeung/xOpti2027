@@ -48,7 +48,8 @@ public class ReceiptAtomicityTests(PostgresFixture fixture)
                     await store.PostAsync(new ReceiptPosting(
                         txNumber, "00000999", "0001", "01",
                         new[] { new ReceiveStockLine(sku, lotNo, 5, 4.3650m, 0m, 0m, "N") },
-                        21.8250m, 0m, 5), ct);
+                        21.8250m, 0m, 5,
+                        null, null, null, null, 0m, DateOnly.FromDateTime(DateTime.Today)), ct);
                     throw new InvalidOperationException("forced posting failure");
                 }, CancellationToken.None));
         }

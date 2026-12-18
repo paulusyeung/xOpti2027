@@ -234,6 +234,8 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfValuationStore>();
         services.AddScoped<xOpti.Application.Purchasing.ReceiveStock.IReceiptStore,
             Repositories.EfReceiptStore>();
+        services.AddScoped<xOpti.Application.Purchasing.ReceiveStock.IReceivingDirectory,
+            Repositories.EfReceivingDirectory>();
         services.AddScoped<xOpti.Application.Purchasing.RejectStock.IRejectStockStore,
             Repositories.EfRejectStockStore>();
         services.AddScoped<xOpti.Application.Inventory.AdjustStock.IAdjustmentStore,

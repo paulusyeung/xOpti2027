@@ -21,7 +21,8 @@ public sealed record StockReceivedReport(
     decimal AllTax,
     decimal Freight,
     decimal GrossPurchase,
-    IReadOnlyList<StockReceivedLine> Lines)
+    IReadOnlyList<StockReceivedLine> Lines,
+    string StatusText = "")
 {
     public int TotalQty => Lines.Sum(line => line.Qty);
 

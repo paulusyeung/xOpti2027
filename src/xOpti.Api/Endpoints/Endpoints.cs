@@ -3489,6 +3489,64 @@ public static class Endpoints
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<AdjustStockResult>(StatusCodes.Status201Created);
 
+        v1.MapGet("/purchasing/skus", async (
+            string? search,
+            int? pageSize,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new SearchReceivingSkusQuery(search, pageSize ?? 20), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<IReadOnlyList<ReceivingSkuSummaryDto>>();
+
+        v1.MapGet("/purchasing/skus/{sku}", async (
+            string sku,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetReceivingSkuQuery(sku), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<ReceivingSkuDto>();
+
+        v1.MapGet("/purchasing/staff", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ListReceivingStaffQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<IReadOnlyList<ReceivingStaffDto>>();
+
+        v1.MapGet("/purchasing/suppliers", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ListReceivingSuppliersQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<IReadOnlyList<ReceivingSupplierDto>>();
+
+        v1.MapGet("/purchasing/branches", async (
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetReceivingBranchesQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<ReceivingBranchesDto>();
+
         v1.MapPost("/purchasing/receipts", async (
             HttpContext http,
             ReceiveStockRequest request,
@@ -3498,9 +3556,13 @@ public static class Endpoints
             var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
             var lines = request.Lines.Select(line => new ReceiveStockLine(
                 line.Sku, line.LotNo, line.Quantity, line.UnitCost,
-                line.GstAmount, line.PstAmount, line.TaxCode)).ToList();
+                line.GstAmount, line.PstAmount, line.TaxCode,
+                line.MarkDownAmount ?? 0, line.MarkDownPercent ?? 0, line.UnitLsp ?? 0)).ToList();
             var result = await dispatcher.DispatchAsync(
-                new ReceiveStockCommand(request.SupplierCode, request.BranchCode, lines, key, request.Reason),
+                new ReceiveStockCommand(
+                    request.SupplierCode, request.BranchCode, lines, key, request.Reason,
+                    request.StaffCode, request.PurchaseOrderNumber, request.InvoiceNumber,
+                    request.Particulars, request.Freight ?? 0, request.ReceivedOn),
                 cancellationToken);
             return Results.Created($"/api/v1/purchasing/receipts/{result.TxNumber}", result);
         })
@@ -3526,6 +3588,74 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<RejectStockResult>(StatusCodes.Status201Created);
+
+        v1.MapGet("/purchasing/receipts/recent", async (
+            int? limit,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetRecentStockReceiptsQuery(limit ?? 5), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<IReadOnlyList<RecentStockReceiptDto>>();
+
+        v1.MapGet("/purchasing/receipts/{txNumber}", async (
+            string txNumber,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockReceiptQuery(txNumber), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<StockReceiptDto>();
+
+        v1.MapPost("/purchasing/receipts/drafts", async (
+            HttpContext http,
+            SaveStockReceiptRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
+            var result = await dispatcher.DispatchAsync(
+                ToSaveReceiptCommand(null, request, key), cancellationToken);
+            return Results.Created($"/api/v1/purchasing/receipts/{result.TxNumber}", result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .AddEndpointFilter<IdempotencyKeyFilter>()
+        .Produces<StockReceiptDto>(StatusCodes.Status201Created);
+
+        v1.MapPut("/purchasing/receipts/drafts/{txNumber}", async (
+            string txNumber,
+            HttpContext http,
+            SaveStockReceiptRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
+            var result = await dispatcher.DispatchAsync(
+                ToSaveReceiptCommand(txNumber, request, key), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .AddEndpointFilter<IdempotencyKeyFilter>()
+        .Produces<StockReceiptDto>();
+
+        v1.MapPost("/purchasing/receipts/{txNumber}/post", async (
+            string txNumber,
+            PostStockReceiptRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new PostStockReceiptCommand(txNumber, request.BranchCode), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<StockReceiptDto>();
 
         // Financial reference endpoint: idempotency key enforced by filter,
         // forwarded to the command; replay/conflict semantics live in the
@@ -3557,6 +3687,17 @@ public static class Endpoints
             ResponseWriter = (http, report) => http.Response.WriteAsync(report.Status.ToString()),
         }).AllowAnonymous();
     }
+
+    private static SaveStockReceiptCommand ToSaveReceiptCommand(
+        string? txNumber, SaveStockReceiptRequest request, string? key) =>
+        new(txNumber, request.SupplierCode, request.StaffCode, request.PurchaseOrderNumber,
+            request.InvoiceNumber, request.Particulars, request.Freight ?? 0,
+            request.ReceivedOn ?? DateOnly.FromDateTime(DateTime.Today),
+            request.Lines.Select(line => new SaveStockReceiptLine(
+                line.Sku, line.LotNo, line.Qty, line.UnitCost, line.MarkDownAmount ?? 0,
+                line.MarkDownPercent ?? 0, line.UnitLsp ?? 0, line.TaxCode ?? "N",
+                line.GstAmount ?? 0, line.PstAmount ?? 0)).ToList(),
+            key, request.TaxAmount ?? 0);
 }
 
 public sealed record SignInRequest(string? Username, string? Password);
@@ -3812,11 +3953,26 @@ public sealed record RejectStockRequest(
 
 public sealed record ReceiveStockLineRequest(
     string Sku, string LotNo, int Quantity, decimal UnitCost,
-    decimal GstAmount, decimal PstAmount, string TaxCode);
+    decimal GstAmount, decimal PstAmount, string TaxCode,
+    decimal? MarkDownAmount = null, double? MarkDownPercent = null, decimal? UnitLsp = null);
 
 public sealed record ReceiveStockRequest(
     string SupplierCode, string BranchCode, string Reason,
-    IReadOnlyList<ReceiveStockLineRequest> Lines);
+    IReadOnlyList<ReceiveStockLineRequest> Lines,
+    string? StaffCode = null, string? PurchaseOrderNumber = null, string? InvoiceNumber = null,
+    string? Particulars = null, decimal? Freight = null, DateOnly? ReceivedOn = null);
+
+public sealed record SaveStockReceiptLineRequest(
+    string Sku, string LotNo, int Qty, decimal UnitCost,
+    decimal? MarkDownAmount = null, double? MarkDownPercent = null, decimal? UnitLsp = null,
+    string? TaxCode = null, decimal? GstAmount = null, decimal? PstAmount = null);
+
+public sealed record SaveStockReceiptRequest(
+    string SupplierCode, string? StaffCode, string? PurchaseOrderNumber, string? InvoiceNumber,
+    string? Particulars, decimal? Freight, DateOnly? ReceivedOn,
+    IReadOnlyList<SaveStockReceiptLineRequest> Lines, decimal? TaxAmount = null);
+
+public sealed record PostStockReceiptRequest(string BranchCode);
 
 public sealed record CreateSkuRequest(
     string Sku, string Name, string DepartmentCode, string ClassCode, string CategoryCode,

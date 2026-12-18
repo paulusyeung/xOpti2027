@@ -9440,6 +9440,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchasing/skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceivingSkuSummaryDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/skus/{sku}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sku: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceivingSkuDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceivingStaffDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceivingSupplierDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceivingBranchesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchasing/receipts": {
         parameters: {
             query?: never;
@@ -9508,6 +9688,201 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["RejectStockResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/receipts/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecentStockReceiptDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/receipts/{txNumber}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockReceiptDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/receipts/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveStockReceiptRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockReceiptDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/receipts/drafts/{txNumber}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveStockReceiptRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockReceiptDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/receipts/{txNumber}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PostStockReceiptRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockReceiptDto"];
                     };
                 };
             };
@@ -11758,6 +12133,9 @@ export interface components {
             sessionId: null | number | string;
             reason: string;
         };
+        PostStockReceiptRequest: {
+            branchCode: string;
+        };
         PostStockTakeRequest: {
             reason: string;
         };
@@ -11902,12 +12280,26 @@ export interface components {
             /** Format: double */
             pstAmount: number | string;
             taxCode: string;
+            /** Format: double */
+            markDownAmount?: null | number | string;
+            /** Format: double */
+            markDownPercent?: null | number | string;
+            /** Format: double */
+            unitLsp?: null | number | string;
         };
         ReceiveStockRequest: {
             supplierCode: string;
             branchCode: string;
             reason: string;
             lines: components["schemas"]["ReceiveStockLineRequest"][];
+            staffCode?: null | string;
+            purchaseOrderNumber?: null | string;
+            invoiceNumber?: null | string;
+            particulars?: null | string;
+            /** Format: double */
+            freight?: null | number | string;
+            /** Format: date */
+            receivedOn?: null | string;
         };
         ReceiveStockResult: {
             txNumber: string;
@@ -11918,6 +12310,74 @@ export interface components {
             totalCost: number | string;
             /** Format: double */
             totalTax: number | string;
+        };
+        ReceivingBranchDto: {
+            code: string;
+            name: string;
+        };
+        ReceivingBranchesDto: {
+            defaultBranchCode: null | string;
+            branches: components["schemas"]["ReceivingBranchDto"][];
+        };
+        ReceivingSkuDto: {
+            sku: string;
+            name: null | string;
+            departmentName: null | string;
+            className: null | string;
+            categoryName: null | string;
+            supplierCode: null | string;
+            supplierName: null | string;
+            brandCode: null | string;
+            brandDescription: null | string;
+            materialCode: null | string;
+            materialDescription: null | string;
+            model: null | string;
+            color: null | string;
+            size: null | string;
+            /** Format: double */
+            sphere: null | number | string;
+            /** Format: double */
+            cylinder: null | number | string;
+            /** Format: double */
+            baseCurve: null | number | string;
+            /** Format: int32 */
+            bridge: null | number | string;
+            /** Format: int32 */
+            temple: null | number | string;
+            /** Format: int32 */
+            qtyOnHand: number | string;
+            /** Format: double */
+            averageCost: number | string;
+            /** Format: double */
+            retailPrice: number | string;
+            /** Format: double */
+            leastSellingPrice: number | string;
+            lotTracked: boolean;
+        };
+        ReceivingSkuSummaryDto: {
+            sku: string;
+            name: null | string;
+            brandDescription: null | string;
+            categoryName: null | string;
+        };
+        ReceivingStaffDto: {
+            code: string;
+            fullName: string;
+        };
+        ReceivingSupplierDto: {
+            code: string;
+            name: string;
+        };
+        RecentStockReceiptDto: {
+            txNumber: string;
+            status: string;
+            statusText: string;
+            /** Format: date */
+            dateOfEntry: string;
+            /** Format: double */
+            totalCost: number | string;
+            supplierCode: null | string;
+            supplierName: null | string;
         };
         ReconciliationRowDto: {
             sku: string;
@@ -12396,6 +12856,39 @@ export interface components {
             contacts: components["schemas"]["ContactDetailInput"][];
             reason: string;
         };
+        SaveStockReceiptLineRequest: {
+            sku: string;
+            lotNo: string;
+            /** Format: int32 */
+            qty: number | string;
+            /** Format: double */
+            unitCost: number | string;
+            /** Format: double */
+            markDownAmount?: null | number | string;
+            /** Format: double */
+            markDownPercent?: null | number | string;
+            /** Format: double */
+            unitLsp?: null | number | string;
+            taxCode?: null | string;
+            /** Format: double */
+            gstAmount?: null | number | string;
+            /** Format: double */
+            pstAmount?: null | number | string;
+        };
+        SaveStockReceiptRequest: {
+            supplierCode: string;
+            staffCode: null | string;
+            purchaseOrderNumber: null | string;
+            invoiceNumber: null | string;
+            particulars: null | string;
+            /** Format: double */
+            freight: null | number | string;
+            /** Format: date */
+            receivedOn: null | string;
+            lines: components["schemas"]["SaveStockReceiptLineRequest"][];
+            /** Format: double */
+            taxAmount?: null | number | string;
+        };
         SetBranchRequest: {
             branchCode: null | string;
             reason: string;
@@ -12647,6 +13140,53 @@ export interface components {
             amount: components["schemas"]["Money"];
             remarks: null | string;
             taxCode: null | string;
+        };
+        StockReceiptDto: {
+            txNumber: string;
+            controlNumber: string;
+            status: string;
+            statusText: string;
+            /** Format: date */
+            receivedOn: string;
+            staffCode: null | string;
+            supplierCode: null | string;
+            purchaseOrderNumber: null | string;
+            invoiceNumber: null | string;
+            particulars: null | string;
+            /** Format: double */
+            freight: number | string;
+            /** Format: int32 */
+            totalQuantity: number | string;
+            /** Format: double */
+            netPurchase: number | string;
+            /** Format: double */
+            totalTax: number | string;
+            /** Format: double */
+            grossPurchase: number | string;
+            lines: components["schemas"]["StockReceiptLineDto"][];
+        };
+        StockReceiptLineDto: {
+            /** Format: int32 */
+            rowNo: number | string;
+            sku: string;
+            lotNo: string;
+            /** Format: int32 */
+            qty: number | string;
+            /** Format: double */
+            unitCost: number | string;
+            /** Format: double */
+            markDownAmount: number | string;
+            /** Format: double */
+            markDownPercent: number | string;
+            /** Format: double */
+            unitLsp: number | string;
+            taxCode: string;
+            /** Format: double */
+            gstAmount: number | string;
+            /** Format: double */
+            pstAmount: number | string;
+            /** Format: double */
+            amount: number | string;
         };
         StockReceivedBySupplierDto: {
             /** Format: date */
