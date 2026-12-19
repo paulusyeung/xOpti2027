@@ -35,9 +35,9 @@ public static class TxStatus
             InvoiceRefunded => "Refunded",
             _ => status ?? string.Empty,
         },
-        // Legacy stock receipts predate the draft/post split and carry
-        // no status; they were posted when they were saved.
-        "SR" => status switch
+        // Legacy stock receipts and rejections predate the draft/post
+        // split and carry no status; they were posted when saved.
+        "SR" or "RJ" => status switch
         {
             Draft => "Draft",
             Posted => "Posted",

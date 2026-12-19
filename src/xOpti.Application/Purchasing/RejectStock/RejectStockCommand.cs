@@ -38,6 +38,14 @@ public interface IRejectStockStore
     Task<int> AvailableQuantityAsync(string sku, string lotNo, CancellationToken ct);
     Task<string> NextInventoryControlNumberAsync(CancellationToken ct);
     Task PostAsync(RejectPosting posting, CancellationToken ct);
+    Task<bool> SupplierExistsAsync(string supplierCode, CancellationToken ct);
+    Task<bool> BranchExistsAsync(string branchCode, CancellationToken ct);
+    Task<bool> StaffExistsAsync(string staffCode, CancellationToken ct);
+    Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct);
+    Task<RejectDocumentDto?> FindDocumentAsync(string txNumber, CancellationToken ct);
+    Task<RejectDocumentDto> SaveDraftAsync(RejectDraft draft, CancellationToken ct);
+    Task<RejectDocumentDto> PostDraftAsync(string txNumber, string branchCode, CancellationToken ct);
+    Task<IReadOnlyList<RecentRejectDocumentDto>> ListRecentAsync(int limit, CancellationToken ct);
 }
 
 public sealed class RejectStockCommandValidator : AbstractValidator<RejectStockCommand>

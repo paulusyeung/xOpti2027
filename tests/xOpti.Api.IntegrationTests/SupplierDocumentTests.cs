@@ -99,7 +99,9 @@ public sealed class SupplierDocumentTests(ApiPostgresFixture fixture)
 
         await using (var verify = fixture.NewContext())
         {
-            Assert.Equal(999.0000m, (await verify.SupplierSummaries.SingleAsync(row =>
+            // Posting now mirrors the legacy OLTP_IC summary update: the
+            // seeded 999 is increased by this receipt's 17.46.
+            Assert.Equal(1016.4600m, (await verify.SupplierSummaries.SingleAsync(row =>
                 row.SupplierCode == "0001" && row.Year == monthStart.Year && row.Month == monthStart.Month)).AmountPurchased);
             Assert.True(await verify.AuditLogs.CountAsync(row =>
                 row.Action == "supplier-document.reprint" && row.EntityId == srNumber) >= 1);

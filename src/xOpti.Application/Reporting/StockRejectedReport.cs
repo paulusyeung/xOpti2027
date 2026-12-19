@@ -22,7 +22,8 @@ public sealed record StockRejectedReport(
     string? StaffCode,
     string? PurchaseNumber,
     string? SupplierName,
-    IReadOnlyList<StockRejectedLine> Lines)
+    IReadOnlyList<StockRejectedLine> Lines,
+    string StatusText = "")
 {
     public int TotalQty => Lines.Sum(line => line.Qty);
 

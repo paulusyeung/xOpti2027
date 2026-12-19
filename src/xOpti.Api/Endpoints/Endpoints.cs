@@ -3589,6 +3589,74 @@ public static class Endpoints
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<RejectStockResult>(StatusCodes.Status201Created);
 
+        v1.MapGet("/purchasing/rejections/recent", async (
+            int? limit,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetRecentRejectDocumentsQuery(limit ?? 5), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<IReadOnlyList<RecentRejectDocumentDto>>();
+
+        v1.MapGet("/purchasing/rejections/{txNumber}", async (
+            string txNumber,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetRejectDocumentQuery(txNumber), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<RejectDocumentDto>();
+
+        v1.MapPost("/purchasing/rejections/drafts", async (
+            HttpContext http,
+            SaveRejectDocumentRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
+            var result = await dispatcher.DispatchAsync(
+                ToSaveRejectCommand(null, request, key), cancellationToken);
+            return Results.Created($"/api/v1/purchasing/rejections/{result.TxNumber}", result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .AddEndpointFilter<IdempotencyKeyFilter>()
+        .Produces<RejectDocumentDto>(StatusCodes.Status201Created);
+
+        v1.MapPut("/purchasing/rejections/drafts/{txNumber}", async (
+            string txNumber,
+            HttpContext http,
+            SaveRejectDocumentRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
+            var result = await dispatcher.DispatchAsync(
+                ToSaveRejectCommand(txNumber, request, key), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .AddEndpointFilter<IdempotencyKeyFilter>()
+        .Produces<RejectDocumentDto>();
+
+        v1.MapPost("/purchasing/rejections/{txNumber}/post", async (
+            string txNumber,
+            PostRejectDocumentRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new PostRejectDocumentCommand(txNumber, request.BranchCode), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .Produces<RejectDocumentDto>();
+
         v1.MapGet("/purchasing/receipts/recent", async (
             int? limit,
             IRequestDispatcher dispatcher,
@@ -3698,6 +3766,15 @@ public static class Endpoints
                 line.MarkDownPercent ?? 0, line.UnitLsp ?? 0, line.TaxCode ?? "N",
                 line.GstAmount ?? 0, line.PstAmount ?? 0)).ToList(),
             key, request.TaxAmount ?? 0);
+
+    private static SaveRejectDocumentCommand ToSaveRejectCommand(
+        string? txNumber, SaveRejectDocumentRequest request, string? key) =>
+        new(txNumber, request.SupplierCode, request.StaffCode, request.OriginalInvoiceNumber,
+            request.Particulars,
+            request.RejectedOn ?? DateOnly.FromDateTime(DateTime.Today),
+            request.Lines.Select(line => new SaveRejectDocumentLine(
+                line.Sku, line.Qty, line.UnitAmount)).ToList(),
+            key);
 }
 
 public sealed record SignInRequest(string? Username, string? Password);
@@ -3973,6 +4050,15 @@ public sealed record SaveStockReceiptRequest(
     IReadOnlyList<SaveStockReceiptLineRequest> Lines, decimal? TaxAmount = null);
 
 public sealed record PostStockReceiptRequest(string BranchCode);
+
+public sealed record SaveRejectDocumentLineRequest(string Sku, int Qty, decimal UnitAmount);
+
+public sealed record SaveRejectDocumentRequest(
+    string SupplierCode, string? StaffCode, string? OriginalInvoiceNumber,
+    string? Particulars, DateOnly? RejectedOn,
+    IReadOnlyList<SaveRejectDocumentLineRequest> Lines);
+
+public sealed record PostRejectDocumentRequest(string BranchCode);
 
 public sealed record CreateSkuRequest(
     string Sku, string Name, string DepartmentCode, string ClassCode, string CategoryCode,

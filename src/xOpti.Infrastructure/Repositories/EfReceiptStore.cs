@@ -79,6 +79,13 @@ public sealed class EfReceiptStore(XOptiDbContext context) : IReceiptStore
                 line.Sku, lotNo, line.Quantity, line.UnitCost, detail.Amount.Amount, ct);
         }
 
+        await StockSummaryPosting.ApplyAsync(context, TransactionType.StockReceived,
+            posting.SupplierCode, posting.ReceivedOn,
+            posting.Lines.Select(line => new StockSummaryPosting.SummaryLine(
+                line.Sku, line.Quantity,
+                decimal.Round((line.UnitCost - line.MarkDownAmount) * line.Quantity, 4))).ToList(),
+            ct);
+
         await context.SaveChangesAsync(ct);
     }
 
@@ -236,6 +243,11 @@ public sealed class EfReceiptStore(XOptiDbContext context) : IReceiptStore
         }
 
         header.Status = TxStatus.Posted;
+        await StockSummaryPosting.ApplyAsync(context, TransactionType.StockReceived,
+            header.SupplierCode, DateOnly.FromDateTime(header.DateOfEntry.UtcDateTime),
+            details.Select(detail => new StockSummaryPosting.SummaryLine(
+                detail.Sku, detail.Qty, detail.Amount.Amount)).ToList(),
+            ct);
         await context.SaveChangesAsync(ct);
         return MapReceipt(header, details, staffCode);
     }

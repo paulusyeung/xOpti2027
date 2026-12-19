@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using xOpti.Application.Reporting;
+using xOpti.Domain.Values;
 using xOpti.Infrastructure.Persistence;
 
 namespace xOpti.Infrastructure.Repositories;
@@ -88,6 +89,7 @@ public sealed class EfStockRejectedStore(XOptiDbContext context) : IStockRejecte
             staffCode,
             header.RefNumber,
             supplierName,
-            lines);
+            lines,
+            TxStatus.Describe("RJ", header.Status));
     }
 }

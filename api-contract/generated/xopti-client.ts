@@ -9698,6 +9698,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchasing/rejections/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecentRejectDocumentDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rejections/{txNumber}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RejectDocumentDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rejections/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveRejectDocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RejectDocumentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rejections/drafts/{txNumber}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveRejectDocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RejectDocumentDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rejections/{txNumber}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PostRejectDocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RejectDocumentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchasing/receipts/recent": {
         parameters: {
             query?: never;
@@ -12112,6 +12307,9 @@ export interface components {
             /** Format: double */
             taxBRate: number | string;
         };
+        PostRejectDocumentRequest: {
+            branchCode: string;
+        };
         PostRetailInvoiceRequest: {
             /** Format: int32 */
             customerId: number | string;
@@ -12368,6 +12566,17 @@ export interface components {
             code: string;
             name: string;
         };
+        RecentRejectDocumentDto: {
+            txNumber: string;
+            status: string;
+            statusText: string;
+            /** Format: date */
+            dateOfEntry: string;
+            /** Format: double */
+            totalAmount: number | string;
+            supplierCode: null | string;
+            supplierName: null | string;
+        };
         RecentStockReceiptDto: {
             txNumber: string;
             status: string;
@@ -12482,6 +12691,34 @@ export interface components {
             /** Format: int32 */
             quantity: number | string;
             restock: boolean;
+        };
+        RejectDocumentDto: {
+            txNumber: string;
+            controlNumber: string;
+            status: string;
+            statusText: string;
+            /** Format: date */
+            rejectedOn: string;
+            staffCode: null | string;
+            supplierCode: null | string;
+            originalInvoiceNumber: null | string;
+            particulars: null | string;
+            /** Format: int32 */
+            totalQty: number | string;
+            /** Format: double */
+            totalAmount: number | string;
+            lines: components["schemas"]["RejectDocumentLineDto"][];
+        };
+        RejectDocumentLineDto: {
+            /** Format: int32 */
+            rowNo: number | string;
+            sku: string;
+            /** Format: int32 */
+            qty: number | string;
+            /** Format: double */
+            unitAmount: number | string;
+            /** Format: double */
+            amount: number | string;
         };
         RejectStockLineRequest: {
             sku: string;
@@ -12855,6 +13092,22 @@ export interface components {
             lenses: components["schemas"]["LensDetailInput"][];
             contacts: components["schemas"]["ContactDetailInput"][];
             reason: string;
+        };
+        SaveRejectDocumentLineRequest: {
+            sku: string;
+            /** Format: int32 */
+            qty: number | string;
+            /** Format: double */
+            unitAmount: number | string;
+        };
+        SaveRejectDocumentRequest: {
+            supplierCode: string;
+            staffCode: null | string;
+            originalInvoiceNumber: null | string;
+            particulars: null | string;
+            /** Format: date */
+            rejectedOn: null | string;
+            lines: components["schemas"]["SaveRejectDocumentLineRequest"][];
         };
         SaveStockReceiptLineRequest: {
             sku: string;

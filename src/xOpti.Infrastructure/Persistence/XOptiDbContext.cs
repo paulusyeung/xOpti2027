@@ -173,6 +173,10 @@ public class XOptiDbContext(DbContextOptions<XOptiDbContext> options)
 
     public DbSet<SupplierSummary> SupplierSummaries => Set<SupplierSummary>();
 
+    public DbSet<InvtSummaryRow> InvtSummaries => Set<InvtSummaryRow>();
+
+    public DbSet<CategorySummaryRow> CategorySummaries => Set<CategorySummaryRow>();
+
     public DbSet<Identity.LegacyStaffRow> LegacyStaff => Set<Identity.LegacyStaffRow>();
 
     public DbSet<Identity.LegacyUserRow> LegacyUsers => Set<Identity.LegacyUserRow>();

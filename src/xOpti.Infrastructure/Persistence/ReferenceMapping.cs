@@ -256,6 +256,39 @@ public static class ReferenceMapping
             e.Property(x => x.AmountRejected).HasColumnName("amt_rejected");
         });
 
+        mb.Entity<InvtSummaryRow>(e =>
+        {
+            e.ToTable("invt_summary", t => t.ExcludeFromMigrations());
+            e.HasKey(x => new { x.Sku, x.Year, x.Month, x.FirstDateOfMonth });
+            e.Property(x => x.Sku).HasColumnName("sku");
+            e.Property(x => x.Year).HasColumnName("year");
+            e.Property(x => x.Month).HasColumnName("month");
+            e.Property(x => x.FirstDateOfMonth).HasColumnName("first_date_of_month")
+                .HasColumnType("timestamp without time zone");
+            e.Property(x => x.QtyCd).HasColumnName("qty_cd");
+            e.Property(x => x.AmountCd).HasColumnName("amt_cd");
+            e.Property(x => x.QtyRejected).HasColumnName("qty_rejected");
+            e.Property(x => x.AmountRejected).HasColumnName("amt_rejected");
+        });
+
+        mb.Entity<CategorySummaryRow>(e =>
+        {
+            e.ToTable("category_summary", t => t.ExcludeFromMigrations());
+            e.HasKey(x => new { x.DepartmentCode, x.ClassCode, x.CategoryCode,
+                x.Year, x.Month, x.FirstDateOfMonth });
+            e.Property(x => x.DepartmentCode).HasColumnName("department_code");
+            e.Property(x => x.ClassCode).HasColumnName("class_code");
+            e.Property(x => x.CategoryCode).HasColumnName("category_code");
+            e.Property(x => x.Year).HasColumnName("year");
+            e.Property(x => x.Month).HasColumnName("month");
+            e.Property(x => x.FirstDateOfMonth).HasColumnName("first_date_of_month")
+                .HasColumnType("timestamp without time zone");
+            e.Property(x => x.QtyCd).HasColumnName("qty_cd");
+            e.Property(x => x.AmountCd).HasColumnName("amt_cd");
+            e.Property(x => x.QtyRejected).HasColumnName("qty_rejected");
+            e.Property(x => x.AmountRejected).HasColumnName("amt_rejected");
+        });
+
         mb.Entity<RetailPrice>(e =>
         {
             e.ToTable("retail_price", t => t.ExcludeFromMigrations());
