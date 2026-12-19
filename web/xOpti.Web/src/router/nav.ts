@@ -114,7 +114,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: '/admin/stock-received', title: 'Stock Received', icon: 'mdi-truck-delivery-outline', permission: PermissionNames.InventoryReceive },
       { to: '/admin/stock-rejected', title: 'Stock Rejected', icon: 'mdi-close-circle-outline', permission: PermissionNames.InventoryReceive },
-      { to: '/admin/stock-ops', title: 'Stock Adjustment', icon: 'mdi-tune-variant', permission: PermissionNames.InventoryAdjust },
+      { to: '/admin/stock-adjustment', title: 'Stock Adjustment', icon: 'mdi-tune-variant', permission: PermissionNames.InventoryAdjust },
       { to: '/admin/stock-take', title: 'Stock Take', icon: 'mdi-clipboard-check-outline', permission: PermissionNames.InventoryAdjust },
       { to: '/admin/wholesale/invoices', title: 'Wholesale Invoice', icon: 'mdi-file-document-outline', permission: PermissionNames.WholesaleInvoicePost },
       { to: '/admin/wholesale/returns', title: 'Wholesale Return', icon: 'mdi-keyboard-return', permission: PermissionNames.WholesaleInvoicePost },

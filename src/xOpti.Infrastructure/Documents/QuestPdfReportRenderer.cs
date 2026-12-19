@@ -1174,8 +1174,15 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                         });
                     });
 
-                    header.Item().PaddingTop(9).Text(
-                        "The Optical Centre, Richmond - Stock Adjustment").Bold().FontSize(11);
+                    header.Item().PaddingTop(9).Text(text =>
+                    {
+                        text.Span("The Optical Centre, Richmond - Stock Adjustment")
+                            .Bold().FontSize(11);
+                        if (!string.IsNullOrWhiteSpace(report.StatusText))
+                        {
+                            text.Span($"    Status: {report.StatusText}").Bold().FontSize(11);
+                        }
+                    });
 
                     header.Item().PaddingTop(21).Table(table =>
                     {
@@ -1215,7 +1222,9 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
                             });
                             StockAdjustmentRow(table,
                                 report.TxNumber, report.StaffCode ?? string.Empty,
-                                report.RefNumber ?? string.Empty, string.Empty, string.Empty, string.Empty);
+                                report.RefNumber ?? string.Empty,
+                                report.Particulars ?? string.Empty,
+                                string.Empty, string.Empty);
                         });
                     });
 

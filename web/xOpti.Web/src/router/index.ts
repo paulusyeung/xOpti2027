@@ -450,6 +450,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { permission: PermissionNames.InventoryReceive, title: 'Stock Rejected' },
   },
   {
+    path: '/admin/stock-adjustment',
+    name: 'stock-adjustment',
+    component: () => import('@/features/admin/StockAdjustmentPage.vue'),
+    meta: { permission: PermissionNames.InventoryAdjust, title: 'Stock Adjustment' },
+  },
+  {
     path: '/admin/stock-ops',
     name: 'stock-ops',
     component: () => import('@/features/admin/StockOpsPage.vue'),

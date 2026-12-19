@@ -92,6 +92,21 @@ internal static class StockSummaryPosting
                 inv.AmountRejected = decimal.Round(
                     (inv.AmountRejected ?? 0) + line.Amount, 4);
             }
+            else if (type == TransactionType.StockAdjustment)
+            {
+                if (line.Qty >= 0)
+                {
+                    inv.QtyAdjustedIncr = (inv.QtyAdjustedIncr ?? 0) + line.Qty;
+                    inv.AmountAdjustedIncr = decimal.Round(
+                        (inv.AmountAdjustedIncr ?? 0) + line.Amount, 4);
+                }
+                else
+                {
+                    inv.QtyAdjustedDecr = (inv.QtyAdjustedDecr ?? 0) + line.Qty;
+                    inv.AmountAdjustedDecr = decimal.Round(
+                        (inv.AmountAdjustedDecr ?? 0) + line.Amount, 4);
+                }
+            }
 
             // Category summary is keyed by the SKU's category path.
             if (!inventoryRows.TryGetValue(line.Sku, out var inventory)
@@ -126,6 +141,21 @@ internal static class StockSummaryPosting
                 cat.QtyRejected = (cat.QtyRejected ?? 0) + line.Qty;
                 cat.AmountRejected = decimal.Round(
                     (cat.AmountRejected ?? 0) + line.Amount, 4);
+            }
+            else if (type == TransactionType.StockAdjustment)
+            {
+                if (line.Qty >= 0)
+                {
+                    cat.QtyAdjustedIncr = (cat.QtyAdjustedIncr ?? 0) + line.Qty;
+                    cat.AmountAdjustedIncr = decimal.Round(
+                        (cat.AmountAdjustedIncr ?? 0) + line.Amount, 4);
+                }
+                else
+                {
+                    cat.QtyAdjustedDecr = (cat.QtyAdjustedDecr ?? 0) + line.Qty;
+                    cat.AmountAdjustedDecr = decimal.Round(
+                        (cat.AmountAdjustedDecr ?? 0) + line.Amount, 4);
+                }
             }
         }
     }

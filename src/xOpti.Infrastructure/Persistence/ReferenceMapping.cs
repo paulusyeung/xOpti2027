@@ -269,6 +269,10 @@ public static class ReferenceMapping
             e.Property(x => x.AmountCd).HasColumnName("amt_cd");
             e.Property(x => x.QtyRejected).HasColumnName("qty_rejected");
             e.Property(x => x.AmountRejected).HasColumnName("amt_rejected");
+            e.Property(x => x.QtyAdjustedIncr).HasColumnName("qty_adj_incr");
+            e.Property(x => x.AmountAdjustedIncr).HasColumnName("amt_adj_incr");
+            e.Property(x => x.QtyAdjustedDecr).HasColumnName("qty_adj_decr");
+            e.Property(x => x.AmountAdjustedDecr).HasColumnName("amt_adj_decr");
         });
 
         mb.Entity<CategorySummaryRow>(e =>
@@ -287,6 +291,10 @@ public static class ReferenceMapping
             e.Property(x => x.AmountCd).HasColumnName("amt_cd");
             e.Property(x => x.QtyRejected).HasColumnName("qty_rejected");
             e.Property(x => x.AmountRejected).HasColumnName("amt_rejected");
+            e.Property(x => x.QtyAdjustedIncr).HasColumnName("qty_adjusted_incr");
+            e.Property(x => x.AmountAdjustedIncr).HasColumnName("amt_adjusted_incr");
+            e.Property(x => x.QtyAdjustedDecr).HasColumnName("qty_adjusted_decr");
+            e.Property(x => x.AmountAdjustedDecr).HasColumnName("amt_adjusted_decr");
         });
 
         mb.Entity<RetailPrice>(e =>

@@ -41,6 +41,13 @@ public interface IAdjustmentStore
     Task<int> OnHandAsync(string sku, string branchCode, CancellationToken ct);
     Task<string> NextInventoryControlNumberAsync(CancellationToken ct);
     Task PostAsync(AdjustmentPosting posting, CancellationToken ct);
+    Task<bool> BranchExistsAsync(string branchCode, CancellationToken ct);
+    Task<bool> StaffExistsAsync(string staffCode, CancellationToken ct);
+    Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct);
+    Task<AdjustmentDocumentDto?> FindDocumentAsync(string txNumber, CancellationToken ct);
+    Task<AdjustmentDocumentDto> SaveDraftAsync(AdjustmentDraft draft, CancellationToken ct);
+    Task<AdjustmentDocumentDto> PostDraftAsync(string txNumber, string branchCode, CancellationToken ct);
+    Task<IReadOnlyList<RecentAdjustmentDocumentDto>> ListRecentAsync(int limit, CancellationToken ct);
 }
 
 public sealed class AdjustStockCommandValidator : AbstractValidator<AdjustStockCommand>

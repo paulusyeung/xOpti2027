@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using xOpti.Application.Reporting;
+using xOpti.Domain.Values;
 using xOpti.Infrastructure.Identity;
 using xOpti.Infrastructure.Persistence;
 
@@ -59,6 +60,7 @@ public sealed class EfStockAdjustmentStore(XOptiDbContext context) : IStockAdjus
             header.RefNumber,
             header.Particulars,
             staffCode,
-            lines);
+            lines,
+            TxStatus.Describe("SJ", header.Status));
     }
 }

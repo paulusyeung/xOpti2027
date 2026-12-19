@@ -15,7 +15,8 @@ public sealed record StockAdjustmentReport(
     string? RefNumber,
     string? Particulars,
     string? StaffCode,
-    IReadOnlyList<StockAdjustmentLine> Lines)
+    IReadOnlyList<StockAdjustmentLine> Lines,
+    string StatusText = "")
 {
     public int TotalQty => Lines.Sum(line => line.Qty);
 

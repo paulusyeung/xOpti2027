@@ -11,6 +11,10 @@ public class InvtSummaryRow
     public decimal? AmountCd { get; set; }
     public int? QtyRejected { get; set; }
     public decimal? AmountRejected { get; set; }
+    public int? QtyAdjustedIncr { get; set; }
+    public decimal? AmountAdjustedIncr { get; set; }
+    public int? QtyAdjustedDecr { get; set; }
+    public decimal? AmountAdjustedDecr { get; set; }
 }
 
 /// <summary>Legacy monthly category summary (AppOLTP.bas).</summary>
@@ -26,4 +30,8 @@ public class CategorySummaryRow
     public decimal? AmountCd { get; set; }
     public int? QtyRejected { get; set; }
     public decimal? AmountRejected { get; set; }
+    public int? QtyAdjustedIncr { get; set; }
+    public decimal? AmountAdjustedIncr { get; set; }
+    public int? QtyAdjustedDecr { get; set; }
+    public decimal? AmountAdjustedDecr { get; set; }
 }

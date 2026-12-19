@@ -3489,6 +3489,74 @@ public static class Endpoints
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<AdjustStockResult>(StatusCodes.Status201Created);
 
+        v1.MapGet("/inventory/adjustments/recent", async (
+            int? limit,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetRecentAdjustmentDocumentsQuery(limit ?? 5), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<IReadOnlyList<RecentAdjustmentDocumentDto>>();
+
+        v1.MapGet("/inventory/adjustments/{txNumber}", async (
+            string txNumber,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetAdjustmentDocumentQuery(txNumber), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<AdjustmentDocumentDto>();
+
+        v1.MapPost("/inventory/adjustments/drafts", async (
+            HttpContext http,
+            SaveAdjustmentDocumentRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
+            var result = await dispatcher.DispatchAsync(
+                ToSaveAdjustmentCommand(null, request, key), cancellationToken);
+            return Results.Created($"/api/v1/inventory/adjustments/{result.TxNumber}", result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .AddEndpointFilter<IdempotencyKeyFilter>()
+        .Produces<AdjustmentDocumentDto>(StatusCodes.Status201Created);
+
+        v1.MapPut("/inventory/adjustments/drafts/{txNumber}", async (
+            string txNumber,
+            HttpContext http,
+            SaveAdjustmentDocumentRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
+            var result = await dispatcher.DispatchAsync(
+                ToSaveAdjustmentCommand(txNumber, request, key), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .AddEndpointFilter<IdempotencyKeyFilter>()
+        .Produces<AdjustmentDocumentDto>();
+
+        v1.MapPost("/inventory/adjustments/{txNumber}/post", async (
+            string txNumber,
+            PostAdjustmentDocumentRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new PostAdjustmentDocumentCommand(txNumber, request.BranchCode), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<AdjustmentDocumentDto>();
+
         v1.MapGet("/purchasing/skus", async (
             string? search,
             int? pageSize,
@@ -3775,6 +3843,14 @@ public static class Endpoints
             request.Lines.Select(line => new SaveRejectDocumentLine(
                 line.Sku, line.Qty, line.UnitAmount)).ToList(),
             key);
+
+    private static SaveAdjustmentDocumentCommand ToSaveAdjustmentCommand(
+        string? txNumber, SaveAdjustmentDocumentRequest request, string? key) =>
+        new(txNumber, request.StaffCode, request.ReferenceNumber, request.Particulars,
+            request.AdjustedOn ?? DateOnly.FromDateTime(DateTime.Today),
+            request.Lines.Select(line => new SaveAdjustmentDocumentLine(
+                line.Sku, line.QtyIncr, line.QtyDecr, line.Remarks)).ToList(),
+            key);
 }
 
 public sealed record SignInRequest(string? Username, string? Password);
@@ -4059,6 +4135,16 @@ public sealed record SaveRejectDocumentRequest(
     IReadOnlyList<SaveRejectDocumentLineRequest> Lines);
 
 public sealed record PostRejectDocumentRequest(string BranchCode);
+
+public sealed record SaveAdjustmentDocumentLineRequest(
+    string Sku, int QtyIncr, int QtyDecr, string Remarks);
+
+public sealed record SaveAdjustmentDocumentRequest(
+    string? StaffCode, string? ReferenceNumber, string? Particulars,
+    DateOnly? AdjustedOn,
+    IReadOnlyList<SaveAdjustmentDocumentLineRequest> Lines);
+
+public sealed record PostAdjustmentDocumentRequest(string BranchCode);
 
 public sealed record CreateSkuRequest(
     string Sku, string Name, string DepartmentCode, string ClassCode, string CategoryCode,

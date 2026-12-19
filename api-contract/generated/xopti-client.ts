@@ -9440,6 +9440,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/adjustments/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecentAdjustmentDocumentDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/adjustments/{txNumber}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentDocumentDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/adjustments/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveAdjustmentDocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentDocumentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/adjustments/drafts/{txNumber}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveAdjustmentDocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentDocumentDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/adjustments/{txNumber}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PostAdjustmentDocumentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdjustmentDocumentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchasing/skus": {
         parameters: {
             query?: never;
@@ -10138,6 +10333,36 @@ export interface components {
             reason: string;
             reference: null | string;
             note: null | string;
+        };
+        AdjustmentDocumentDto: {
+            txNumber: string;
+            controlNumber: string;
+            status: string;
+            statusText: string;
+            /** Format: date */
+            adjustedOn: string;
+            staffCode: null | string;
+            referenceNumber: null | string;
+            particulars: null | string;
+            /** Format: int32 */
+            totalQtyIncr: number | string;
+            /** Format: int32 */
+            totalQtyDecr: number | string;
+            lines: components["schemas"]["AdjustmentDocumentLineDto"][];
+        };
+        AdjustmentDocumentLineDto: {
+            /** Format: int32 */
+            rowNo: number | string;
+            sku: string;
+            /** Format: int32 */
+            qtyIncr: number | string;
+            /** Format: int32 */
+            qtyDecr: number | string;
+            remarks: string;
+            /** Format: double */
+            unitAmount: number | string;
+            /** Format: double */
+            amount: number | string;
         };
         AdjustStockRequest: {
             sku: string;
@@ -12307,6 +12532,9 @@ export interface components {
             /** Format: double */
             taxBRate: number | string;
         };
+        PostAdjustmentDocumentRequest: {
+            branchCode: string;
+        };
         PostRejectDocumentRequest: {
             branchCode: string;
         };
@@ -12565,6 +12793,16 @@ export interface components {
         ReceivingSupplierDto: {
             code: string;
             name: string;
+        };
+        RecentAdjustmentDocumentDto: {
+            txNumber: string;
+            status: string;
+            statusText: string;
+            /** Format: date */
+            dateOfEntry: string;
+            /** Format: int32 */
+            totalQty: number | string;
+            referenceNumber: null | string;
         };
         RecentRejectDocumentDto: {
             txNumber: string;
@@ -13079,6 +13317,22 @@ export interface components {
             refundSales: number | string;
             /** Format: double */
             advancedDeposit: number | string;
+        };
+        SaveAdjustmentDocumentLineRequest: {
+            sku: string;
+            /** Format: int32 */
+            qtyIncr: number | string;
+            /** Format: int32 */
+            qtyDecr: number | string;
+            remarks: string;
+        };
+        SaveAdjustmentDocumentRequest: {
+            staffCode: null | string;
+            referenceNumber: null | string;
+            particulars: null | string;
+            /** Format: date */
+            adjustedOn: null | string;
+            lines: components["schemas"]["SaveAdjustmentDocumentLineRequest"][];
         };
         SaveAnalyticsViewRequest: {
             viewKey: string;

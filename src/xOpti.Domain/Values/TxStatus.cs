@@ -37,7 +37,7 @@ public static class TxStatus
         },
         // Legacy stock receipts and rejections predate the draft/post
         // split and carry no status; they were posted when saved.
-        "SR" or "RJ" => status switch
+        "SR" or "RJ" or "SJ" => status switch
         {
             Draft => "Draft",
             Posted => "Posted",
