@@ -11,7 +11,9 @@ namespace xOpti.Application.Wholesale;
 
 public sealed record CreateWholesaleReturnCommand(
     string OriginalInvoiceNumber, string StaffCode, IReadOnlyList<WholesaleReturnLineInput> Lines,
-    IReadOnlyList<WholesaleTenderInput> Tenders, string Reason, string? IdempotencyKey)
+    IReadOnlyList<WholesaleTenderInput> Tenders, string Reason, string? IdempotencyKey,
+    DateOnly? ReturnedOn = null, string? SupplierCode = null, string? RefNumber = null,
+    string? Particulars = null, decimal Freight = 0, bool ManualEntry = false)
     : ICommand<WholesaleReturnDto>, IRequiresIdempotencyKey, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions =>
@@ -21,7 +23,9 @@ public sealed record CreateWholesaleReturnCommand(
 public sealed record UpdateWholesaleReturnCommand(
     string TxNumber, string OriginalInvoiceNumber, string StaffCode,
     IReadOnlyList<WholesaleReturnLineInput> Lines, IReadOnlyList<WholesaleTenderInput> Tenders,
-    string Reason)
+    string Reason, string? RefNumber = null, string? Particulars = null,
+    decimal Freight = 0, bool ManualEntry = false, string? SupplierCode = null,
+    DateOnly? ReturnedOn = null)
     : ICommand<WholesaleReturnDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions =>
@@ -61,6 +65,16 @@ public sealed record ListWholesaleReturnsQuery(
     public string? AfterTxNumber => Cursor is null ? null : KeysetCursor.Decode(Cursor);
 }
 
+public sealed record GetRecentWholesaleReturnsQuery(int Limit)
+    : IQuery<IReadOnlyList<RecentWholesaleReturnDto>>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions =>
+        new[] { PermissionNames.WholesaleInvoicePost };
+}
+
+public sealed record RecentWholesaleReturnDto(
+    string TxNumber, string Status, string? CustomerName, DateOnly DateOfEntry);
+
 public sealed class WholesaleReturnLineInputValidator
     : AbstractValidator<WholesaleReturnLineInput>
 {
@@ -77,7 +91,9 @@ public sealed class CreateWholesaleReturnCommandValidator
 {
     public CreateWholesaleReturnCommandValidator()
     {
-        RuleFor(x => x.OriginalInvoiceNumber).NotEmpty().MaximumLength(10);
+        RuleFor(x => x.OriginalInvoiceNumber).MaximumLength(10);
+        When(x => !x.ManualEntry, () =>
+            RuleFor(x => x.OriginalInvoiceNumber).NotEmpty());
         RuleFor(x => x.StaffCode).NotEmpty().MaximumLength(4);
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).SetValidator(new WholesaleReturnLineInputValidator());
@@ -92,7 +108,9 @@ public sealed class UpdateWholesaleReturnCommandValidator
     public UpdateWholesaleReturnCommandValidator()
     {
         RuleFor(x => x.TxNumber).NotEmpty().MaximumLength(10);
-        RuleFor(x => x.OriginalInvoiceNumber).NotEmpty().MaximumLength(10);
+        RuleFor(x => x.OriginalInvoiceNumber).MaximumLength(10);
+        When(x => !x.ManualEntry, () =>
+            RuleFor(x => x.OriginalInvoiceNumber).NotEmpty());
         RuleFor(x => x.StaffCode).NotEmpty().MaximumLength(4);
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).SetValidator(new WholesaleReturnLineInputValidator());
@@ -118,8 +136,16 @@ internal static class WholesaleReturnPreparation
         string txNumber, string originalInvoiceNumber, string staffCode,
         IReadOnlyList<WholesaleReturnLineInput> lines, IReadOnlyList<WholesaleTenderInput> tenders,
         DateTimeOffset dateOfEntry, string? actor, IWholesaleReturnStore store,
-        CancellationToken ct)
+        CancellationToken ct, bool manualEntry = false, string? supplierCode = null,
+        string? refNumber = null, string? particulars = null, decimal freight = 0)
     {
+        if (manualEntry)
+        {
+            return await PrepareManualAsync(txNumber, originalInvoiceNumber, staffCode,
+                lines, tenders, dateOfEntry, actor, store, ct, supplierCode,
+                refNumber, particulars, freight);
+        }
+
         await store.LockOriginalInvoiceAsync(originalInvoiceNumber, ct);
         var returnable = await store.GetReturnableAsync(originalInvoiceNumber, txNumber, ct)
             ?? throw Validation("OriginalInvoiceNumber", "not-returnable",
@@ -170,7 +196,7 @@ internal static class WholesaleReturnPreparation
         var totalSale = decimal.Round(computed.Sum(line => line.Amount), 4);
         var totalTaxA = decimal.Round(computed.Sum(line => line.TaxA), 4);
         var totalTaxB = decimal.Round(computed.Sum(line => line.TaxB), 4);
-        var total = decimal.Round(totalSale + totalTaxA + totalTaxB, 4);
+        var total = decimal.Round(totalSale + totalTaxA + totalTaxB - freight, 4);
         var creditTotal = Math.Abs(total);
 
         var configured = (await store.PaymentMethodsAsync(ct))
@@ -189,7 +215,47 @@ internal static class WholesaleReturnPreparation
         return new WholesaleReturnPosting(txNumber, originalInvoiceNumber,
             returnable.CustomerId, staffCode, dateOfEntry, returnable.TermsCode,
             returnable.TermsDays, computed, tenders, totalSale, totalTaxA, totalTaxB, total,
-            -computed.Sum(line => line.Quantity), actor);
+            -computed.Sum(line => line.Quantity), actor, null, refNumber, particulars, freight);
+    }
+
+    private static async Task<WholesaleReturnPosting> PrepareManualAsync(
+        string txNumber, string originalInvoiceNumber, string staffCode,
+        IReadOnlyList<WholesaleReturnLineInput> lines, IReadOnlyList<WholesaleTenderInput> tenders,
+        DateTimeOffset dateOfEntry, string? actor, IWholesaleReturnStore store,
+        CancellationToken ct, string? supplierCode, string? refNumber,
+        string? particulars, decimal freight)
+    {
+        if (lines.Any(line => string.IsNullOrWhiteSpace(line.Sku)))
+            throw Validation("Sku", "required", "Every return line requires a SKU.");
+
+        var missing = await store.MissingSkusAsync(lines.Select(line => line.Sku!), ct);
+        if (missing.Count > 0)
+            throw Validation("Sku", "not-found", $"Unknown SKU(s): {string.Join(", ", missing)}.");
+
+        var computed = new List<WholesaleReturnLineDto>(lines.Count);
+        var rowNo = 1;
+        foreach (var line in lines)
+        {
+            var qty = line.Quantity;
+            var unit = Math.Max(0m, line.UnitAmount ?? 0m);
+            var discount = Math.Max(0m, line.MarkDownAmount ?? 0m);
+            var gross = decimal.Round(qty * unit, 4);
+            if (discount > gross)
+                throw Validation("MarkDownAmount", "over-line",
+                    "Markdown cannot exceed the line value.");
+            var amount = -decimal.Round(gross - discount, 4);
+            computed.Add(new WholesaleReturnLineDto(rowNo, rowNo, line.Sku!,
+                qty, unit, unit, discount, amount, 0m, 0m, "N", true,
+                line.DispositionReason));
+            rowNo++;
+        }
+
+        var totalSale = decimal.Round(computed.Sum(line => line.Amount), 4);
+        var totalQty = computed.Sum(line => line.Quantity);
+        return new WholesaleReturnPosting(txNumber, originalInvoiceNumber, 0, staffCode,
+            dateOfEntry, null, 0, computed, tenders, totalSale, 0m, 0m,
+            decimal.Round(totalSale - freight, 4), -totalQty, actor,
+            supplierCode, refNumber, particulars, freight);
     }
 
     public static ValidationFailedException Validation(string field, string code,
@@ -205,9 +271,14 @@ public sealed class CreateWholesaleReturnHandler(
         CreateWholesaleReturnCommand request, CancellationToken ct) =>
         unitOfWork.ExecuteInTransactionAsync(async token =>
         {
+            var dateOfEntry = request.ReturnedOn is { } returnedOn
+                ? new DateTimeOffset(returnedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
+                : clock.UtcNow;
             var prepared = await WholesaleReturnPreparation.PrepareAsync(string.Empty,
                 request.OriginalInvoiceNumber, request.StaffCode, request.Lines, request.Tenders,
-                clock.UtcNow, principal.UserId, store, token);
+                dateOfEntry, principal.UserId, store, token,
+                request.ManualEntry, request.SupplierCode, request.RefNumber,
+                request.Particulars, request.Freight);
             var txNumber = await allocator.AllocateAsync(TransactionType.WholesaleReturn, token);
             var posting = prepared with { TxNumber = txNumber.Value };
             await store.CreateAsync(posting, token);
@@ -242,13 +313,20 @@ public sealed class UpdateWholesaleReturnHandler(
             if (existing.Status != "draft")
                 throw WholesaleReturnPreparation.Validation(
                     "TxNumber", "not-editable", "Only draft wholesale returns can be updated.");
-            if (existing.OriginalInvoiceNumber != request.OriginalInvoiceNumber)
+            if (!request.ManualEntry
+                && existing.OriginalInvoiceNumber != request.OriginalInvoiceNumber)
                 throw WholesaleReturnPreparation.Validation("OriginalInvoiceNumber", "mismatch",
                     "The original invoice cannot change on an existing return.");
 
+            var dateOfEntry = request.ReturnedOn is { } returnedOn
+                ? new DateTimeOffset(returnedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
+                : existing.DateOfEntry;
             var posting = await WholesaleReturnPreparation.PrepareAsync(existing.TxNumber,
-                existing.OriginalInvoiceNumber, request.StaffCode, request.Lines, request.Tenders,
-                existing.DateOfEntry, principal.UserId, store, token);
+                request.ManualEntry ? request.OriginalInvoiceNumber : existing.OriginalInvoiceNumber,
+                request.StaffCode, request.Lines, request.Tenders,
+                dateOfEntry, principal.UserId, store, token,
+                request.ManualEntry, request.SupplierCode ?? existing.SupplierCode,
+                request.RefNumber, request.Particulars, request.Freight);
             await store.UpdateAsync(posting, token);
             await audit.RecordAsync(new AuditRecord("wholesale.return.update", "TxHeader",
                 existing.TxNumber, JsonSerializer.Serialize(new
@@ -326,6 +404,14 @@ public sealed class GetWholesaleReturnableHandler(IWholesaleReturnStore store)
         await store.GetReturnableAsync(request.InvoiceNumber, null, ct)
         ?? throw WholesaleReturnPreparation.Validation("InvoiceNumber", "not-returnable",
             "The original wholesale invoice was not found or is not posted.");
+}
+
+public sealed class GetRecentWholesaleReturnsHandler(IWholesaleReturnStore store)
+    : IRequestHandler<GetRecentWholesaleReturnsQuery, IReadOnlyList<RecentWholesaleReturnDto>>
+{
+    public Task<IReadOnlyList<RecentWholesaleReturnDto>> Handle(
+        GetRecentWholesaleReturnsQuery request, CancellationToken ct) =>
+        store.ListRecentAsync(Math.Clamp(request.Limit, 1, 20), ct);
 }
 
 public sealed class GetWholesaleReturnHandler(IWholesaleReturnStore store)

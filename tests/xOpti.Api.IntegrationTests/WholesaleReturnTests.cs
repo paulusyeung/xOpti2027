@@ -48,6 +48,9 @@ public sealed class WholesaleReturnTests(ApiPostgresFixture fixture)
             VALUES ('0000000001', 1, 'xOpti', 'Synergy', 'Operator', 'Owner', '0001', '', '', 5, 7,
                 1000, 1, 1, 1)
             ON CONFLICT (serial_number) DO UPDATE SET tax_a_rate = 5, tax_b_rate = 7;
+            INSERT INTO public.supplier (supplier_code, supplier_name)
+            VALUES ('0001', 'Wholesale Supplier')
+            ON CONFLICT (supplier_code) DO NOTHING;
             """);
         foreach (var sku in new[] { sku1, sku2 })
         {
@@ -429,5 +432,136 @@ public sealed class WholesaleReturnTests(ApiPostgresFixture fixture)
             row.Action == "wholesale.return.create" && row.EntityId == txNumber));
         Assert.True(await verify.AuditLogs.AnyAsync(row =>
             row.Action == "wholesale.return.update" && row.EntityId == txNumber));
+    }
+
+    [Fact]
+    public async Task ManualReturn_SavesLegacyHeaderThenPostsWithStatusInPdf()
+    {
+        var (_, sku1, _) = await SeedAsync();
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        await manager.SignInAsync("manager", SeedData.Password);
+
+        var created = await BodyAsync(await manager.PostAsync("/api/v1/wholesale/returns", new
+        {
+            originalInvoiceNumber = "WC00000001",
+            supplierCode = "0001",
+            staffCode = "0007",
+            lines = new[]
+            {
+                new
+                {
+                    originalRowNo = 1, quantity = 2, restock = true, dispositionReason = (string?)null,
+                    sku = sku1, unitAmount = 40.0000m, markDownAmount = 8.0000m,
+                    markDownPercent = 10.0, unitLsp = 100.0000m,
+                },
+            },
+            tenders = Array.Empty<object>(),
+            reason = "legacy manual return",
+            returnedOn = "2024-11-17",
+            refNumber = "WC00000001",
+            particulars = "Damaged frame",
+            freight = 2.5m,
+            manualEntry = true,
+        }, idempotencyKey: "wr-manual-" + Guid.NewGuid().ToString("N")),
+            factory, HttpStatusCode.Created);
+
+        var txNumber = created.GetProperty("txNumber").GetString()!;
+        Assert.StartsWith("WR", txNumber);
+        Assert.Equal("draft", created.GetProperty("status").GetString());
+        Assert.Equal("0001", created.GetProperty("supplierCode").GetString());
+        Assert.Equal("Wholesale Supplier", created.GetProperty("supplierName").GetString());
+        Assert.Equal("2024-11-17", created.GetProperty("dateOfEntry").GetString()![..10]);
+        Assert.Equal("WC00000001", created.GetProperty("refNumber").GetString());
+        Assert.Equal("Damaged frame", created.GetProperty("particulars").GetString());
+        Assert.Equal(-2.5m, created.GetProperty("freight").GetDecimal());
+        Assert.Equal(-74.5m, created.GetProperty("totalAmount").GetDecimal());
+        var line = created.GetProperty("lines").EnumerateArray().Single();
+        Assert.Equal(sku1, line.GetProperty("sku").GetString());
+        Assert.Equal(-72.0000m, line.GetProperty("amount").GetDecimal());
+        Assert.Equal(8.0000m, line.GetProperty("discountAmount").GetDecimal());
+
+        // A draft can be printed and the PDF carries the transaction status.
+        var draftPrint = await manager.PostAsync(
+            $"/api/v1/wholesale/returns/{txNumber}/prints",
+            new { reprint = false, terminalCode = "01", reason = "draft review" });
+        Assert.Equal(HttpStatusCode.OK, draftPrint.StatusCode);
+        Assert.Contains("wholesale-return.pdf",
+            draftPrint.Content.Headers.ContentDisposition?.FileName ?? string.Empty);
+
+        var posted = await BodyAsync(await manager.PostAsync(
+            $"/api/v1/wholesale/returns/{txNumber}/post", new
+            {
+                tenders = new[] { new { method = "C", amount = 74.5000m, reference = (string?)null } },
+                reason = "post manual return",
+            }, idempotencyKey: "wr-manual-post-" + Guid.NewGuid().ToString("N")),
+            factory, HttpStatusCode.OK);
+        Assert.Equal("posted", posted.GetProperty("status").GetString());
+
+        await using var verify = fixture.NewContext();
+        Assert.Equal(27, (await verify.InventoryItems.SingleAsync(row =>
+            row.Sku == sku1)).QtyTotalOnHand);
+        Assert.Equal(27, (await verify.BranchInventory.SingleAsync(row =>
+            row.BranchCode == "01" && row.Sku == sku1)).QtyOnHand);
+        Assert.Equal("posted", (await verify.WholesaleDocuments.SingleAsync(row =>
+            row.TxNumber == txNumber)).Status);
+    }
+
+    [Fact]
+    public async Task LegacyReturnWithoutMetadata_ListsDetailsFromTxDetails()
+    {
+        var (customerId, sku1, sku2) = await SeedAsync();
+        var txNumber = "WR" + Random.Shared.Next(70000000, 79999999);
+        var dateOfEntry = new DateTimeOffset(2021, 3, 12, 0, 0, 0, TimeSpan.Zero);
+        await using (var seed = fixture.NewContext())
+        {
+            // Legacy returns have no platform.wholesale_document or
+            // wholesale_return_line rows; everything is in tx_header/tx_details.
+            seed.TxHeaders.Add(new TxHeader
+            {
+                TxNumber = txNumber, ControlNumber = "00579104",
+                TxType = TransactionType.WholesaleReturn,
+                DateOfEntry = dateOfEntry,
+                CustomerId = customerId, SupplierCode = "0001",
+                TotalSale = Money.From(-150m), TotalAmount = Money.From(-150m),
+                OtherCharges = Money.From(-5m), TotalQty = -3,
+            });
+            seed.TxDetails.Add(new TxDetail
+            {
+                ControlNumber = "00579104", TxType = TransactionType.WholesaleReturn,
+                TxNumber = txNumber, DateOfEntry = dateOfEntry,
+                RowNo = 1, Sku = sku1, Qty = -2, UnitAmount = Money.From(50m),
+                UnitCost = Money.From(40m), MarkDownAmount = Money.From(4m),
+                Amount = Money.From(-96m),
+            });
+            seed.TxDetails.Add(new TxDetail
+            {
+                ControlNumber = "00579104", TxType = TransactionType.WholesaleReturn,
+                TxNumber = txNumber, DateOfEntry = dateOfEntry,
+                RowNo = 2, Sku = sku2, Qty = -1, UnitAmount = Money.From(54m),
+                UnitCost = Money.From(44m), MarkDownAmount = Money.From(0m),
+                Amount = Money.From(-54m),
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        await manager.SignInAsync("manager", SeedData.Password);
+
+        var found = await BodyAsync(await manager.GetAsync(
+            $"/api/v1/wholesale/returns/{txNumber}"), factory, HttpStatusCode.OK);
+        Assert.Equal("posted", found.GetProperty("status").GetString());
+        Assert.Equal(-5m, found.GetProperty("freight").GetDecimal());
+        var rows = found.GetProperty("lines").EnumerateArray().ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(sku1, rows[0].GetProperty("sku").GetString());
+        Assert.Equal(2, rows[0].GetProperty("quantity").GetInt32());
+        Assert.Equal(50m, rows[0].GetProperty("unitAmount").GetDecimal());
+        Assert.Equal(4m, rows[0].GetProperty("discountAmount").GetDecimal());
+        Assert.Equal(-96m, rows[0].GetProperty("amount").GetDecimal());
+        Assert.Equal(sku2, rows[1].GetProperty("sku").GetString());
     }
 }

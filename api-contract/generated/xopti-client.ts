@@ -4774,6 +4774,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wholesale/returns/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecentWholesaleReturnDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wholesale/returns/{txNumber}/render": {
         parameters: {
             query?: never;
@@ -4844,6 +4881,43 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wholesale/returns/{txNumber}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    reprint?: boolean;
+                };
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12987,6 +13061,13 @@ export interface components {
             /** Format: date */
             dateOfEntry: string;
         };
+        RecentWholesaleReturnDto: {
+            txNumber: string;
+            status: string;
+            customerName: null | string;
+            /** Format: date */
+            dateOfEntry: string;
+        };
         ReconciliationRowDto: {
             sku: string;
             /** Format: int32 */
@@ -14630,6 +14711,16 @@ export interface components {
             postedBy: null | string;
             lines: components["schemas"]["WholesaleReturnLineDto"][];
             tenders: components["schemas"]["WholesaleTenderInput"][];
+            refNumber?: null | string;
+            particulars?: null | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            freight: number | string;
+            supplierCode?: null | string;
+            supplierName?: null | string;
+            supplierAccountNo?: null | string;
         };
         WholesaleReturnLineDto: {
             /** Format: int32 */
@@ -14654,6 +14745,8 @@ export interface components {
             taxCode: null | string;
             restock: boolean;
             dispositionReason: null | string;
+            brand?: null | string;
+            description?: null | string;
         };
         WholesaleReturnLineInput: {
             /** Format: int32 */
@@ -14662,6 +14755,15 @@ export interface components {
             quantity: number | string;
             restock: boolean;
             dispositionReason?: null | string;
+            sku?: null | string;
+            /** Format: double */
+            unitAmount?: null | number | string;
+            /** Format: double */
+            markDownAmount?: null | number | string;
+            /** Format: double */
+            markDownPercent?: null | number | string;
+            /** Format: double */
+            unitLsp?: null | number | string;
         };
         WholesaleReturnPostRequest: {
             tenders: null | components["schemas"]["WholesaleTenderInput"][];
@@ -14675,6 +14777,7 @@ export interface components {
         WholesaleReturnRenderDto: {
             return: components["schemas"]["WholesaleReturnDto"];
             duplicate: boolean;
+            letterhead: components["schemas"]["ReportLetterheadDto"];
         };
         WholesaleReturnWriteRequest: {
             originalInvoiceNumber: string;
@@ -14682,6 +14785,15 @@ export interface components {
             lines: components["schemas"]["WholesaleReturnLineInput"][];
             tenders: components["schemas"]["WholesaleTenderInput"][];
             reason: string;
+            /** Format: date */
+            returnedOn?: null | string;
+            supplierCode?: null | string;
+            refNumber?: null | string;
+            particulars?: null | string;
+            /** Format: double */
+            freight?: null | number | string;
+            /** @default false */
+            manualEntry: boolean;
         };
         WholesaleShippingInput: {
             shippingMethod: null | string;

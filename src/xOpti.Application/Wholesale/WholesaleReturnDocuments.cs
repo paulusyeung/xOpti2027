@@ -4,18 +4,20 @@ using xOpti.Application.Authorization;
 using xOpti.Application.Common;
 using xOpti.Application.Pipeline;
 using xOpti.Application.Ports;
+using xOpti.Application.Reporting;
 using xOpti.Application.Sales.Documents;
 
 namespace xOpti.Application.Wholesale;
 
-public sealed record WholesaleReturnRenderDto(WholesaleReturnDto Return, bool Duplicate);
+public sealed record WholesaleReturnRenderDto(
+    WholesaleReturnDto Return, bool Duplicate, ReportLetterheadDto Letterhead);
 
 public sealed record WholesaleReturnPrintResult(
     string TxNumber, bool Duplicate, string FileName, string ContentType, byte[] Content);
 
 public interface IWholesaleReturnDocumentRenderer
 {
-    RenderedDocument Render(WholesaleReturnDto document, bool duplicate);
+    RenderedDocument Render(WholesaleReturnDto document, bool duplicate, ReportLetterheadDto letterhead);
 }
 
 public static class WholesaleReturnDocumentLayout
@@ -71,7 +73,8 @@ public sealed class PrintWholesaleReturnCommandValidator
     }
 }
 
-public sealed class GetWholesaleReturnRenderHandler(IWholesaleReturnStore store)
+public sealed class GetWholesaleReturnRenderHandler(
+    IWholesaleReturnStore store, xOpti.Application.Settings.IPreferencesStore preferences)
     : IRequestHandler<GetWholesaleReturnRenderQuery, WholesaleReturnRenderDto>
 {
     public async Task<WholesaleReturnRenderDto> Handle(
@@ -79,11 +82,12 @@ public sealed class GetWholesaleReturnRenderHandler(IWholesaleReturnStore store)
         new(await store.GetAsync(request.TxNumber, ct)
             ?? throw WholesaleReturnPreparation.Validation(
                 "TxNumber", "not-found", "Wholesale return was not found."),
-            false);
+            false, ReportLetterheadDto.From(await preferences.GetAsync(ct)));
 }
 
 public sealed class PrintWholesaleReturnHandler(
     IUnitOfWork unitOfWork, IWholesaleReturnStore store,
+    xOpti.Application.Settings.IPreferencesStore preferences,
     IWholesaleReturnDocumentRenderer renderer, IAuditRecorder audit)
     : IRequestHandler<PrintWholesaleReturnCommand, WholesaleReturnPrintResult>
 {
@@ -94,12 +98,10 @@ public sealed class PrintWholesaleReturnHandler(
             var document = await store.GetAsync(request.TxNumber, token)
                 ?? throw WholesaleReturnPreparation.Validation(
                     "TxNumber", "not-found", "Wholesale return was not found.");
-            if (document.Status != "posted")
-                throw WholesaleReturnPreparation.Validation(
-                    "TxNumber", "not-posted", "Only posted wholesale returns can be printed.");
-
-            var rendered = renderer.Render(document, request.Reprint);
-            var fileName = $"{document.TxNumber}{(request.Reprint ? "-duplicate" : string.Empty)}.pdf";
+            var rendered = renderer.Render(document, request.Reprint,
+                ReportLetterheadDto.From(await preferences.GetAsync(token)));
+            var fileName = $"{document.TxNumber}-wholesale-return"
+                + $"{(request.Reprint ? "-duplicate" : string.Empty)}.pdf";
             await audit.RecordAsync(new AuditRecord(
                 request.Reprint ? "wholesale.return.reprint" : "wholesale.return.print",
                 "TxHeader", document.TxNumber, JsonSerializer.Serialize(new

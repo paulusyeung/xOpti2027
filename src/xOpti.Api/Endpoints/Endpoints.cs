@@ -2001,6 +2001,16 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
         .Produces<WholesaleReturnableInvoiceDto>();
 
+        v1.MapGet("/wholesale/returns/recent", async (
+            int? limit, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetRecentWholesaleReturnsQuery(limit ?? 5), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .Produces<IReadOnlyList<RecentWholesaleReturnDto>>();
+
         v1.MapGet("/wholesale/returns/{txNumber}/render", async (
             string txNumber, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
         {
@@ -2019,6 +2029,17 @@ public static class Endpoints
                 txNumber, request.Reprint, request.TerminalCode, request.Reason),
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
+
+        v1.MapGet("/wholesale/returns/{txNumber}/preview", async (
+            string txNumber, bool? reprint, IRequestDispatcher dispatcher,
+            HttpContext http, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new PrintWholesaleReturnCommand(
+                txNumber, reprint ?? false, null, "wholesale return preview"), cancellationToken);
+            http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
+            return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
         .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
 
@@ -2050,7 +2071,9 @@ public static class Endpoints
             var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
             var result = await dispatcher.DispatchAsync(new CreateWholesaleReturnCommand(
                 request.OriginalInvoiceNumber, request.StaffCode, request.Lines,
-                request.Tenders, request.Reason, key), cancellationToken);
+                request.Tenders, request.Reason, key,
+                request.ReturnedOn, request.SupplierCode, request.RefNumber,
+                request.Particulars, request.Freight ?? 0, request.ManualEntry), cancellationToken);
             return Results.Created($"/api/v1/wholesale/returns/{result.TxNumber}", result);
         })
         .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
@@ -2063,7 +2086,9 @@ public static class Endpoints
         {
             var result = await dispatcher.DispatchAsync(new UpdateWholesaleReturnCommand(
                 txNumber, request.OriginalInvoiceNumber, request.StaffCode, request.Lines,
-                request.Tenders, request.Reason), cancellationToken);
+                request.Tenders, request.Reason,
+                request.RefNumber, request.Particulars, request.Freight ?? 0,
+                request.ManualEntry, request.SupplierCode, request.ReturnedOn), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
@@ -3978,7 +4003,9 @@ public sealed record WholesaleReturnPrintRequest(
 public sealed record WholesaleReturnWriteRequest(
     string OriginalInvoiceNumber, string StaffCode,
     IReadOnlyList<WholesaleReturnLineInput> Lines, IReadOnlyList<WholesaleTenderInput> Tenders,
-    string Reason);
+    string Reason, DateOnly? ReturnedOn = null, string? SupplierCode = null,
+    string? RefNumber = null, string? Particulars = null, decimal? Freight = null,
+    bool ManualEntry = false);
 
 public sealed record WholesaleReturnPostRequest(
     IReadOnlyList<WholesaleTenderInput>? Tenders, string Reason);

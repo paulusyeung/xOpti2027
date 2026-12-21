@@ -3,7 +3,9 @@ using xOpti.Application.Payments;
 namespace xOpti.Application.Wholesale;
 
 public sealed record WholesaleReturnLineInput(
-    int OriginalRowNo, int Quantity, bool Restock, string? DispositionReason = null);
+    int OriginalRowNo, int Quantity, bool Restock, string? DispositionReason = null,
+    string? Sku = null, decimal? UnitAmount = null, decimal? MarkDownAmount = null,
+    double? MarkDownPercent = null, decimal? UnitLsp = null);
 
 public sealed record WholesaleReturnableLineDto(
     int RowNo, string Sku, int OriginalQuantity, int ReturnedQuantity, int AvailableQuantity,
@@ -19,22 +21,26 @@ public sealed record WholesaleReturnableInvoiceDto(
 public sealed record WholesaleReturnLineDto(
     int RowNo, int OriginalRowNo, string Sku, int Quantity, decimal UnitAmount,
     decimal UnitCost, decimal DiscountAmount, decimal Amount, decimal TaxA, decimal TaxB,
-    string? TaxCode, bool Restock, string? DispositionReason);
+    string? TaxCode, bool Restock, string? DispositionReason,
+    string? Brand = null, string? Description = null);
 
 public sealed record WholesaleReturnDto(
     string TxNumber, string OriginalInvoiceNumber, int CustomerId, string? CustomerName,
     string? StaffCode, string Status, DateTimeOffset DateOfEntry, string? TermsCode,
     int TermsDays, decimal TotalSale, decimal TaxA, decimal TaxB, decimal TotalAmount,
     decimal Refunded, DateTimeOffset? PostedAt, string? PostedBy,
-    IReadOnlyList<WholesaleReturnLineDto> Lines,
-    IReadOnlyList<WholesaleTenderInput> Tenders);
+    IReadOnlyList<WholesaleReturnLineDto> Lines, IReadOnlyList<WholesaleTenderInput> Tenders,
+    string? RefNumber = null, string? Particulars = null, decimal Freight = 0,
+    string? SupplierCode = null, string? SupplierName = null,
+    string? SupplierAccountNo = null);
 
 public sealed record WholesaleReturnPosting(
     string TxNumber, string OriginalInvoiceNumber, int CustomerId, string StaffCode,
     DateTimeOffset DateOfEntry, string? TermsCode, int TermsDays,
     IReadOnlyList<WholesaleReturnLineDto> Lines, IReadOnlyList<WholesaleTenderInput> Tenders,
     decimal TotalSale, decimal TaxA, decimal TaxB, decimal TotalAmount, int TotalQty,
-    string? Actor);
+    string? Actor, string? SupplierCode = null, string? RefNumber = null,
+    string? Particulars = null, decimal Freight = 0);
 
 public interface IWholesaleReturnStore
 {
@@ -42,6 +48,8 @@ public interface IWholesaleReturnStore
         string invoiceNumber, string? excludeReturnTxNumber, CancellationToken ct);
 
     Task<IReadOnlyList<PaymentMethodDto>> PaymentMethodsAsync(CancellationToken ct);
+
+    Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct);
 
     Task LockOriginalInvoiceAsync(string invoiceNumber, CancellationToken ct);
 
@@ -56,6 +64,9 @@ public interface IWholesaleReturnStore
         CancellationToken ct);
 
     Task<WholesaleReturnDto?> GetAsync(string txNumber, CancellationToken ct);
+
+    Task<IReadOnlyList<RecentWholesaleReturnDto>> ListRecentAsync(
+        int limit, CancellationToken ct);
 
     Task<IReadOnlyList<WholesaleReturnDto>> ListAsync(
         int? customerId, string? status, string? afterTxNumber, int limit, CancellationToken ct);
