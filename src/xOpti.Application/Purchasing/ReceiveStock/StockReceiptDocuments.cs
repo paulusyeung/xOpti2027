@@ -14,14 +14,7 @@ public static class StockReceiptNumber
     /// Accepts "1234", "SR1234", "sr 1234" and "SR00001234" and returns
     /// "SR" plus the digits padded to eight places.
     /// </summary>
-    public static string Normalize(string value)
-    {
-        var trimmed = value.Trim().ToUpperInvariant();
-        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
-        return digits.Length == 0
-            ? (trimmed.StartsWith("SR", StringComparison.Ordinal) ? trimmed : "SR" + trimmed)
-            : "SR" + digits.PadLeft(8, '0');
-    }
+    public static string Normalize(string value) => DocumentNumber.Normalize(value, "SR");
 }
 
 public sealed record StockReceiptLineDto(

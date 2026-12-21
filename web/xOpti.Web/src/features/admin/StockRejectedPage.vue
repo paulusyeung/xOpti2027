@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { api } from '@/api/client'
 import { appErrorFromResponse, AppError } from '@/api/problems'
 import { useDialogDrag } from '@/composables/useDialogDrag'
+import { normalizeDocumentNumber } from '@/utils/documentNumber'
 
 interface RejectingSku {
   sku: string
@@ -343,10 +344,7 @@ function chooseSku(summary: SkuSummary): void {
 }
 
 function normalizeRejectNumber(value: string): string {
-  const trimmed = value.trim().toUpperCase()
-  const digits = trimmed.replace(/\D/g, '')
-  if (!digits) return trimmed.startsWith('RJ') ? trimmed : `RJ${trimmed}`
-  return `RJ${digits.padStart(8, '0')}`
+  return normalizeDocumentNumber(value, 'RJ')
 }
 
 const normalizedFindNumber = computed(() => normalizeRejectNumber(findDocumentNumber.value))

@@ -9,14 +9,7 @@ namespace xOpti.Application.Inventory.AdjustStock;
 
 public static class AdjustmentNumber
 {
-    public static string Normalize(string value)
-    {
-        var trimmed = value.Trim().ToUpperInvariant();
-        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
-        return digits.Length == 0
-            ? (trimmed.StartsWith("SJ", StringComparison.Ordinal) ? trimmed : "SJ" + trimmed)
-            : "SJ" + digits.PadLeft(8, '0');
-    }
+    public static string Normalize(string value) => DocumentNumber.Normalize(value, "SJ");
 }
 
 public sealed record AdjustmentDocumentLineDto(

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { api } from '@/api/client'
 import { appErrorFromResponse, AppError } from '@/api/problems'
 import { useDialogDrag } from '@/composables/useDialogDrag'
+import { normalizeDocumentNumber } from '@/utils/documentNumber'
 
 interface AdjustingSku {
   sku: string
@@ -314,10 +315,7 @@ function chooseSku(summary: SkuSummary): void {
 }
 
 function normalizeAdjustmentNumber(value: string): string {
-  const trimmed = value.trim().toUpperCase()
-  const digits = trimmed.replace(/\D/g, '')
-  if (!digits) return trimmed.startsWith('SJ') ? trimmed : `SJ${trimmed}`
-  return `SJ${digits.padStart(8, '0')}`
+  return normalizeDocumentNumber(value, 'SJ')
 }
 
 const normalizedFindNumber = computed(() => normalizeAdjustmentNumber(findDocumentNumber.value))

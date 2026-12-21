@@ -13,6 +13,9 @@ public sealed class EfWholesaleInvoiceStore(XOptiDbContext context) : IWholesale
     public Task<bool> CustomerExistsAsync(int customerId, CancellationToken ct) =>
         context.Customers.AnyAsync(row => row.Id == customerId, ct);
 
+    public Task<bool> SupplierExistsAsync(string supplierCode, CancellationToken ct) =>
+        context.Suppliers.AnyAsync(row => row.SupplierCode == supplierCode, ct);
+
     public async Task<IReadOnlyList<string>> MissingSkusAsync(
         IEnumerable<string> skus, CancellationToken ct)
     {
@@ -66,14 +69,18 @@ public sealed class EfWholesaleInvoiceStore(XOptiDbContext context) : IWholesale
             throw Validation("TxNumber", "not-editable", "Only draft wholesale invoices can be updated.");
 
         header.CustomerId = posting.CustomerId;
+        header.SupplierCode = posting.SupplierCode;
         header.TotalSale = Money.From(posting.TotalSale);
         header.TaxA = Money.From(posting.TaxA);
         header.TaxB = Money.From(posting.TaxB);
-        header.GrossSale = Money.From(posting.TotalSale + posting.TaxA + posting.TaxB);
+        header.GrossSale = Money.From(decimal.Round(
+            posting.TotalSale + posting.TaxA + posting.TaxB + posting.Freight, 4));
         header.TotalAmount = Money.From(posting.TotalAmount);
         header.TotalQty = posting.TotalQty;
         header.ThisPaid = Money.From(0m);
-        header.Particulars = "Wholesale invoice";
+        header.RefNumber = posting.RefNumber;
+        header.Particulars = posting.Particulars ?? "Wholesale invoice";
+        header.OtherCharges = Money.From(posting.Freight);
 
         var oldDetails = await context.TxDetails
             .Where(row => row.TxNumber == posting.TxNumber).ToListAsync(ct);
@@ -167,6 +174,7 @@ public sealed class EfWholesaleInvoiceStore(XOptiDbContext context) : IWholesale
         var paid = decimal.Round(tenders.Sum(row => row.Amount), 4);
         header.ControlNumber = controlNumber;
         header.ThisPaid = Money.From(paid);
+        header.Status = TxStatus.Posted;
         var backorders = await context.WholesaleBackorders
             .Where(row => row.OriginalTxNumber == txNumber).ToListAsync(ct);
         foreach (var backorder in backorders) backorder.Status = "open";
@@ -228,6 +236,12 @@ public sealed class EfWholesaleInvoiceStore(XOptiDbContext context) : IWholesale
         var customerName = await context.Customers.AsNoTracking()
             .Where(row => row.Id == header.CustomerId).Select(row => row.FullName)
             .SingleOrDefaultAsync(ct);
+        var supplier = header.SupplierCode is null
+            ? null
+            : await context.Suppliers.AsNoTracking()
+                .Where(row => row.SupplierCode == header.SupplierCode)
+                .Select(row => new { row.SupplierName, row.AccountNo })
+                .FirstOrDefaultAsync(ct);
         var staff = await context.TxSalePersons.AsNoTracking()
             .Where(row => row.TxNumber == header.TxNumber)
             .OrderBy(row => row.SalesRowNo).Select(row => row.StaffCode)
@@ -241,16 +255,40 @@ public sealed class EfWholesaleInvoiceStore(XOptiDbContext context) : IWholesale
         var backorderQuantities = await context.WholesaleBackorders.AsNoTracking()
             .Where(row => row.OriginalTxNumber == header.TxNumber)
             .ToDictionaryAsync(row => row.OriginalRowNo, row => row.RemainingQuantity, ct);
+
+        var skuList = details.Select(row => row.Sku).Distinct().ToList();
+        var infoRows = await (from inventory in context.InventoryItems.AsNoTracking()
+                              join brand in context.Brands.AsNoTracking()
+                                  on inventory.BrandCode equals brand.BrandCode into brands
+                              from brand in brands.DefaultIfEmpty()
+                              join category in context.Categories.AsNoTracking()
+                                  on new { inventory.DepartmentCode, inventory.ClassCode, inventory.CategoryCode }
+                                  equals new { category.DepartmentCode, category.ClassCode, category.CategoryCode } into categories
+                              from category in categories.DefaultIfEmpty()
+                              where skuList.Contains(inventory.Sku)
+                              select new
+                              {
+                                  inventory.Sku,
+                                  Brand = brand == null ? null : brand.BrandDescription,
+                                  Category = category == null ? null : category.CategoryName,
+                                  inventory.Model,
+                                  inventory.Color,
+                                  inventory.Size,
+                              }).ToListAsync(ct);
+        var infoBySku = infoRows.GroupBy(row => row.Sku)
+            .ToDictionary(group => group.Key, group => group.First());
         var lines = details.Select(row =>
         {
             snapshots.TryGetValue(row.RowNo, out var snapshot);
+            infoBySku.TryGetValue(row.Sku, out var info);
             return new WholesaleInvoiceLineDto((int)row.RowNo, row.Sku, row.Remarks, row.Qty,
                 row.UnitAmount.Amount, row.MarkDownAmount.Amount, row.Amount.Amount,
                 snapshot?.TaxA.Amount ?? 0m, snapshot?.TaxB.Amount ?? 0m, row.TaxCode,
                 snapshot?.PriceListCode, snapshot?.PriceListVersion,
                 snapshot?.ListUnitPrice.Amount ?? row.UnitAmount.Amount,
                 snapshot?.IsOverride ?? false, snapshot?.OverrideReason,
-                backorderQuantities.GetValueOrDefault((int)row.RowNo));
+                backorderQuantities.GetValueOrDefault((int)row.RowNo),
+                info?.Brand, info?.Category, info?.Model, info?.Color, info?.Size);
         }).ToList();
 
         IReadOnlyList<WholesaleTenderInput> tenders;
@@ -278,7 +316,36 @@ public sealed class EfWholesaleInvoiceStore(XOptiDbContext context) : IWholesale
             document?.PurchaseOrderNumber, header.TotalSale.Amount, header.TaxA.Amount,
             header.TaxB.Amount, header.TotalAmount.Amount,
             decimal.Round(tenders.Sum(row => row.Amount), 4), header.TotalQty,
-            document?.PostedAt, document?.PostedBy, lines, tenders);
+            document?.PostedAt, document?.PostedBy, lines, tenders,
+            header.RefNumber, header.Particulars, header.OtherCharges.Amount,
+            header.SupplierCode, supplier?.SupplierName, supplier?.AccountNo);
+    }
+
+    public async Task<IReadOnlyList<RecentWholesaleInvoiceDto>> ListRecentAsync(
+        int limit, CancellationToken ct)
+    {
+        var rows = await (from header in context.TxHeaders.AsNoTracking()
+                          join customer in context.Customers.AsNoTracking()
+                              on header.CustomerId equals customer.Id into customers
+                          from customer in customers.DefaultIfEmpty()
+                          join document in context.WholesaleDocuments.AsNoTracking()
+                              on header.TxNumber equals document.TxNumber into documents
+                          from document in documents.DefaultIfEmpty()
+                          where header.TxType == TransactionType.WholesaleInvoice
+                          orderby header.DateOfEntry descending, header.TxNumber descending
+                          select new
+                          {
+                              header.TxNumber,
+                              document.Status,
+                              CustomerName = customer.FullName,
+                              header.TotalAmount,
+                              header.DateOfEntry,
+                          }).Take(limit).ToListAsync(ct);
+
+        return rows.Select(row => new RecentWholesaleInvoiceDto(
+            row.TxNumber, row.Status ?? "posted", row.CustomerName,
+            row.TotalAmount.Amount,
+            DateOnly.FromDateTime(row.DateOfEntry.UtcDateTime))).ToList();
     }
 
     public async Task<IReadOnlyList<WholesaleBackorderDto>> GetBackordersAsync(
@@ -300,11 +367,15 @@ public sealed class EfWholesaleInvoiceStore(XOptiDbContext context) : IWholesale
         DateOfEntry = posting.DateOfEntry,
         DateOfCreation = posting.DateOfEntry,
         CustomerId = posting.CustomerId,
-        Particulars = "Wholesale invoice",
+        SupplierCode = posting.SupplierCode,
+        Particulars = posting.Particulars ?? "Wholesale invoice",
+        RefNumber = posting.RefNumber,
         TotalSale = Money.From(posting.TotalSale),
         TaxA = Money.From(posting.TaxA),
         TaxB = Money.From(posting.TaxB),
-        GrossSale = Money.From(decimal.Round(posting.TotalSale + posting.TaxA + posting.TaxB, 4)),
+        OtherCharges = Money.From(posting.Freight),
+        GrossSale = Money.From(decimal.Round(
+            posting.TotalSale + posting.TaxA + posting.TaxB + posting.Freight, 4)),
         TotalAmount = Money.From(posting.TotalAmount),
         TotalQty = posting.TotalQty,
         ThisPaid = Money.From(0m),

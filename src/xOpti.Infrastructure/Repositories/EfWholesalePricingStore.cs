@@ -124,6 +124,15 @@ public sealed class EfWholesalePricingStore(XOptiDbContext context) : IWholesale
     {
         if (string.IsNullOrWhiteSpace(sku))
             throw Validation("Sku", "required", "A SKU is required.");
+        if (customerId <= 0)
+        {
+            // Legacy supplier-buyer invoice: no wholesale account, the
+            // operator enters the unit cost directly.
+            var entered = requestedUnitPrice ?? 0m;
+            return new WholesalePriceQuoteDto(
+                0, sku, string.Empty, 0, entered, entered, false, null, null);
+        }
+
         var account = await context.WholesaleAccounts.AsNoTracking()
             .SingleOrDefaultAsync(row => row.CustomerId == customerId, ct);
         if (account is null || !account.IsWholesale)

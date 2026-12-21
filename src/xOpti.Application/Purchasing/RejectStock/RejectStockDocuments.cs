@@ -10,14 +10,7 @@ namespace xOpti.Application.Purchasing.RejectStock;
 /// <summary>RJ number formatting shared by find, save and print.</summary>
 public static class StockRejectNumber
 {
-    public static string Normalize(string value)
-    {
-        var trimmed = value.Trim().ToUpperInvariant();
-        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
-        return digits.Length == 0
-            ? (trimmed.StartsWith("RJ", StringComparison.Ordinal) ? trimmed : "RJ" + trimmed)
-            : "RJ" + digits.PadLeft(8, '0');
-    }
+    public static string Normalize(string value) => DocumentNumber.Normalize(value, "RJ");
 }
 
 public sealed record RejectDocumentLineDto(

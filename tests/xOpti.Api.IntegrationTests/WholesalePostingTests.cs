@@ -349,6 +349,14 @@ public sealed class WholesalePostingTests(ApiPostgresFixture fixture)
         });
         Assert.Equal(HttpStatusCode.OK, original.StatusCode);
 
+        var preview = await manager.GetAsync(
+            $"/api/v1/wholesale/invoices/{txNumber}/preview");
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.Equal("application/pdf", preview.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("inline", preview.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.Contains("-wholesale-invoice.pdf",
+            preview.Content.Headers.ContentDisposition?.FileName ?? string.Empty);
+
         await using var verify = fixture.NewContext();
         Assert.True(await verify.AuditLogs.AnyAsync(row =>
             row.Action == "wholesale.invoice.reprint" && row.EntityId == txNumber));

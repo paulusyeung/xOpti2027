@@ -4543,6 +4543,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wholesale/invoices/{txNumber}/packing-list/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    includePrices?: boolean;
+                    reprint?: boolean;
+                };
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wholesale/customers/{customerId}/balance": {
         parameters: {
             query?: never;
@@ -5041,6 +5079,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wholesale/invoices/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecentWholesaleInvoiceDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wholesale/tax-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WholesaleTaxRatesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wholesale/invoices/{txNumber}": {
         parameters: {
             query?: never;
@@ -5210,6 +5320,43 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wholesale/invoices/{txNumber}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    reprint?: boolean;
+                };
+                header?: never;
+                path: {
+                    txNumber: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12408,6 +12555,11 @@ export interface components {
             unitAmount: null | number | string;
             /** Format: double */
             amount: null | number | string;
+            brandDescription?: null | string;
+            categoryName?: null | string;
+            model?: null | string;
+            color?: null | string;
+            size?: null | string;
         };
         PagedResultOfBranchDto: {
             items: components["schemas"]["BranchDto"][];
@@ -12826,6 +12978,15 @@ export interface components {
             supplierCode: null | string;
             supplierName: null | string;
         };
+        RecentWholesaleInvoiceDto: {
+            txNumber: string;
+            status: string;
+            customerName: null | string;
+            /** Format: double */
+            totalAmount: number | string;
+            /** Format: date */
+            dateOfEntry: string;
+        };
         ReconciliationRowDto: {
             sku: string;
             /** Format: int32 */
@@ -13019,6 +13180,15 @@ export interface components {
                 [key: string]: string;
             };
             reason: string;
+        };
+        ReportLetterheadDto: {
+            shopName: string;
+            legalName: string;
+            address: string;
+            phone: string;
+            fax: string;
+            gstNumber: string;
+            titleName: string;
         };
         ReportParameterDefinition: {
             name: string;
@@ -14232,6 +14402,16 @@ export interface components {
             postedBy: null | string;
             lines: components["schemas"]["WholesaleInvoiceLineDto"][];
             tenders: components["schemas"]["WholesaleTenderInput"][];
+            refNumber?: null | string;
+            particulars?: null | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            freight: number | string;
+            supplierCode?: null | string;
+            supplierName?: null | string;
+            supplierAccountNo?: null | string;
         };
         WholesaleInvoiceLineDto: {
             /** Format: int32 */
@@ -14260,6 +14440,11 @@ export interface components {
             overrideReason: null | string;
             /** Format: int32 */
             backorderQuantity: number | string;
+            brandDescription?: null | string;
+            categoryName?: null | string;
+            model?: null | string;
+            color?: null | string;
+            size?: null | string;
         };
         WholesaleInvoicePostRequest: {
             tenders: null | components["schemas"]["WholesaleTenderInput"][];
@@ -14273,6 +14458,7 @@ export interface components {
         WholesaleInvoiceRenderDto: {
             invoice: components["schemas"]["WholesaleInvoiceDto"];
             duplicate: boolean;
+            letterhead: components["schemas"]["ReportLetterheadDto"];
         };
         WholesaleInvoiceWriteRequest: {
             /** Format: int32 */
@@ -14282,6 +14468,13 @@ export interface components {
             tenders: components["schemas"]["WholesaleTenderInput"][];
             shipping: components["schemas"]["WholesaleShippingInput"];
             reason: string;
+            /** Format: date */
+            soldOn?: null | string;
+            refNumber?: null | string;
+            particulars?: null | string;
+            /** Format: double */
+            freight?: null | number | string;
+            supplierCode?: null | string;
         };
         WholesaleLineInput: {
             sku: string;
@@ -14315,6 +14508,10 @@ export interface components {
             shippingInstructions: null | string;
             includesPrices: boolean;
             lines: components["schemas"]["PackingListLineDto"][];
+            supplierName?: null | string;
+            supplierAccountNo?: null | string;
+            refNumber?: null | string;
+            supplierCode?: null | string;
         };
         WholesalePackingListPrintRequest: {
             includePrices: boolean;
@@ -14615,6 +14812,12 @@ export interface components {
         WholesaleStatementRenderDto: {
             statement: components["schemas"]["WholesaleStatementDto"];
             duplicate: boolean;
+        };
+        WholesaleTaxRatesDto: {
+            /** Format: double */
+            gstRate: number | string;
+            /** Format: double */
+            pstRate: number | string;
         };
         WholesaleTenderInput: {
             method: string;

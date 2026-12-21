@@ -145,6 +145,14 @@ public sealed class WholesaleReportingTests(ApiPostgresFixture fixture)
         Assert.Contains("-packing-duplicate.pdf",
             print.Content.Headers.ContentDisposition?.FileName ?? string.Empty);
 
+        var preview = await manager.GetAsync(
+            $"/api/v1/wholesale/invoices/{invoice}/packing-list/preview");
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.Equal("application/pdf", preview.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("inline", preview.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.Contains("-packing.pdf",
+            preview.Content.Headers.ContentDisposition?.FileName ?? string.Empty);
+
         await using var verify = fixture.NewContext();
         Assert.True(await verify.AuditLogs.AnyAsync(row =>
             row.Action == "wholesale.packing-list.reprint" && row.EntityId == invoice));

@@ -4842,6 +4842,42 @@
         }
       }
     },
+    "/api/v1/wholesale/invoices/{txNumber}/packing-list/preview": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "txNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includePrices",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "reprint",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/wholesale/customers/{customerId}/balance": {
       "get": {
         "tags": [
@@ -5372,6 +5408,61 @@
         }
       }
     },
+    "/api/v1/wholesale/invoices/recent": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecentWholesaleInvoiceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wholesale/tax-rates": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WholesaleTaxRatesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/wholesale/invoices/{txNumber}": {
       "get": {
         "tags": [
@@ -5524,6 +5615,35 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/wholesale/invoices/{txNumber}/preview": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "txNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reprint",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -20023,6 +20143,36 @@
               "string"
             ],
             "format": "double"
+          },
+          "brandDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categoryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -21966,6 +22116,42 @@
           }
         }
       },
+      "RecentWholesaleInvoiceDto": {
+        "required": [
+          "txNumber",
+          "status",
+          "customerName",
+          "totalAmount",
+          "dateOfEntry"
+        ],
+        "type": "object",
+        "properties": {
+          "txNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dateOfEntry": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "ReconciliationRowDto": {
         "required": [
           "sku",
@@ -22849,6 +23035,41 @@
             }
           },
           "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportLetterheadDto": {
+        "required": [
+          "shopName",
+          "legalName",
+          "address",
+          "phone",
+          "fax",
+          "gstNumber",
+          "titleName"
+        ],
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "fax": {
+            "type": "string"
+          },
+          "gstNumber": {
+            "type": "string"
+          },
+          "titleName": {
             "type": "string"
           }
         }
@@ -28424,6 +28645,45 @@
             "items": {
               "$ref": "#/components/schemas/WholesaleTenderInput"
             }
+          },
+          "refNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "particulars": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "freight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
+          },
+          "supplierCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierAccountNo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28558,6 +28818,36 @@
               "string"
             ],
             "format": "int32"
+          },
+          "brandDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categoryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28607,7 +28897,8 @@
       "WholesaleInvoiceRenderDto": {
         "required": [
           "invoice",
-          "duplicate"
+          "duplicate",
+          "letterhead"
         ],
         "type": "object",
         "properties": {
@@ -28616,6 +28907,9 @@
           },
           "duplicate": {
             "type": "boolean"
+          },
+          "letterhead": {
+            "$ref": "#/components/schemas/ReportLetterheadDto"
           }
         }
       },
@@ -28658,6 +28952,40 @@
           },
           "reason": {
             "type": "string"
+          },
+          "soldOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "refNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "particulars": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "freight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "supplierCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28804,6 +29132,30 @@
             "items": {
               "$ref": "#/components/schemas/PackingListLineDto"
             }
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierAccountNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "refNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30128,6 +30480,31 @@
           },
           "duplicate": {
             "type": "boolean"
+          }
+        }
+      },
+      "WholesaleTaxRatesDto": {
+        "required": [
+          "gstRate",
+          "pstRate"
+        ],
+        "type": "object",
+        "properties": {
+          "gstRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "pstRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

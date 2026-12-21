@@ -46,18 +46,7 @@ public sealed record PrintStockRejectedCommand(string TransactionNumber, string 
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.ReportFinancial };
 
-    public static string Normalize(string value)
-    {
-        var trimmed = value.Trim().ToUpperInvariant();
-        var digits = trimmed.StartsWith("RJ", StringComparison.Ordinal)
-            ? trimmed[2..]
-            : trimmed;
-        return int.TryParse(digits, out var number) && number > 0
-            ? $"RJ{number:D8}"
-            : trimmed.StartsWith("RJ", StringComparison.Ordinal)
-                ? trimmed
-                : "RJ" + trimmed;
-    }
+    public static string Normalize(string value) => DocumentNumber.Normalize(value, "RJ");
 }
 
 public sealed class PrintStockRejectedCommandValidator

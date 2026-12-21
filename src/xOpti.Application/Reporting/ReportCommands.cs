@@ -158,7 +158,8 @@ public sealed class GenerateReportHandler(
     IPosDocumentRenderer posRenderer, IClaimStore claims, IClaimDocumentRenderer claimRenderer,
     IWholesaleInvoiceStore wholesaleInvoices, IWholesaleInvoiceDocumentRenderer wholesaleInvoiceRenderer,
     IWholesaleStatementStore wholesaleStatements, ICustomerStore customers,
-    IReportRunStore runs, IAuditRecorder audit, ICurrentPrincipal principal)
+    IReportRunStore runs, IAuditRecorder audit, ICurrentPrincipal principal,
+    xOpti.Application.Settings.IPreferencesStore preferences)
     : IRequestHandler<GenerateReportCommand, ReportPrintResult>
 {
     public Task<ReportPrintResult> Handle(GenerateReportCommand request, CancellationToken ct) =>
@@ -170,7 +171,7 @@ public sealed class GenerateReportHandler(
             var rendered = await ReportGeneration.GenerateAsync(entry, parameters,
                 request.Duplicate, data, renderer, salesStore, posRenderer, claims,
                 claimRenderer, wholesaleInvoices, wholesaleInvoiceRenderer,
-                wholesaleStatements, customers, principal, token);
+                wholesaleStatements, customers, principal, preferences, token);
             var rowCount = rendered.RowCount;
             var truncated = rendered.Truncated;
             await runs.RecordAsync(entry.Id, principal.UserId, principal.BranchCode,
@@ -246,7 +247,8 @@ internal static class ReportGeneration
         IClaimStore claims, IClaimDocumentRenderer claimRenderer,
         IWholesaleInvoiceStore wholesaleInvoices, IWholesaleInvoiceDocumentRenderer wholesaleInvoiceRenderer,
         IWholesaleStatementStore wholesaleStatements, ICustomerStore customers,
-        ICurrentPrincipal principal, CancellationToken ct)
+        ICurrentPrincipal principal, xOpti.Application.Settings.IPreferencesStore preferences,
+        CancellationToken ct)
     {
         var values = ReportParameterValues.Bind(entry, parameters);
         if (entry.ReadModel == "wholesale" && entry.LayoutKey == "invoice")
@@ -260,7 +262,8 @@ internal static class ReportGeneration
                     new ValidationFieldError("DocumentNumber", "not-found",
                         "Wholesale invoice was not found."),
                 });
-            var rendered = wholesaleInvoiceRenderer.Render(invoice, duplicate);
+            var letterhead = ReportLetterheadDto.From(await preferences.GetAsync(ct));
+            var rendered = wholesaleInvoiceRenderer.Render(invoice, duplicate, letterhead);
             return new GeneratedReport(new ReportPrintResult(entry.Id, duplicate,
                 rendered.FileName, rendered.ContentType, rendered.Content),
                 invoice.Lines.Count, false);
@@ -334,8 +337,13 @@ internal static class ReportGeneration
                 invoice.Lines.Select(line => new PackingListLineDto(line.RowNo, line.Sku,
                     line.Description, line.Quantity, line.BackorderQuantity,
                     includePrices ? line.UnitAmount : null,
-                    includePrices ? line.Amount : null)).ToList());
-            var rendered = renderer.RenderPackingList(packing, duplicate);
+                    includePrices ? line.Amount : null,
+                    line.BrandDescription, line.CategoryName, line.Model, line.Color,
+                    line.Size)).ToList(),
+                invoice.SupplierName, invoice.SupplierAccountNo, invoice.RefNumber,
+                invoice.SupplierCode);
+            var packingLetterhead = ReportLetterheadDto.From(await preferences.GetAsync(ct));
+            var rendered = renderer.RenderPackingList(packing, duplicate, packingLetterhead);
             return new GeneratedReport(new ReportPrintResult(entry.Id, duplicate,
                 rendered.FileName, rendered.ContentType, rendered.Content), packing.Lines.Count,
                 false);

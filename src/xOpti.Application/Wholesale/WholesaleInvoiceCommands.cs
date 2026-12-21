@@ -13,7 +13,9 @@ namespace xOpti.Application.Wholesale;
 public sealed record CreateWholesaleInvoiceCommand(
     int CustomerId, string StaffCode, IReadOnlyList<WholesaleLineInput> Lines,
     IReadOnlyList<WholesaleTenderInput> Tenders, WholesaleShippingInput Shipping,
-    string Reason, string? IdempotencyKey)
+    string Reason, string? IdempotencyKey,
+    DateOnly? SoldOn = null, string? RefNumber = null, string? Particulars = null,
+    decimal Freight = 0, string? SupplierCode = null)
     : ICommand<WholesaleInvoiceDto>, IRequiresIdempotencyKey, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions =>
@@ -22,8 +24,26 @@ public sealed record CreateWholesaleInvoiceCommand(
 
 public sealed record UpdateWholesaleInvoiceCommand(
     string TxNumber, int CustomerId, string StaffCode, IReadOnlyList<WholesaleLineInput> Lines,
-    IReadOnlyList<WholesaleTenderInput> Tenders, WholesaleShippingInput Shipping, string Reason)
+    IReadOnlyList<WholesaleTenderInput> Tenders, WholesaleShippingInput Shipping, string Reason,
+    string? RefNumber = null, string? Particulars = null, decimal Freight = 0,
+    string? SupplierCode = null)
     : ICommand<WholesaleInvoiceDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions =>
+        new[] { PermissionNames.WholesaleInvoicePost };
+}
+
+public sealed record GetRecentWholesaleInvoicesQuery(int Limit)
+    : IQuery<IReadOnlyList<RecentWholesaleInvoiceDto>>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions =>
+        new[] { PermissionNames.WholesaleInvoicePost };
+}
+
+public sealed record WholesaleTaxRatesDto(double GstRate, double PstRate);
+
+public sealed record GetWholesaleTaxRatesQuery
+    : IQuery<WholesaleTaxRatesDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions =>
         new[] { PermissionNames.WholesaleInvoicePost };
@@ -100,13 +120,20 @@ public sealed class CreateWholesaleInvoiceCommandValidator
 {
     public CreateWholesaleInvoiceCommandValidator()
     {
-        RuleFor(x => x.CustomerId).GreaterThan(0);
+        RuleFor(x => x.CustomerId).GreaterThanOrEqualTo(0);
+        RuleFor(x => x).Must(x => x.CustomerId > 0 || !string.IsNullOrWhiteSpace(x.SupplierCode))
+            .WithMessage("A buyer is required.")
+            .WithName("Buyer");
+        RuleFor(x => x.SupplierCode).MaximumLength(4);
         RuleFor(x => x.StaffCode).NotEmpty().MaximumLength(4);
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).SetValidator(new WholesaleLineInputValidator());
         RuleForEach(x => x.Tenders).SetValidator(new WholesaleTenderInputValidator());
         RuleFor(x => x.Shipping).SetValidator(new WholesaleShippingInputValidator());
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleFor(x => x.RefNumber).MaximumLength(10);
+        RuleFor(x => x.Particulars).MaximumLength(500);
+        RuleFor(x => x.Freight).GreaterThanOrEqualTo(0);
     }
 }
 
@@ -116,13 +143,20 @@ public sealed class UpdateWholesaleInvoiceCommandValidator
     public UpdateWholesaleInvoiceCommandValidator()
     {
         RuleFor(x => x.TxNumber).NotEmpty().MaximumLength(10);
-        RuleFor(x => x.CustomerId).GreaterThan(0);
+        RuleFor(x => x.CustomerId).GreaterThanOrEqualTo(0);
+        RuleFor(x => x).Must(x => x.CustomerId > 0 || !string.IsNullOrWhiteSpace(x.SupplierCode))
+            .WithMessage("A buyer is required.")
+            .WithName("Buyer");
+        RuleFor(x => x.SupplierCode).MaximumLength(4);
         RuleFor(x => x.StaffCode).NotEmpty().MaximumLength(4);
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).SetValidator(new WholesaleLineInputValidator());
         RuleForEach(x => x.Tenders).SetValidator(new WholesaleTenderInputValidator());
         RuleFor(x => x.Shipping).SetValidator(new WholesaleShippingInputValidator());
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleFor(x => x.RefNumber).MaximumLength(10);
+        RuleFor(x => x.Particulars).MaximumLength(500);
+        RuleFor(x => x.Freight).GreaterThanOrEqualTo(0);
     }
 }
 
@@ -133,10 +167,20 @@ internal static class WholesaleInvoicePreparation
         IReadOnlyList<WholesaleTenderInput> tenders, WholesaleShippingInput shipping,
         DateTimeOffset dateOfEntry, string? actor,
         IWholesaleInvoiceStore store, IWholesalePricingStore pricing,
-        ICurrentPrincipal principal, IWholesalePolicy policy, CancellationToken ct)
+        ICurrentPrincipal principal, IWholesalePolicy policy, CancellationToken ct,
+        DateOnly? soldOn = null, string? refNumber = null, string? particulars = null,
+        decimal freight = 0, string? supplierCode = null)
     {
-        if (!await store.CustomerExistsAsync(customerId, ct))
+        var entryDate = soldOn is null
+            ? dateOfEntry
+            : new DateTimeOffset(soldOn.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        if (customerId > 0 && !await store.CustomerExistsAsync(customerId, ct))
             throw Validation("CustomerId", "not-found", "Customer was not found.");
+        if (!string.IsNullOrWhiteSpace(supplierCode)
+            && !await store.SupplierExistsAsync(supplierCode, ct))
+            throw Validation("SupplierCode", "not-found", "Supplier was not found.");
+        if (customerId <= 0 && string.IsNullOrWhiteSpace(supplierCode))
+            throw Validation("Buyer", "required", "A buyer is required.");
         var missing = await store.MissingSkusAsync(lines.Select(line => line.Sku), ct);
         if (missing.Count > 0)
             throw Validation("Sku", "not-found", $"Unknown SKU(s): {string.Join(", ", missing)}.");
@@ -173,19 +217,22 @@ internal static class WholesaleInvoicePreparation
                     $"Payment method '{tender.Method}' is not configured.");
         }
         var tenderTotal = decimal.Round(tenders.Sum(row => row.Amount), 4);
-        if (tenderTotal > priced.GrossSale)
+        if (tenderTotal > priced.GrossSale + freight)
             throw Validation("Tenders", "over-total",
-                $"Tenders {tenderTotal:0.0000} exceed the invoice total {priced.GrossSale:0.0000}.");
+                $"Tenders {tenderTotal:0.0000} exceed the invoice total {priced.GrossSale + freight:0.0000}.");
 
-        var terms = await store.AccountTermsAsync(customerId, ct);
+        var terms = customerId > 0
+            ? await store.AccountTermsAsync(customerId, ct)
+            : (TermsCode: (string?)null, TermsDays: 0);
         var dueDate = shipping.DueDate
             ?? (terms.TermsDays > 0
-                ? DateOnly.FromDateTime(dateOfEntry.UtcDateTime).AddDays(terms.TermsDays)
+                ? DateOnly.FromDateTime(entryDate.UtcDateTime).AddDays(terms.TermsDays)
                 : null);
-        return new WholesaleInvoicePosting(txNumber, customerId, staffCode, dateOfEntry,
+        return new WholesaleInvoicePosting(txNumber, customerId, staffCode, entryDate,
             "draft", terms.TermsCode, terms.TermsDays, shipping with { DueDate = dueDate },
-            computed, tenders, priced.TotalSale, priced.TaxA, priced.TaxB, priced.GrossSale,
-            priced.TotalQty, actor);
+            computed, tenders, priced.TotalSale, priced.TaxA, priced.TaxB,
+            decimal.Round(priced.GrossSale + freight, 4), priced.TotalQty, actor,
+            refNumber, particulars, freight, supplierCode);
     }
 
     public static ValidationFailedException Validation(string field, string code,
@@ -206,7 +253,8 @@ public sealed class CreateWholesaleInvoiceHandler(
             var posting = await WholesaleInvoicePreparation.PrepareAsync(txNumber.Value,
                 request.CustomerId, request.StaffCode, request.Lines, request.Tenders,
                 request.Shipping, clock.UtcNow, principal.UserId, store, pricing, principal,
-                policy, token);
+                policy, token, request.SoldOn, request.RefNumber, request.Particulars,
+                request.Freight, request.SupplierCode);
             await store.CreateAsync(posting, token);
             await audit.RecordAsync(new AuditRecord("wholesale.invoice.create", "TxHeader",
                 txNumber.Value, JsonSerializer.Serialize(new
@@ -261,7 +309,8 @@ public sealed class UpdateWholesaleInvoiceHandler(
             var posting = await WholesaleInvoicePreparation.PrepareAsync(existing.TxNumber,
                 request.CustomerId, request.StaffCode, request.Lines, request.Tenders,
                 request.Shipping, existing.DateOfEntry, principal.UserId, store, pricing,
-                principal, policy, token);
+                principal, policy, token, null, request.RefNumber, request.Particulars,
+                request.Freight, request.SupplierCode);
             await store.UpdateAsync(posting, token);
             await audit.RecordAsync(new AuditRecord("wholesale.invoice.update", "TxHeader",
                 existing.TxNumber, JsonSerializer.Serialize(new
@@ -358,5 +407,24 @@ public sealed class ListWholesaleInvoicesHandler(IWholesaleInvoiceStore store)
         var page = hasMore ? rows.Take(size).ToList() : rows.ToList();
         return new PagedResult<WholesaleInvoiceDto>(page,
             hasMore ? KeysetCursor.Encode(page[^1].TxNumber) : null);
+    }
+}
+
+public sealed class GetRecentWholesaleInvoicesHandler(IWholesaleInvoiceStore store)
+    : IRequestHandler<GetRecentWholesaleInvoicesQuery, IReadOnlyList<RecentWholesaleInvoiceDto>>
+{
+    public Task<IReadOnlyList<RecentWholesaleInvoiceDto>> Handle(
+        GetRecentWholesaleInvoicesQuery request, CancellationToken ct) =>
+        store.ListRecentAsync(Math.Clamp(request.Limit, 1, 20), ct);
+}
+
+public sealed class GetWholesaleTaxRatesHandler(IWholesaleInvoiceStore store)
+    : IRequestHandler<GetWholesaleTaxRatesQuery, WholesaleTaxRatesDto>
+{
+    public async Task<WholesaleTaxRatesDto> Handle(
+        GetWholesaleTaxRatesQuery request, CancellationToken ct)
+    {
+        var (gst, pst) = await store.TaxRatesAsync(ct);
+        return new WholesaleTaxRatesDto(gst, pst);
     }
 }

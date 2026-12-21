@@ -49,6 +49,9 @@ public sealed class WholesaleInvoiceTests(ApiPostgresFixture fixture)
             VALUES ('0000000001', 1, 'xOpti', 'Synergy', 'Operator', 'Owner', '0001', '', '', 5, 7,
                 1000, 1, 1, 1)
             ON CONFLICT (serial_number) DO UPDATE SET tax_a_rate = 5, tax_b_rate = 7;
+            INSERT INTO public.supplier (supplier_code, supplier_name)
+            VALUES ('0001', 'Wholesale Supplier')
+            ON CONFLICT (supplier_code) DO NOTHING;
             """);
         foreach (var sku in new[] { sku1, sku2 })
         {
@@ -287,5 +290,49 @@ public sealed class WholesaleInvoiceTests(ApiPostgresFixture fixture)
             (await clerk.PostAsync("/api/v1/wholesale/invoices",
                 InvoiceBody(customerId, sku1, sku2),
                 idempotencyKey: "wc-clerk-" + Guid.NewGuid().ToString("N"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateDraft_WithSupplierBuyer_UsesSupplierInsteadOfCustomer()
+    {
+        var (_, sku1, _) = await SeedAsync();
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        await manager.SignInAsync("manager", SeedData.Password);
+
+        await BodyAsync(await manager.PostAsync("/api/v1/wholesale/price-lists", new
+        {
+            input = new
+            {
+                code = "A",
+                name = "Wholesale invoice list",
+                items = new[] { new { sku = sku1, price = 10.0000m } },
+            },
+            reason = "seed invoice prices",
+        }), factory, HttpStatusCode.OK);
+
+        var created = await BodyAsync(await manager.PostAsync("/api/v1/wholesale/invoices", new
+        {
+            customerId = 0,
+            supplierCode = "0001",
+            staffCode = "0007",
+            lines = new[] { Line(sku1, 1, 10.0000m) },
+            tenders = Array.Empty<object>(),
+            shipping = Shipping(),
+            reason = "supplier buyer invoice",
+            soldOn = "2024-11-17",
+            refNumber = "REF001",
+            particulars = "Supplier buyer",
+            freight = 2.5m,
+        }, idempotencyKey: "wc-supplier-" + Guid.NewGuid().ToString("N")),
+            factory, HttpStatusCode.Created);
+
+        Assert.Equal("0001", created.GetProperty("supplierCode").GetString());
+        Assert.Equal("Wholesale Supplier", created.GetProperty("supplierName").GetString());
+        Assert.Equal("2024-11-17", created.GetProperty("dateOfEntry").GetString()![..10]);
+        Assert.Equal("REF001", created.GetProperty("refNumber").GetString());
+        Assert.Equal("Supplier buyer", created.GetProperty("particulars").GetString());
+        Assert.Equal(2.5m, created.GetProperty("freight").GetDecimal());
     }
 }

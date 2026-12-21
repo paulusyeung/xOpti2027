@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -37,71 +38,147 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
         return memory.ToArray();
     }
 
-    public RenderedDocument RenderPackingList(WholesalePackingListDto document, bool duplicate)
+    public RenderedDocument RenderPackingList(
+        WholesalePackingListDto document, bool duplicate, ReportLetterheadDto letterhead)
     {
         _ = new QuestPdfDocumentRenderer(options);
+        var now = DateTime.Now;
+        var status = string.IsNullOrWhiteSpace(document.Status)
+            ? string.Empty
+            : char.ToUpperInvariant(document.Status[0]) + document.Status[1..];
+        var pageWidth = PageSizes.Letter.Width - 64f;
+
         var pdf = Document.Create(container =>
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
-                page.Margin(18, Unit.Millimetre);
-                page.DefaultTextStyle(style => style.FontSize(10));
+                page.Size(PageSizes.Letter);
+                page.Margin(32);
+                page.DefaultTextStyle(style => style.FontFamily(ReportFontFamily).FontSize(9));
+
+                page.Header().Row(row =>
+                {
+                    row.ConstantItem(68).Column(logo =>
+                    {
+                        logo.Item().Width(56).Height(48).Image(OpticalCentreLogo);
+                        logo.Item().Width(56).AlignRight().Text("™").FontSize(8);
+                    });
+                    row.RelativeItem().Column(header =>
+                    {
+                        header.Item().AlignCenter().Text(
+                            letterhead.LegalName.ToUpperInvariant()).Bold().FontSize(11);
+                        header.Item().AlignCenter().Text(
+                            $"({letterhead.ShopName.ToUpperInvariant()})").FontSize(9);
+                        header.Item().AlignCenter().Text(letterhead.Address).FontSize(8);
+                        header.Item().Row(line =>
+                        {
+                            line.RelativeItem().AlignRight()
+                                .Text($"Phone: {letterhead.Phone}").FontSize(8);
+                            line.ConstantItem(20);
+                            line.RelativeItem().AlignLeft()
+                                .Text($"Fax: {letterhead.Fax}").FontSize(8);
+                        });
+                    });
+                });
+
                 page.Content().Column(column =>
                 {
-                    column.Item().Text("xOpti packing list").Bold().FontSize(18);
-                    if (duplicate)
-                        column.Item().Background(Colors.Red.Lighten3).Padding(3)
-                            .Text("DUPLICATE PACKING LIST").Bold();
-                    column.Item().PaddingTop(8).Text($"Invoice {document.TxNumber}");
-                    column.Item().Text($"Date {document.DateOfEntry:yyyy-MM-dd}");
-                    column.Item().Text($"Customer {document.CustomerName} (#{document.CustomerId})");
-                    column.Item().Text($"PO {document.PurchaseOrderNumber ?? "-"}");
-                    column.Item().Text($"Ship to {document.ShipToName ?? "-"} · "
-                        + $"{document.ShippingMethod ?? "-"}");
-                    column.Item().Text(document.ShipToAddress ?? "-");
-                    if (!string.IsNullOrWhiteSpace(document.ShippingInstructions))
-                        column.Item().Text(document.ShippingInstructions);
+                    column.Item().PaddingTop(10).Row(row =>
+                    {
+                        row.RelativeItem().Text($"G.S.T. NO. {letterhead.GstNumber}");
+                        row.RelativeItem().AlignCenter().Text("PACKING LIST").Bold().FontSize(12);
+                        row.RelativeItem().AlignRight().Text("Page: 1");
+                    });
 
-                    column.Item().PaddingTop(8).Table(table =>
+                    column.Item().PaddingTop(12).Text(text =>
+                    {
+                        text.Span("SHIP TO: ").Bold();
+                        text.Span(document.SupplierName ?? document.CustomerName ?? string.Empty);
+                    });
+
+                    column.Item().PaddingTop(10).Row(row =>
+                    {
+                        row.RelativeItem().Text(
+                            $"Date: {document.DateOfEntry.ToString("MMMM dd, yyyy", CultureInfo.InvariantCulture)}");
+                        row.ConstantItem(140).Text(
+                            $"A/C NO. {document.SupplierAccountNo ?? document.SupplierCode ?? string.Empty}");
+                        row.ConstantItem(195).Text($"PACKING LIST NO. {document.TxNumber}");
+                    });
+
+                    if (!string.IsNullOrWhiteSpace(document.RefNumber))
+                    {
+                        column.Item().PaddingTop(2).Text($"Ref. No.: {document.RefNumber}");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(document.ShipToAddress))
+                    {
+                        column.Item().Text(document.ShipToAddress);
+                    }
+                    if (!string.IsNullOrWhiteSpace(document.ShippingInstructions))
+                    {
+                        column.Item().Text($"Instructions: {document.ShippingInstructions}");
+                    }
+
+                    column.Item().PaddingTop(10).Table(table =>
                     {
                         table.ColumnsDefinition(columns =>
                         {
-                            columns.RelativeColumn(3);
-                            columns.ConstantColumn(45);
-                            columns.ConstantColumn(80);
-                            if (document.IncludesPrices)
-                            {
-                                columns.ConstantColumn(70);
-                                columns.ConstantColumn(80);
-                            }
+                            columns.ConstantColumn(70);
+                            columns.ConstantColumn(60);
+                            columns.ConstantColumn(90);
+                            columns.RelativeColumn();
                         });
                         table.Header(header =>
                         {
-                            header.Cell().Text("SKU").Bold();
-                            header.Cell().AlignRight().Text("Qty").Bold();
-                            header.Cell().AlignRight().Text("Backordered").Bold();
-                            if (document.IncludesPrices)
-                            {
-                                header.Cell().AlignRight().Text("Unit").Bold();
-                                header.Cell().AlignRight().Text("Amount").Bold();
-                            }
+                            PackingHeaderCell(table, "SKU");
+                            PackingHeaderCell(table, "QUANTITY", true);
+                            PackingHeaderCell(table, "BRAND NAME");
+                            PackingHeaderCell(table, "DESCRIPTION");
                         });
                         foreach (var line in document.Lines)
                         {
-                            table.Cell().Text(line.Sku);
-                            table.Cell().AlignRight().Text(line.Quantity.ToString());
-                            table.Cell().AlignRight().Text(line.BackorderQuantity.ToString());
-                            if (document.IncludesPrices)
+                            var description = string.Join(" ", new[]
                             {
-                                table.Cell().AlignRight().Text((line.UnitAmount ?? 0m).ToString("0.0000"));
-                                table.Cell().AlignRight().Text((line.Amount ?? 0m).ToString("0.0000"));
+                                line.CategoryName, line.Model, line.Color, line.Size,
+                            }.Where(value => !string.IsNullOrWhiteSpace(value)));
+                            if (string.IsNullOrWhiteSpace(description))
+                            {
+                                description = line.Description ?? string.Empty;
                             }
+
+                            PackingDataCell(table, line.Sku);
+                            PackingDataCell(table, line.Quantity.ToString(), true);
+                            PackingDataCell(table, line.BrandDescription ?? string.Empty);
+                            PackingDataCell(table, description);
                         }
                     });
-                    column.Item().PaddingTop(16).Text(
-                        document.IncludesPrices ? "Prices included by approval" : "No prices")
-                        .FontSize(8);
+
+                    column.Item().PaddingTop(8).Row(row =>
+                    {
+                        row.ConstantItem(70).Text("Total Qty:").Bold();
+                        row.ConstantItem(60).PaddingRight(3).AlignRight()
+                            .Text(document.Lines.Sum(line => line.Quantity).ToString()).Bold();
+                        row.RelativeItem();
+                    });
+
+                    // Leave room for the customer's signature and chop.
+                    column.Item().PaddingTop(140);
+                    column.Item().Width(pageWidth * 0.4f).Column(signature =>
+                    {
+                        signature.Item().LineHorizontal(0.75f);
+                        signature.Item().AlignCenter()
+                            .Text("SIGNED WITH COMPANY CHOP").FontSize(8);
+                        signature.Item().AlignCenter()
+                            .Text("(RECEIVED THE ABOVE IN GOOD CONDITION)").FontSize(8);
+                    });
+                });
+
+                page.Footer().Row(footer =>
+                {
+                    footer.RelativeItem().AlignCenter()
+                        .Text($"STATUS: {status.ToUpperInvariant()}").FontSize(4);
+                    footer.RelativeItem().AlignRight().Text(
+                        $"Printed on: {now:MMM dd, yyyy}  {now:hh:mm tt}").FontSize(4);
                 });
             });
         })
@@ -117,6 +194,23 @@ public sealed class QuestPdfReportRenderer(InfrastructureOptions options) : IRep
         .GeneratePdf();
         return new RenderedDocument(pdf, "application/pdf",
             $"{document.TxNumber}-packing{(duplicate ? "-duplicate" : string.Empty)}.pdf");
+    }
+
+    private static void PackingHeaderCell(
+        TableDescriptor table, string text, bool alignRight = false)
+    {
+        var cell = table.Cell().PaddingHorizontal(3)
+            .BorderBottom(0.75f).BorderColor(Colors.Black).PaddingBottom(2);
+        if (alignRight) cell = cell.AlignRight();
+        cell.Text(text).Bold();
+    }
+
+    private static void PackingDataCell(
+        TableDescriptor table, string text, bool alignRight = false)
+    {
+        var cell = table.Cell().PaddingHorizontal(3).PaddingVertical(2);
+        if (alignRight) cell = cell.AlignRight();
+        cell.Text(text);
     }
 
     public RenderedDocument RenderWholesaleStatement(WholesaleStatementDto statement,

@@ -11,13 +11,17 @@ namespace xOpti.Application.Wholesale;
 
 public sealed record PackingListLineDto(
     int RowNo, string Sku, string? Description, int Quantity, int BackorderQuantity,
-    decimal? UnitAmount, decimal? Amount);
+    decimal? UnitAmount, decimal? Amount,
+    string? BrandDescription = null, string? CategoryName = null, string? Model = null,
+    string? Color = null, string? Size = null);
 
 public sealed record WholesalePackingListDto(
     string TxNumber, string Status, DateTimeOffset DateOfEntry, int CustomerId,
     string? CustomerName, string? PurchaseOrderNumber, string? ShippingMethod,
     string? ShipToName, string? ShipToAddress, string? ShippingInstructions,
-    bool IncludesPrices, IReadOnlyList<PackingListLineDto> Lines);
+    bool IncludesPrices, IReadOnlyList<PackingListLineDto> Lines,
+    string? SupplierName = null, string? SupplierAccountNo = null,
+    string? RefNumber = null, string? SupplierCode = null);
 
 public sealed record WholesalePackingListPrintResult(
     string TxNumber, bool Duplicate, string FileName, string ContentType, byte[] Content);
@@ -111,7 +115,11 @@ internal static class WholesalePackingListProjection
             invoice.Lines.Select(line => new PackingListLineDto(line.RowNo, line.Sku,
                 line.Description, line.Quantity, line.BackorderQuantity,
                 includePrices ? line.UnitAmount : null,
-                includePrices ? line.Amount : null)).ToList());
+                includePrices ? line.Amount : null,
+                line.BrandDescription, line.CategoryName, line.Model, line.Color,
+                line.Size)).ToList(),
+            invoice.SupplierName, invoice.SupplierAccountNo, invoice.RefNumber,
+            invoice.SupplierCode);
     }
 }
 
@@ -127,6 +135,7 @@ public sealed class GetWholesalePackingListHandler(
 
 public sealed class PrintWholesalePackingListHandler(
     IUnitOfWork unitOfWork, IWholesaleInvoiceStore store, IReportRenderer renderer,
+    xOpti.Application.Settings.IPreferencesStore preferences,
     IAuditRecorder audit, ICurrentPrincipal principal)
     : IRequestHandler<PrintWholesalePackingListCommand, WholesalePackingListPrintResult>
 {
@@ -136,7 +145,8 @@ public sealed class PrintWholesalePackingListHandler(
         {
             var document = await WholesalePackingListProjection.BuildAsync(
                 request.TxNumber, request.IncludePrices, store, principal, token);
-            var rendered = renderer.RenderPackingList(document, request.Reprint);
+            var rendered = renderer.RenderPackingList(document, request.Reprint,
+                ReportLetterheadDto.From(await preferences.GetAsync(token)));
             var fileName = $"{document.TxNumber}-packing"
                 + $"{(request.Reprint ? "-duplicate" : string.Empty)}.pdf";
             await audit.RecordAsync(new AuditRecord(

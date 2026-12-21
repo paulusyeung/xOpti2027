@@ -4,19 +4,21 @@ using xOpti.Application.Authorization;
 using xOpti.Application.Common;
 using xOpti.Application.Pipeline;
 using xOpti.Application.Ports;
+using xOpti.Application.Reporting;
 using xOpti.Application.Sales.Documents;
 
 namespace xOpti.Application.Wholesale;
 
 public sealed record WholesaleInvoiceRenderDto(
-    WholesaleInvoiceDto Invoice, bool Duplicate);
+    WholesaleInvoiceDto Invoice, bool Duplicate, ReportLetterheadDto Letterhead);
 
 public sealed record WholesaleInvoicePrintResult(
     string TxNumber, bool Duplicate, string FileName, string ContentType, byte[] Content);
 
 public interface IWholesaleInvoiceDocumentRenderer
 {
-    RenderedDocument Render(WholesaleInvoiceDto invoice, bool duplicate);
+    RenderedDocument Render(
+        WholesaleInvoiceDto invoice, bool duplicate, ReportLetterheadDto letterhead);
 }
 
 public static class WholesaleInvoiceDocumentLayout
@@ -96,19 +98,24 @@ public sealed class PrintWholesaleInvoiceCommandValidator
     }
 }
 
-public sealed class GetWholesaleInvoiceRenderHandler(IWholesaleInvoiceStore store)
+public sealed class GetWholesaleInvoiceRenderHandler(
+    IWholesaleInvoiceStore store, xOpti.Application.Settings.IPreferencesStore preferences)
     : IRequestHandler<GetWholesaleInvoiceRenderQuery, WholesaleInvoiceRenderDto>
 {
     public async Task<WholesaleInvoiceRenderDto> Handle(
-        GetWholesaleInvoiceRenderQuery request, CancellationToken ct) =>
-        new(await store.GetAsync(request.TxNumber, ct)
+        GetWholesaleInvoiceRenderQuery request, CancellationToken ct)
+    {
+        var invoice = await store.GetAsync(request.TxNumber, ct)
             ?? throw WholesaleInvoicePreparation.Validation(
-                "TxNumber", "not-found", "Wholesale invoice was not found."),
-            false);
+                "TxNumber", "not-found", "Wholesale invoice was not found.");
+        var letterhead = ReportLetterheadDto.From(await preferences.GetAsync(ct));
+        return new WholesaleInvoiceRenderDto(invoice, false, letterhead);
+    }
 }
 
 public sealed class PrintWholesaleInvoiceHandler(
     IUnitOfWork unitOfWork, IWholesaleInvoiceStore store,
+    xOpti.Application.Settings.IPreferencesStore preferences,
     IWholesaleInvoiceDocumentRenderer renderer, IAuditRecorder audit)
     : IRequestHandler<PrintWholesaleInvoiceCommand, WholesaleInvoicePrintResult>
 {
@@ -119,12 +126,10 @@ public sealed class PrintWholesaleInvoiceHandler(
             var invoice = await store.GetAsync(request.TxNumber, token)
                 ?? throw WholesaleInvoicePreparation.Validation(
                     "TxNumber", "not-found", "Wholesale invoice was not found.");
-            if (invoice.Status != "posted")
-                throw WholesaleInvoicePreparation.Validation(
-                    "TxNumber", "not-posted", "Only posted wholesale invoices can be printed.");
 
-            var rendered = renderer.Render(invoice, request.Reprint);
-            var fileName = $"{invoice.TxNumber}{(request.Reprint ? "-duplicate" : string.Empty)}.pdf";
+            var letterhead = ReportLetterheadDto.From(await preferences.GetAsync(token));
+            var rendered = renderer.Render(invoice, request.Reprint, letterhead);
+            var fileName = rendered.FileName;
             await audit.RecordAsync(new AuditRecord(
                 request.Reprint ? "wholesale.invoice.reprint" : "wholesale.invoice.print",
                 "TxHeader", invoice.TxNumber, JsonSerializer.Serialize(new

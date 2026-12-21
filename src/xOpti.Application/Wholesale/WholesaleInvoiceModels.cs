@@ -16,7 +16,9 @@ public sealed record WholesaleInvoiceLineDto(
     int RowNo, string Sku, string? Description, int Quantity, decimal UnitAmount,
     decimal DiscountAmount, decimal Amount, decimal TaxA, decimal TaxB, string? TaxCode,
     string? PriceListCode, int? PriceListVersion, decimal ListUnitPrice,
-    bool IsOverride, string? OverrideReason, int BackorderQuantity);
+    bool IsOverride, string? OverrideReason, int BackorderQuantity,
+    string? BrandDescription = null, string? CategoryName = null, string? Model = null,
+    string? Color = null, string? Size = null);
 
 public sealed record WholesaleInvoiceDto(
     string TxNumber, int CustomerId, string? CustomerName, string? StaffCode,
@@ -26,7 +28,14 @@ public sealed record WholesaleInvoiceDto(
     decimal TotalSale, decimal TaxA, decimal TaxB, decimal TotalAmount, decimal Paid,
     int TotalQty, DateTimeOffset? PostedAt, string? PostedBy,
     IReadOnlyList<WholesaleInvoiceLineDto> Lines,
-    IReadOnlyList<WholesaleTenderInput> Tenders);
+    IReadOnlyList<WholesaleTenderInput> Tenders,
+    string? RefNumber = null, string? Particulars = null, decimal Freight = 0,
+    string? SupplierCode = null, string? SupplierName = null,
+    string? SupplierAccountNo = null);
+
+public sealed record RecentWholesaleInvoiceDto(
+    string TxNumber, string Status, string? CustomerName, decimal TotalAmount,
+    DateOnly DateOfEntry);
 
 public sealed record WholesaleComputedLine(
     string Sku, string? Description, int Quantity, decimal UnitAmount, decimal DiscountAmount,
@@ -39,7 +48,8 @@ public sealed record WholesaleInvoicePosting(
     string Status, string? TermsCode, int TermsDays, WholesaleShippingInput Shipping,
     IReadOnlyList<WholesaleComputedLine> Lines, IReadOnlyList<WholesaleTenderInput> Tenders,
     decimal TotalSale, decimal TaxA, decimal TaxB, decimal TotalAmount, int TotalQty,
-    string? Actor);
+    string? Actor, string? RefNumber = null, string? Particulars = null, decimal Freight = 0,
+    string? SupplierCode = null);
 
 public sealed record WholesaleBackorderDto(
     long Id, string OriginalTxNumber, int OriginalRowNo, int CustomerId, string Sku,
@@ -49,6 +59,8 @@ public sealed record WholesaleBackorderDto(
 public interface IWholesaleInvoiceStore
 {
     Task<bool> CustomerExistsAsync(int customerId, CancellationToken ct);
+
+    Task<bool> SupplierExistsAsync(string supplierCode, CancellationToken ct);
 
     Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct);
 
@@ -73,6 +85,9 @@ public interface IWholesaleInvoiceStore
 
     Task<IReadOnlyList<WholesaleInvoiceDto>> ListAsync(
         int? customerId, string? status, string? afterTxNumber, int limit, CancellationToken ct);
+
+    Task<IReadOnlyList<RecentWholesaleInvoiceDto>> ListRecentAsync(
+        int limit, CancellationToken ct);
 
     Task<IReadOnlyList<WholesaleBackorderDto>> GetBackordersAsync(
         string txNumber, CancellationToken ct);

@@ -10,7 +10,8 @@ namespace xOpti.Application.Reporting;
 /// </summary>
 public interface IReportRenderer
 {
-    RenderedDocument RenderPackingList(WholesalePackingListDto document, bool duplicate);
+    RenderedDocument RenderPackingList(
+        WholesalePackingListDto document, bool duplicate, ReportLetterheadDto letterhead);
 
     RenderedDocument RenderWholesaleStatement(WholesaleStatementDto statement, bool duplicate);
 
