@@ -131,6 +131,19 @@ const fieldErrors = ref<Record<string, string[]>>({})
 const document = ref<StockReceipt | null>(null)
 const lspWizardOpen = ref(false)
 const lspWizardMode = ref<'qty' | 'cost' | 'unitCost' | 'netCost'>('qty')
+
+type MarkdownMode = 'amount' | 'percent'
+const MARKDOWN_STORAGE_KEY = 'xopti.stock-received.markdown-mode'
+function loadMarkdownMode(): MarkdownMode {
+  try {
+    return localStorage.getItem(MARKDOWN_STORAGE_KEY) === 'percent' ? 'percent' : 'amount'
+  } catch {
+    return 'amount'
+  }
+}
+const markdownMode = ref<MarkdownMode>(loadMarkdownMode())
+const markdownChoice = ref<MarkdownMode>(markdownMode.value)
+const markdownDialogOpen = ref(false)
 const findOpen = ref(false)
 const findQuery = ref('')
 const findResults = ref<SkuSummary[]>([])
@@ -157,6 +170,7 @@ const recentReceipts = ref<RecentReceipt[]>([])
 const selectedRecent = ref<string | null>(null)
 const findDocumentDrag = useDialogDrag()
 const lspWizardDrag = useDialogDrag()
+const markdownDrag = useDialogDrag()
 const findSkuDrag = useDialogDrag()
 
 const recentReceiptItems = computed(() => recentReceipts.value.map((row) => ({
@@ -229,9 +243,19 @@ const GRID_COLUMN_WIDTHS = [
   60, 100, 100, 100, 100, 100, 36, // 13-19
 ] as const
 
+// The Markdown dialog decides which of the two markdown entry columns is
+// visible: the amount column (index 15) or the percent column (index 16).
+const frozenColumns = computed(() => FROZEN_COLUMNS.filter((column) =>
+  column.key !== 'markdownAmount' && column.key !== 'markdownPercent'
+    ? true
+    : column.key === (markdownMode.value === 'amount' ? 'markdownAmount' : 'markdownPercent')))
+
+const gridColumnWidths = computed(() => GRID_COLUMN_WIDTHS.filter((_, index) =>
+  markdownMode.value === 'amount' ? index !== 16 : index !== 15))
+
 function frozenStyle(index: number): Record<string, string> {
-  const width = FROZEN_COLUMNS[index].width
-  const right = FROZEN_COLUMNS.slice(index + 1)
+  const width = frozenColumns.value[index].width
+  const right = frozenColumns.value.slice(index + 1)
     .reduce((sum, column) => sum + column.width, 0)
   return { right: `${right}px`, width: `${width}px`, minWidth: `${width}px` }
 }
@@ -424,6 +448,22 @@ function openFindSku(): void {
 function openLspWizard(): void {
   lspWizardDrag.reset()
   lspWizardOpen.value = true
+}
+
+function openMarkdownDialog(): void {
+  markdownDrag.reset()
+  markdownChoice.value = markdownMode.value
+  markdownDialogOpen.value = true
+}
+
+function applyMarkdownMode(): void {
+  markdownMode.value = markdownChoice.value
+  try {
+    localStorage.setItem(MARKDOWN_STORAGE_KEY, markdownMode.value)
+  } catch {
+    // A blocked or full localStorage must not break column switching.
+  }
+  markdownDialogOpen.value = false
 }
 
 async function searchSkus(): Promise<void> {
@@ -814,6 +854,10 @@ onMounted(() => {
           @click="openFindSku">
           Find SKU
         </v-btn>
+        <v-btn prepend-icon="mdi-trending-down" variant="text"
+          data-testid="stock-received-markdown" @click="openMarkdownDialog">
+          Markdown
+        </v-btn>
         <v-btn prepend-icon="mdi-format-list-numbered" variant="text"
           data-testid="stock-received-lsp-wizard" @click="openLspWizard">
           LSP Wizard
@@ -826,7 +870,7 @@ onMounted(() => {
         <div class="stock-received-grid">
           <table class="stock-grid" data-testid="stock-received-lines">
             <colgroup>
-              <col v-for="(width, column) in GRID_COLUMN_WIDTHS" :key="column"
+              <col v-for="(width, column) in gridColumnWidths" :key="column"
                 :style="{ width: `${width}px` }" />
             </colgroup>
             <thead>
@@ -847,12 +891,14 @@ onMounted(() => {
                 <th class="frozen frozen-left-edge input-cell" :style="frozenStyle(0)"
                   data-testid="stock-grid-header-qty">Qty</th>
                 <th class="frozen input-cell" :style="frozenStyle(1)">Unit Cost</th>
-                <th class="frozen input-cell" :style="frozenStyle(2)">Markdown $</th>
-                <th class="frozen input-cell" :style="frozenStyle(3)">Markdown %</th>
-                <th class="frozen" :style="frozenStyle(4)">Total Cost</th>
-                <th class="frozen input-cell" :style="frozenStyle(5)"
+                <th v-if="markdownMode === 'amount'" class="frozen input-cell"
+                  :style="frozenStyle(2)">Markdown $</th>
+                <th v-if="markdownMode === 'percent'" class="frozen input-cell"
+                  :style="frozenStyle(2)">Markdown %</th>
+                <th class="frozen" :style="frozenStyle(3)">Total Cost</th>
+                <th class="frozen input-cell" :style="frozenStyle(4)"
                   data-testid="stock-grid-header-lsp">LSP</th>
-                <th class="frozen" :style="frozenStyle(6)" />
+                <th class="frozen" :style="frozenStyle(5)" />
               </tr>
             </thead>
             <tbody>
@@ -887,23 +933,25 @@ onMounted(() => {
                       density="compact" hide-details :data-testid="`line-unit-cost-${index}`"
                       @update:model-value="syncMarkdownFromUnitCost(line)" />
                   </td>
-                  <td class="frozen input-cell" :style="frozenStyle(2)">
+                  <td v-if="markdownMode === 'amount'" class="frozen input-cell"
+                    :style="frozenStyle(2)">
                     <v-text-field v-model.number="line.markdownAmount" type="number" step="0.0001"
                       min="0" density="compact" hide-details :data-testid="`line-markdown-amount-${index}`"
                       @update:model-value="syncMarkdownFromAmount(line)" />
                   </td>
-                  <td class="frozen input-cell" :style="frozenStyle(3)">
+                  <td v-if="markdownMode === 'percent'" class="frozen input-cell"
+                    :style="frozenStyle(2)">
                     <v-text-field v-model.number="line.markdownPercent" type="number" step="0.01"
                       min="0" max="100" density="compact" hide-details
                       :data-testid="`line-markdown-percent-${index}`"
                       @update:model-value="syncMarkdownFromPercent(line)" />
                   </td>
-                  <td class="frozen" :style="frozenStyle(4)">{{ money(lineTotal(line)) }}</td>
-                  <td class="frozen input-cell" :style="frozenStyle(5)">
+                  <td class="frozen" :style="frozenStyle(3)">{{ money(lineTotal(line)) }}</td>
+                  <td class="frozen input-cell" :style="frozenStyle(4)">
                     <v-text-field v-model.number="line.lsp" type="number" step="0.0001" min="0"
                       density="compact" hide-details :data-testid="`line-lsp-${index}`" />
                   </td>
-                  <td class="frozen" :style="frozenStyle(6)">
+                  <td class="frozen" :style="frozenStyle(5)">
                     <v-tooltip text="Remove line">
                       <template #activator="{ props: tooltipProps }">
                         <v-btn v-bind="tooltipProps" icon="mdi-close" size="small" variant="text"
@@ -997,6 +1045,29 @@ onMounted(() => {
           <v-spacer />
           <v-btn data-testid="stock-received-lsp-cancel" @click="lspWizardOpen = false">Cancel</v-btn>
           <v-btn color="primary" data-testid="stock-received-lsp-ok" @click="applyLspWizard">OK</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="markdownDialogOpen" max-width="420">
+      <v-card class="draggable-dialog" data-testid="stock-received-markdown-dialog">
+        <v-card-title class="dialog-drag-handle" @mousedown="markdownDrag.onDragStart">
+          Markdown
+        </v-card-title>
+        <v-card-text>
+          <v-radio-group v-model="markdownChoice">
+            <v-radio label="By Markdown $" value="amount"
+              data-testid="stock-received-markdown-amount" />
+            <v-radio label="By Markdown %" value="percent"
+              data-testid="stock-received-markdown-percent" />
+          </v-radio-group>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn data-testid="stock-received-markdown-cancel"
+            @click="markdownDialogOpen = false">Cancel</v-btn>
+          <v-btn color="primary" data-testid="stock-received-markdown-ok"
+            @click="applyMarkdownMode">OK</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

@@ -66,6 +66,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
+  localStorage.clear()
 })
 
 describe('WholesaleReturnPage', () => {
@@ -83,10 +84,40 @@ describe('WholesaleReturnPage', () => {
     await flushPromises()
 
     expect(captured.some((c) => c.method === 'GET' && c.url.includes('/wholesale/returns/WR00000005'))).toBe(true)
+    // One of the two markdown columns is hidden, so 19 of the 20 headers show.
     const headers = wrapper.findAll('[data-testid="return-lines"] thead th')
-    expect(headers).toHaveLength(20)
-    expect(headers.filter((h) => h.element.classList.contains('frozen'))).toHaveLength(7)
+    expect(headers).toHaveLength(19)
+    expect(headers.filter((h) => h.element.classList.contains('frozen'))).toHaveLength(6)
     wrapper.unmount()
+  })
+
+  it('switches the markdown entry column and remembers the choice', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(WholesaleReturnPage, { path: '/admin/wholesale/returns' })
+
+    expect(wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="return-markdown"]').trigger('click')
+    await flushPromises()
+
+    const percent = document.querySelector(
+      '[data-testid="return-markdown-percent"] input') as HTMLInputElement
+    percent.click()
+    await flushPromises()
+    ;(document.querySelector('[data-testid="return-markdown-ok"]') as HTMLElement).click()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(true)
+    expect(localStorage.getItem('xopti.wholesale-return.markdown-mode')).toBe('percent')
+    wrapper.unmount()
+
+    // The saved choice is restored on the next mount.
+    const again = await mountInApp(WholesaleReturnPage, { path: '/admin/wholesale/returns' })
+    expect(again.wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(true)
+    expect(again.wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(false)
+    again.wrapper.unmount()
   })
 
   it('saves a manual-entry return with the legacy header then posts it', async () => {

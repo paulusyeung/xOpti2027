@@ -101,6 +101,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
+  localStorage.clear()
 })
 
 describe('WholesaleInvoicePage', () => {
@@ -118,7 +119,7 @@ describe('WholesaleInvoicePage', () => {
     expect(wrapper.text()).toContain('Designer')
     expect(wrapper.text()).toContain('ACME')
     await wrapper.get('[data-testid="line-qty-0"] input').setValue('2')
-    await wrapper.get('[data-testid="line-markdown-percent-0"] input').setValue('10')
+    await wrapper.get('[data-testid="line-markdown-amount-0"] input').setValue('4')
     await flushPromises()
 
     expect((wrapper.get('[data-testid="invoice-total-qty"] input').element as HTMLInputElement).value)
@@ -144,7 +145,7 @@ describe('WholesaleInvoicePage', () => {
     await wrapper.get('[data-testid="line-sku-0"] input').setValue('30110359')
     await wrapper.get('[data-testid="line-qty-0"] input').setValue('2')
     await wrapper.get('[data-testid="line-unit-cost-0"] input').setValue('40')
-    await wrapper.get('[data-testid="line-markdown-percent-0"] input').setValue('10')
+    await wrapper.get('[data-testid="line-markdown-amount-0"] input').setValue('4')
 
     await wrapper.get('[data-testid="invoice-save"]').trigger('click')
     await flushPromises()
@@ -243,6 +244,38 @@ describe('WholesaleInvoicePage', () => {
     wrapper.unmount()
   })
 
+  it('switches the markdown entry column and remembers the choice', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(WholesaleInvoicePage, {
+      path: '/admin/wholesale/invoices',
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="invoice-markdown"]').trigger('click')
+    await flushPromises()
+
+    const percent = document.querySelector(
+      '[data-testid="invoice-markdown-percent"] input') as HTMLInputElement
+    percent.click()
+    await flushPromises()
+    ;(document.querySelector('[data-testid="invoice-markdown-ok"]') as HTMLElement).click()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(true)
+    expect(localStorage.getItem('xopti.wholesale-invoice.markdown-mode')).toBe('percent')
+    wrapper.unmount()
+
+    // The saved choice is restored on the next mount.
+    const again = await mountInApp(WholesaleInvoicePage, { path: '/admin/wholesale/invoices' })
+    expect(again.wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(true)
+    expect(again.wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(false)
+    again.wrapper.unmount()
+  })
+
   it('pins the measure columns while the dimension columns scroll', async () => {
     stubApi()
     const { wrapper } = await mountInApp(WholesaleInvoicePage, {
@@ -250,10 +283,11 @@ describe('WholesaleInvoicePage', () => {
     })
     await flushPromises()
 
+    // One of the two markdown columns is hidden, so 19 of the 20 headers show.
     const headers = wrapper.findAll('[data-testid="invoice-lines"] thead th')
-    expect(headers).toHaveLength(20)
+    expect(headers).toHaveLength(19)
     const frozen = headers.filter((cell) => cell.element.classList.contains('frozen'))
-    expect(frozen).toHaveLength(7)
+    expect(frozen).toHaveLength(6)
     const widths = frozen.map((cell) =>
       Number.parseFloat((cell.element as HTMLElement).style.width) || 0)
     frozen.forEach((cell, index) => {

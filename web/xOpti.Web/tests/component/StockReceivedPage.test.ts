@@ -98,6 +98,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
+  localStorage.clear()
 })
 
 describe('StockReceivedPage', () => {
@@ -122,7 +123,7 @@ describe('StockReceivedPage', () => {
       .toBe('100')
 
     await wrapper.get('[data-testid="line-qty-0"] input').setValue('2')
-    await wrapper.get('[data-testid="line-markdown-percent-0"] input').setValue('10')
+    await wrapper.get('[data-testid="line-markdown-amount-0"] input').setValue('4')
     await flushPromises()
 
     expect((wrapper.get('[data-testid="stock-received-total-qty"] input').element as HTMLInputElement).value)
@@ -130,6 +131,37 @@ describe('StockReceivedPage', () => {
     expect((wrapper.get('[data-testid="stock-received-net-purchase"] input').element as HTMLInputElement).value)
       .toBe('$72.00')
     wrapper.unmount()
+  })
+
+  it('switches the markdown entry column and remembers the choice', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(StockReceivedPage, { path: '/admin/stock-received' })
+
+    // Default: dollar entry is shown, percent entry is hidden.
+    expect(wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="stock-received-markdown"]').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[data-testid="stock-received-markdown-dialog"]')).not.toBeNull()
+
+    const percent = document.querySelector(
+      '[data-testid="stock-received-markdown-percent"] input') as HTMLInputElement
+    percent.click()
+    await flushPromises()
+    ;(document.querySelector('[data-testid="stock-received-markdown-ok"]') as HTMLElement).click()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(true)
+    expect(localStorage.getItem('xopti.stock-received.markdown-mode')).toBe('percent')
+    wrapper.unmount()
+
+    // The saved choice is restored on the next mount.
+    const again = await mountInApp(StockReceivedPage, { path: '/admin/stock-received' })
+    expect(again.wrapper.find('[data-testid="line-markdown-percent-0"]').exists()).toBe(true)
+    expect(again.wrapper.find('[data-testid="line-markdown-amount-0"]').exists()).toBe(false)
+    again.wrapper.unmount()
   })
 
   it('distributes freight into LSP through the LSP wizard', async () => {
@@ -167,7 +199,7 @@ describe('StockReceivedPage', () => {
     await wrapper.get('[data-testid="line-sku-0"] input').setValue('30110359')
     await wrapper.get('[data-testid="line-qty-0"] input').setValue('2')
     await wrapper.get('[data-testid="line-unit-cost-0"] input').setValue('40')
-    await wrapper.get('[data-testid="line-markdown-percent-0"] input').setValue('10')
+    await wrapper.get('[data-testid="line-markdown-amount-0"] input').setValue('4')
     await wrapper.get('[data-testid="line-lsp-0"] input').setValue('100')
 
     await wrapper.get('[data-testid="stock-received-save"]').trigger('click')
@@ -359,14 +391,15 @@ describe('StockReceivedPage', () => {
     wrapper.unmount()
   })
 
-  it('pins the six measure columns while the dimension columns scroll', async () => {
+  it('pins the measure columns while the dimension columns scroll', async () => {
     stubApi()
     const { wrapper } = await mountInApp(StockReceivedPage, { path: '/admin/stock-received' })
 
+    // One of the two markdown columns is hidden, so 19 of the 20 headers show.
     const headers = wrapper.findAll('[data-testid="stock-received-lines"] thead th')
-    expect(headers).toHaveLength(20)
+    expect(headers).toHaveLength(19)
     const frozen = headers.filter((cell) => cell.element.classList.contains('frozen'))
-    expect(frozen).toHaveLength(7)
+    expect(frozen).toHaveLength(6)
     const widths = frozen.map((cell) =>
       Number.parseFloat((cell.element as HTMLElement).style.width) || 0)
     // Every frozen column is offset by the widths of the columns to its right.
