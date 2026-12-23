@@ -3505,12 +3505,12 @@ public static class Endpoints
         .Produces<StockTakeWorksheetDto>(StatusCodes.Status201Created);
 
         v1.MapGet("/inventory/stock-takes/worksheets/{id:int}", async (
-            int id, string? search, string? findBy, int? skip, int? take,
+            int id, string? search, string? findBy, bool? diffOnly, int? skip, int? take,
             IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new GetStockTakeWorksheetQuery(id, search, findBy, skip ?? 0, take ?? 50),
-                cancellationToken);
+                new GetStockTakeWorksheetQuery(id, search, findBy, diffOnly ?? false,
+                    skip ?? 0, take ?? 50), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")

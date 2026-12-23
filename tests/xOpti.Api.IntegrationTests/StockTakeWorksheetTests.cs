@@ -219,6 +219,49 @@ public sealed class StockTakeWorksheetTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task WorksheetRows_SupportDiffOnlyFilter()
+    {
+        var (_, dept) = await SeedAsync();
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        Assert.Equal(HttpStatusCode.OK,
+            (await manager.SignInAsync("manager", SeedData.Password)).Status);
+
+        var created = await BodyAsync(await manager.PostAsync(
+            "/api/v1/inventory/stock-takes/worksheets",
+            new { name = "ST-DIFF-" + Guid.NewGuid().ToString("N")[..8], reason = "diff filter" }),
+            factory, HttpStatusCode.Created);
+        var id = created.GetProperty("id").GetInt32();
+        await BodyAsync(await manager.PostAsync(
+            $"/api/v1/inventory/stock-takes/worksheets/{id}/skus",
+            new { filter = new { departmentCode = dept }, reason = "add sku" }),
+            factory, HttpStatusCode.OK);
+        await BodyAsync(await manager.PostAsync(
+            $"/api/v1/inventory/stock-takes/worksheets/{id}/status",
+            new { status = 1, reason = "edit" }), factory, HttpStatusCode.OK);
+
+        var withDiff = await BodyAsync(await manager.GetAsync(
+            $"/api/v1/inventory/stock-takes/worksheets/{id}?diffOnly=true"), factory, HttpStatusCode.OK);
+        Assert.Equal(1, withDiff.GetProperty("totalRows").GetInt32());
+
+        // Set the seeded SKU's physical qty equal to computer qty.
+        var row = withDiff.GetProperty("rows").EnumerateArray().Single();
+        var sku = row.GetProperty("sku").GetString()!;
+        var book = row.GetProperty("computerQty").GetDouble();
+        await BodyAsync(await manager.PatchAsync(
+            $"/api/v1/inventory/stock-takes/worksheets/{id}/counts",
+            new { sku, physicalQty = book, reason = "match book" }), factory, HttpStatusCode.OK);
+
+        var none = await BodyAsync(await manager.GetAsync(
+            $"/api/v1/inventory/stock-takes/worksheets/{id}?diffOnly=true"), factory, HttpStatusCode.OK);
+        Assert.Equal(0, none.GetProperty("totalRows").GetInt32());
+        var all = await BodyAsync(await manager.GetAsync(
+            $"/api/v1/inventory/stock-takes/worksheets/{id}?diffOnly=false"), factory, HttpStatusCode.OK);
+        Assert.Equal(1, all.GetProperty("totalRows").GetInt32());
+    }
+
+    [Fact]
     public async Task FilterOptions_CascadeFromParentSelections()
     {
         var (_, dept) = await SeedAsync();

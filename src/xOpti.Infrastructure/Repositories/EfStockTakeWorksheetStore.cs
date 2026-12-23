@@ -117,13 +117,16 @@ public sealed class EfStockTakeWorksheetStore(XOptiDbContext context)
     }
 
     public async Task<StockTakeWorksheetPageDto> GetRowsAsync(
-        int headerId, string? search, string? findBy, int skip, int take, CancellationToken ct)
+        int headerId, string? search, string? findBy, bool diffOnly,
+        int skip, int take, CancellationToken ct)
     {
         var header = await GetWorksheetAsync(headerId, ct)
             ?? throw StockTakeWorksheetValidation.Error("HeaderId", "not-found",
                 "Stock take worksheet was not found.");
         var query = context.StockTakeDetails.AsNoTracking()
             .Where(row => row.HeaderId == headerId);
+        if (diffOnly)
+            query = query.Where(row => row.DiffQty != null && row.DiffQty != 0);
 
         var term = search?.Trim();
         if (!string.IsNullOrEmpty(term))

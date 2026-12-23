@@ -257,6 +257,32 @@ describe('StockTakePage', () => {
     wrapper.unmount()
   })
 
+  it('toggles the Show Diff Items Only filter', async () => {
+    const captured = stubApi()
+    const { wrapper } = await mountInApp(StockTakePage, { path: '/admin/stock-take' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="stock-take-open"]').trigger('click')
+    await flushPromises()
+    click('[data-testid="stock-take-open-row-56"]')
+    await flushPromises()
+    await flushPromises()
+
+    const checkbox = wrapper.get('[data-testid="stock-take-diff-only"] input')
+      .element as HTMLInputElement
+    expect(checkbox.checked).toBe(false)
+    expect(captured.some((c) => c.url.includes('diffOnly=false'))).toBe(true)
+
+    await wrapper.get('[data-testid="stock-take-diff-only"] input').trigger('click')
+    await flushPromises()
+    expect(captured.some((c) => c.url.includes('diffOnly=true'))).toBe(true)
+
+    await wrapper.get('[data-testid="stock-take-diff-only"] input').trigger('click')
+    await flushPromises()
+    expect(captured.some((c) => c.url.includes('diffOnly=false'))).toBe(true)
+    wrapper.unmount()
+  })
+
   it('persists rows per page for the worksheet and Open dialog', async () => {
     localStorage.setItem('xopti.stock-take.worksheet-page-size', '10')
     localStorage.setItem('xopti.stock-take.open-page-size', '50')

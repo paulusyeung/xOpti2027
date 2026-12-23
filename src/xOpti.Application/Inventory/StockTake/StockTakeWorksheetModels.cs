@@ -76,7 +76,8 @@ public interface IStockTakeWorksheetStore
     Task<StockTakeWorksheetDto?> GetWorksheetAsync(int headerId, CancellationToken ct);
 
     Task<StockTakeWorksheetPageDto> GetRowsAsync(
-        int headerId, string? search, string? findBy, int skip, int take, CancellationToken ct);
+        int headerId, string? search, string? findBy, bool diffOnly,
+        int skip, int take, CancellationToken ct);
 
     Task<int> CreateWorksheetAsync(string name, DateTime now, CancellationToken ct);
 

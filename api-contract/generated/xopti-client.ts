@@ -9466,6 +9466,7 @@ export interface paths {
                 query?: {
                     search?: string;
                     findBy?: string;
+                    diffOnly?: boolean;
                     skip?: number | string;
                     take?: number | string;
                 };

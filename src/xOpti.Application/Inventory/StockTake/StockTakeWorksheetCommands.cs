@@ -16,7 +16,7 @@ public sealed record GetStockTakeWorksheetsQuery(
 }
 
 public sealed record GetStockTakeWorksheetQuery(
-    int HeaderId, string? Search, string? FindBy, int Skip, int Take)
+    int HeaderId, string? Search, string? FindBy, bool DiffOnly, int Skip, int Take)
     : IQuery<StockTakeWorksheetPageDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
@@ -141,7 +141,7 @@ public sealed class GetStockTakeWorksheetHandler(IStockTakeWorksheetStore store)
 {
     public Task<StockTakeWorksheetPageDto> Handle(
         GetStockTakeWorksheetQuery request, CancellationToken ct) =>
-        store.GetRowsAsync(request.HeaderId, request.Search, request.FindBy,
+        store.GetRowsAsync(request.HeaderId, request.Search, request.FindBy, request.DiffOnly,
             Math.Max(0, request.Skip), Math.Clamp(request.Take, 1, 200), ct);
 }
 

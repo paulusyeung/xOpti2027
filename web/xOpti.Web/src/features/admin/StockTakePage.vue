@@ -113,6 +113,7 @@ const pageSize = computed(() => worksheetPageSize.value)
 const skip = computed(() => (worksheetPage.value - 1) * worksheetPageSize.value)
 const findBy = ref<'sku' | 'model'>('sku')
 const findText = ref('')
+const showDiffOnly = ref(false)
 const activeSearch = ref<{ text: string; findBy: 'sku' | 'model' } | null>(null)
 const busy = ref(false)
 const forbidden = ref(false)
@@ -244,7 +245,10 @@ function display(value: number | null | undefined): string {
 async function loadRows(): Promise<void> {
   const current = worksheet.value
   if (!current) return
-  const params = new URLSearchParams({ skip: String(skip.value), take: String(pageSize.value) })
+  const params = new URLSearchParams({
+    skip: String(skip.value), take: String(pageSize.value),
+    diffOnly: String(showDiffOnly.value),
+  })
   if (activeSearch.value) {
     params.set('search', activeSearch.value.text)
     params.set('findBy', activeSearch.value.findBy)
@@ -762,6 +766,9 @@ onMounted(() => {
       <v-card-text>
         <v-sheet variant="outlined" class="pa-3 mb-4" data-testid="stock-take-mini-tools">
           <div class="d-flex flex-wrap ga-6 align-center">
+            <v-checkbox v-model="showDiffOnly" label="Show Diff Items Only" density="compact"
+              hide-details data-testid="stock-take-diff-only"
+              @update:model-value="() => { worksheetPage = 1; loadWorksheetPage() }" />
             <v-radio-group v-model="findBy" inline hide-details density="compact"
               class="find-by-group"
               :disabled="!isEditable">
