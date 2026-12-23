@@ -9347,6 +9347,552 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/stock-takes/worksheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
+                    sortBy?: string;
+                    sortDirection?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeWorksheetListPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateStockTakeWorksheetRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeWorksheetDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/filters/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    department?: string;
+                    class?: string;
+                    class2?: string;
+                    category?: string;
+                    supplier?: string;
+                };
+                header?: never;
+                path: {
+                    kind: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeFilterOption"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    findBy?: string;
+                    skip?: number | string;
+                    take?: number | string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeWorksheetPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddStockTakeSkusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetStockTakeCountRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeWorksheetRowDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetStockTakeWorksheetStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeWorksheetDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/import/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SelectStockTakeImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeImportSelectResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/import/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeImportErrorDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/import/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WorksheetReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeImportWriteResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WorksheetReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeWorksheetUpdateResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    report?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockTakeRenderDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/prints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PrintStockTakeWorksheetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-takes/worksheets/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    report?: string;
+                    reprint?: boolean;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/stock-takes": {
         parameters: {
             query?: never;
@@ -10548,6 +11094,10 @@ export interface components {
             reference: null | string;
             reason: string;
         };
+        AddStockTakeSkusRequest: {
+            filter: null | components["schemas"]["StockTakeSkuFilter"];
+            reason: string;
+        };
         AdjudicateClaimRequest: {
             /** Format: double */
             approvedAmount: number | string;
@@ -11315,6 +11865,10 @@ export interface components {
         CreateStockTakeRequest: {
             name: string;
             branchCode: null | string;
+            reason: string;
+        };
+        CreateStockTakeWorksheetRequest: {
+            name: string;
             reason: string;
         };
         CreateSupplierRequest: {
@@ -12862,6 +13416,12 @@ export interface components {
             customerId: number | string;
             reason: null | string;
         };
+        PrintStockTakeWorksheetRequest: {
+            report: null | string;
+            reprint: boolean;
+            terminalCode: null | string;
+            reason: string;
+        };
         PublishWholesalePriceListInput: {
             code: string;
             name: string;
@@ -13647,6 +14207,11 @@ export interface components {
             /** Format: double */
             taxAmount?: null | number | string;
         };
+        SelectStockTakeImportRequest: {
+            fileName: string;
+            content: string;
+            reason: string;
+        };
         SetBranchRequest: {
             branchCode: null | string;
             reason: string;
@@ -13668,6 +14233,17 @@ export interface components {
             gradeB: null | number | string;
             /** Format: double */
             gradeC: null | number | string;
+            reason: string;
+        };
+        SetStockTakeCountRequest: {
+            sku: string;
+            /** Format: double */
+            physicalQty: number | string;
+            reason: string;
+        };
+        SetStockTakeWorksheetStatusRequest: {
+            /** Format: int16 */
+            status: number | string;
             reason: string;
         };
         SignInRequest: {
@@ -14083,6 +14659,86 @@ export interface components {
             /** Format: date-time */
             frozenAt: string;
         };
+        StockTakeFilterOption: {
+            code: string;
+            name: string;
+        };
+        StockTakeImportErrorDto: {
+            /** Format: int32 */
+            row: number | string;
+            sku: string;
+            /** Format: int32 */
+            qty: number | string;
+            /** Format: int32 */
+            status: number | string;
+            reason: string;
+        };
+        StockTakeImportSelectResult: {
+            /** Format: int32 */
+            headerId: number | string;
+            /** Format: int32 */
+            totalLines: number | string;
+            /** Format: int32 */
+            accepted: number | string;
+            /** Format: int32 */
+            rejected: number | string;
+            errors: components["schemas"]["StockTakeImportErrorDto"][];
+        };
+        StockTakeImportWriteResult: {
+            /** Format: int32 */
+            headerId: number | string;
+            /** Format: int32 */
+            appliedRows: number | string;
+            /** Format: int32 */
+            totalCounted: number | string;
+        };
+        StockTakeRenderDto: {
+            worksheet: components["schemas"]["StockTakeWorksheetDto"];
+            report: string;
+            duplicate: boolean;
+            rows: components["schemas"]["StockTakeReportRowDto"][];
+            letterhead: components["schemas"]["ReportLetterheadDto"];
+        };
+        StockTakeReportRowDto: {
+            sku: string;
+            department: string;
+            classCode: string;
+            class: string;
+            category: string;
+            supplier: string;
+            brand: string;
+            material: string;
+            model: string;
+            color: string;
+            size: string;
+            /** Format: double */
+            sphere: null | number | string;
+            /** Format: double */
+            cylinder: null | number | string;
+            /** Format: double */
+            baseCurve: null | number | string;
+            /** Format: double */
+            diameter: null | number | string;
+            /** Format: double */
+            retailPrice: number | string;
+            /** Format: double */
+            averageCost: number | string;
+            /** Format: double */
+            computerQty: number | string;
+            /** Format: double */
+            physicalQty: null | number | string;
+            /** Format: double */
+            diffQty: null | number | string;
+        };
+        StockTakeSkuFilter: {
+            departmentCode?: null | string;
+            classCode?: null | string;
+            classCode2?: null | string;
+            categoryCode?: null | string;
+            supplierCode?: null | string;
+            brandCode?: null | string;
+            model?: null | string;
+        };
         StockTakeVarianceDto: {
             /** Format: int32 */
             headerId: number | string;
@@ -14090,6 +14746,84 @@ export interface components {
             /** Format: int16 */
             status: number | string;
             rows: components["schemas"]["VarianceRowDto"][];
+        };
+        StockTakeWorksheetDto: {
+            /** Format: int32 */
+            id: number | string;
+            name: string;
+            /** Format: int16 */
+            status: number | string;
+            statusText: string;
+            /** Format: date-time */
+            dateOfCreation: null | string;
+            /** Format: date-time */
+            dateOfUpdate: null | string;
+            /** Format: date-time */
+            dateOfPurge: null | string;
+            /** Format: int32 */
+            rowCount: number | string;
+        };
+        StockTakeWorksheetListPage: {
+            items: components["schemas"]["StockTakeWorksheetDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        StockTakeWorksheetPageDto: {
+            /** Format: int32 */
+            headerId: number | string;
+            name: string;
+            /** Format: int16 */
+            status: number | string;
+            statusText: string;
+            /** Format: int32 */
+            totalRows: number | string;
+            /** Format: int32 */
+            skip: number | string;
+            rows: components["schemas"]["StockTakeWorksheetRowDto"][];
+        };
+        StockTakeWorksheetRowDto: {
+            sku: string;
+            department: string;
+            classCode: string;
+            class: string;
+            category: string;
+            supplier: string;
+            brand: string;
+            model: string;
+            color: string;
+            size: string;
+            /** Format: int32 */
+            bridge: null | number | string;
+            /** Format: int32 */
+            temple: null | number | string;
+            /** Format: double */
+            sphere: null | number | string;
+            /** Format: double */
+            cylinder: null | number | string;
+            /** Format: double */
+            baseCurve: null | number | string;
+            /** Format: double */
+            diameter: null | number | string;
+            material: string;
+            /** Format: double */
+            retailPrice: number | string;
+            /** Format: double */
+            computerQty: number | string;
+            /** Format: double */
+            physicalQty: null | number | string;
+            /** Format: double */
+            diffQty: null | number | string;
+            /** Format: double */
+            averageCost: number | string;
+        };
+        StockTakeWorksheetUpdateResult: {
+            /** Format: int32 */
+            headerId: number | string;
+            txNumber: string;
+            /** Format: int32 */
+            varianceRows: number | string;
+            /** Format: int32 */
+            totalDifference: number | string;
         };
         SummaryGroupDto: {
             level: string;
@@ -14936,6 +15670,9 @@ export interface components {
             /** Format: double */
             amount: number | string;
             reference: null | string;
+        };
+        WorksheetReasonRequest: {
+            reason: string;
         };
     };
     responses: never;

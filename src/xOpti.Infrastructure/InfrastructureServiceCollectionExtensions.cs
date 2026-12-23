@@ -252,6 +252,8 @@ public static class InfrastructureServiceCollectionExtensions
             Repositories.EfStockTakeStore>();
         services.AddScoped<xOpti.Application.Inventory.StockTake.IStockTakePostingStore,
             Repositories.EfStockTakeStore>();
+        services.AddScoped<xOpti.Application.Inventory.StockTake.IStockTakeWorksheetStore,
+            Repositories.EfStockTakeWorksheetStore>();
         services.AddScoped<xOpti.Application.Inventory.IssueStock.IIssueStockStore,
             Repositories.EfIssueStockStore>();
         services.AddScoped<xOpti.Application.Inventory.Reconciliation.IInventoryReconciliationStore,
@@ -318,6 +320,8 @@ public static class InfrastructureServiceCollectionExtensions
             Documents.WholesaleInvoiceDocumentRenderer>();
         services.AddSingleton<xOpti.Application.Wholesale.IWholesaleReturnDocumentRenderer,
             Documents.WholesaleReturnDocumentRenderer>();
+        services.AddSingleton<xOpti.Application.Inventory.StockTake.IStockTakeDocumentRenderer,
+            Documents.StockTakeDocumentRenderer>();
         services.AddSingleton<xOpti.Application.Reporting.IReportRenderer,
             Documents.QuestPdfReportRenderer>();
         services.AddSingleton<Documents.IFileStorage>(sp =>

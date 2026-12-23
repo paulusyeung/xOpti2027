@@ -3468,6 +3468,167 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<InventoryReconciliationDto>();
 
+        v1.MapGet("/inventory/stock-takes/worksheets", async (
+            string? search, int? page, int? pageSize, string? sortBy, string? sortDirection,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockTakeWorksheetsQuery(search, page ?? 1, pageSize ?? 25,
+                    sortBy, sortDirection), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeWorksheetListPage>();
+
+        v1.MapGet("/inventory/stock-takes/worksheets/filters/{kind}", async (
+            string kind, string? department, string? @class, string? class2,
+            string? category, string? supplier,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockTakeFilterOptionsQuery(kind, new StockTakeSkuFilter(
+                    department, @class, class2, category, supplier)), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<IReadOnlyList<StockTakeFilterOption>>();
+
+        v1.MapPost("/inventory/stock-takes/worksheets", async (
+            CreateStockTakeWorksheetRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new CreateStockTakeWorksheetCommand(request.Name, request.Reason), cancellationToken);
+            return Results.Created($"/api/v1/inventory/stock-takes/worksheets/{result.Id}", result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeWorksheetDto>(StatusCodes.Status201Created);
+
+        v1.MapGet("/inventory/stock-takes/worksheets/{id:int}", async (
+            int id, string? search, string? findBy, int? skip, int? take,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockTakeWorksheetQuery(id, search, findBy, skip ?? 0, take ?? 50),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeWorksheetPageDto>();
+
+        v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/skus", async (
+            int id, AddStockTakeSkusRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new AddStockTakeSkusCommand(id, request.Filter ?? new StockTakeSkuFilter(),
+                    request.Reason), cancellationToken);
+            return Results.Json(new { added = result });
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapPatch("/inventory/stock-takes/worksheets/{id:int}/counts", async (
+            int id, SetStockTakeCountRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new SetStockTakeCountCommand(id, request.Sku, request.PhysicalQty, request.Reason),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeWorksheetRowDto>();
+
+        v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/status", async (
+            int id, SetStockTakeWorksheetStatusRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new SetStockTakeWorksheetStatusCommand(id, request.Status, request.Reason),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeWorksheetDto>();
+
+        v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/import/select", async (
+            int id, SelectStockTakeImportRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new SelectStockTakeImportCommand(id, request.FileName, request.Content,
+                    request.Reason), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeImportSelectResult>();
+
+        v1.MapGet("/inventory/stock-takes/worksheets/{id:int}/import/errors", async (
+            int id, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockTakeImportErrorsQuery(id), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<IReadOnlyList<StockTakeImportErrorDto>>();
+
+        v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/import/write", async (
+            int id, WorksheetReasonRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new WriteStockTakeImportCommand(id, request.Reason), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeImportWriteResult>();
+
+        v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/update", async (
+            int id, WorksheetReasonRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new UpdateStockTakeWorksheetCommand(id, request.Reason), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeWorksheetUpdateResult>();
+
+        v1.MapGet("/inventory/stock-takes/worksheets/{id:int}/render", async (
+            int id, string? report, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetStockTakeRenderQuery(id, report), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<StockTakeRenderDto>();
+
+        v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/prints", async (
+            int id, PrintStockTakeWorksheetRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new PrintStockTakeWorksheetCommand(id, request.Report, request.Reprint,
+                    request.TerminalCode, request.Reason), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
+        v1.MapGet("/inventory/stock-takes/worksheets/{id:int}/preview", async (
+            int id, string? report, bool? reprint, IRequestDispatcher dispatcher,
+            HttpContext http, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new PrintStockTakeWorksheetCommand(id, report, reprint ?? false, null,
+                    "stock take preview"), cancellationToken);
+            http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
+            return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+
         v1.MapPost("/inventory/stock-takes", async (
             CreateStockTakeRequest request, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
@@ -4166,6 +4327,23 @@ public sealed record TenderRequest(string Method, decimal Amount, string? Refere
 public sealed record IssueStockRequest(string Sku, string BranchCode, int Quantity, string Reason);
 
 public sealed record CreateStockTakeRequest(string Name, string? BranchCode, string Reason);
+
+public sealed record CreateStockTakeWorksheetRequest(string Name, string Reason);
+
+public sealed record AddStockTakeSkusRequest(
+    StockTakeSkuFilter? Filter, string Reason);
+
+public sealed record SetStockTakeCountRequest(string Sku, double PhysicalQty, string Reason);
+
+public sealed record SetStockTakeWorksheetStatusRequest(short Status, string Reason);
+
+public sealed record SelectStockTakeImportRequest(
+    string FileName, string Content, string Reason);
+
+public sealed record WorksheetReasonRequest(string Reason);
+
+public sealed record PrintStockTakeWorksheetRequest(
+    string? Report, bool Reprint, string? TerminalCode, string Reason);
 
 public sealed record TransferStockRequest(
     string Sku, string FromBranch, string ToBranch, int Quantity, string Reason);
