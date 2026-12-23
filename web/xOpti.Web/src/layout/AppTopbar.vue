@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useThemeStore } from '@/stores/theme'
+import { SHORTCUT_ITEMS } from '@/router/nav'
+import PrintPromptDialogs from '@/features/admin/PrintPromptDialogs.vue'
+import type { PrintPromptKind } from '@/features/admin/printPrompts'
 import ThemeSettings from './ThemeSettings.vue'
 
 const props = defineProps<{
@@ -17,6 +20,11 @@ defineEmits<{
 
 const route = useRoute()
 const themeStore = useThemeStore()
+const shortcutDialog = ref<PrintPromptKind | null>(null)
+
+function openShortcut(dialog: PrintPromptKind): void {
+  shortcutDialog.value = dialog
+}
 
 const pageTitle = computed(() => {
   const title = route.meta.title
@@ -59,6 +67,33 @@ const navigationIcon = computed(() => {
     </div>
 
     <div class="topbar-actions">
+      <v-menu location="bottom end">
+        <template #activator="{ props: menuProps }">
+          <v-btn
+            v-bind="menuProps"
+            icon
+            variant="outlined"
+            color="primary"
+            aria-label="Shortcut"
+            data-testid="shortcut-toggle"
+          >
+            <v-icon icon="mdi-lightning-bolt" />
+          </v-btn>
+        </template>
+
+        <v-list density="compact" data-testid="shortcut-menu">
+          <v-list-item
+            v-for="item in SHORTCUT_ITEMS"
+            :key="item.title"
+            :prepend-icon="item.icon"
+            :title="item.title"
+            :aria-label="item.title"
+            :data-testid="item.testId"
+            @click="openShortcut(item.dialog)"
+          />
+        </v-list>
+      </v-menu>
+
       <v-menu :close-on-content-click="false" location="bottom end">
         <template #activator="{ props: menuProps }">
           <v-btn
@@ -86,5 +121,7 @@ const navigationIcon = computed(() => {
         Sign out
       </v-btn>
     </div>
+
+    <PrintPromptDialogs v-model="shortcutDialog" />
   </header>
 </template>

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { NAV_ITEMS, type NavItem } from '@/router/nav'
+import { NAV_ITEMS, SHORTCUT_ITEMS, type NavItem } from '@/router/nav'
 
 const require = createRequire(import.meta.url)
 const mdiCss = readFileSync(
@@ -18,7 +18,12 @@ function collectIcons(items: readonly NavItem[]): string[] {
 
 describe('navigation icons', () => {
   it('uses icon names that exist in the installed Material Design Icons font', () => {
-    const missing = collectIcons(NAV_ITEMS).filter((icon) => !mdiCss.includes(`.${icon}::before`))
+    const icons = [
+      ...collectIcons(NAV_ITEMS),
+      ...SHORTCUT_ITEMS.map((item) => item.icon),
+      'mdi-lightning-bolt',
+    ]
+    const missing = icons.filter((icon) => !mdiCss.includes(`.${icon}::before`))
     expect(missing).toEqual([])
   })
 })

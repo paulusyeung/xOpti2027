@@ -26,6 +26,7 @@ import {
   WHOLESALES_SUMMARY_BY_NO_PATH,
 } from '@/features/reports/wholesaleReports'
 import { DEFAULT_REFERENCE_PAGE, referencePageByLabel, referencePath } from './referencePages'
+import type { PrintPromptKind } from '@/features/admin/printPrompts'
 
 export interface NavItem {
   to?: string
@@ -103,9 +104,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: '/admin/pos', title: 'Order Entry', icon: 'mdi-cash-register', permission: PermissionNames.SalesOrderCreate },
       { to: '/admin/pos/cash', title: 'Daily Closing', icon: 'mdi-cash-lock', permission: PermissionNames.SalesInvoicePost },
-      { to: '/admin/pos', title: 'Re-Print Order', icon: 'mdi-printer', permission: PermissionNames.SalesOrderCreate },
-      { to: '/admin/pos/sale', title: 'Re-Print Invoice', icon: 'mdi-printer', permission: PermissionNames.SalesInvoicePost },
-      { to: '/admin/claims', title: 'Re-Print Claim Form', icon: 'mdi-printer', permission: PermissionNames.ReportFinancial },
     ],
   },
   {
@@ -331,6 +329,20 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/admin/security', title: 'Security', icon: 'mdi-shield-key-outline', permission: PermissionNames.MasterDataMaintain },
     ],
   },
+]
+
+/** Quick print actions offered from the topbar shortcut flyout rather than the sidebar. */
+export interface ShortcutItem {
+  dialog: PrintPromptKind
+  title: string
+  icon: string
+  testId: string
+}
+
+export const SHORTCUT_ITEMS: readonly ShortcutItem[] = [
+  { dialog: 'order', title: 'Re-print Order', icon: 'mdi-printer', testId: 'shortcut-reprint-order' },
+  { dialog: 'invoice', title: 'Re-print Invoice', icon: 'mdi-printer', testId: 'shortcut-reprint-invoice' },
+  { dialog: 'claim', title: 'Print Claim Form', icon: 'mdi-printer', testId: 'shortcut-print-claim-form' },
 ]
 
 export const HOME_ITEM: NavItem = { to: '/', title: 'Home', icon: 'mdi-home-outline' }

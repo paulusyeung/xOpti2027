@@ -2,15 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import AppShell from '@/layout/AppShell.vue'
+import { api } from '@/api/client'
 import { useSessionStore } from '@/stores/session'
 import { useShellStore } from '@/stores/shell'
 import { useThemeStore } from '@/stores/theme'
 import { setRuntimeConfigForTests } from '@/runtime/config'
-import { isNavItemVisible, NAV_GROUPS, NAV_ITEMS } from '@/router/nav'
+import { isNavItemVisible, NAV_GROUPS, NAV_ITEMS, SHORTCUT_ITEMS } from '@/router/nav'
 import { mountInApp } from './support'
 import { createPinia, setActivePinia } from 'pinia'
 
 afterEach(() => {
+  vi.restoreAllMocks()
   setRuntimeConfigForTests({ analyticsEnabled: false, wptLicenseKey: null })
   localStorage.clear()
 })
@@ -235,6 +237,137 @@ describe('AppShell', () => {
     const handle = wrapper.get('.sidebar-resize-handle')
     expect(handle.attributes('role')).toBe('separator')
     expect(handle.attributes('aria-valuemin')).toBe('220')
+    wrapper.unmount()
+  })
+
+  it('keeps reprint actions out of the Point-of-Sale sidebar group', async () => {
+    const { pinia } = signedInSession([
+      'sales:order-create', 'sales:invoice-post', 'report:financial',
+    ])
+    const { wrapper } = await mountInApp(AppShell, { path: '/', pinia })
+    await flushPromises()
+
+    const group = NAV_GROUPS.find((entry) => entry.title === 'Point-of-Sale')!
+    expect(group.items.map((item) => item.title)).toEqual(['Order Entry', 'Daily Closing'])
+
+    const text = wrapper.find('[data-testid="nav-menu"]').text()
+    for (const label of ['Re-Print Order', 'Re-Print Invoice', 'Re-Print Claim Form']) {
+      expect(text).not.toContain(label)
+    }
+    wrapper.unmount()
+  })
+
+  it('opens the topbar shortcut flyout with the print actions', async () => {
+    const { pinia } = signedInSession([])
+    const { wrapper } = await mountInApp(AppShell, { path: '/', pinia })
+    await flushPromises()
+
+    const toggle = wrapper.get('[data-testid="shortcut-toggle"]')
+    expect(toggle.attributes('aria-label')).toBe('Shortcut')
+    await toggle.trigger('click')
+    await flushPromises()
+
+    const menu = document.body.querySelector('[data-testid="shortcut-menu"]')
+    expect(menu).not.toBeNull()
+    expect(SHORTCUT_ITEMS.map((item) => item.title)).toEqual([
+      'Re-print Order', 'Re-print Invoice', 'Print Claim Form',
+    ])
+    for (const item of SHORTCUT_ITEMS) {
+      expect(menu!.querySelector(`[data-testid="${item.testId}"]`)?.textContent)
+        .toContain(item.title)
+    }
+    wrapper.unmount()
+  })
+
+  it('opens the matching special report print prompt for each shortcut', async () => {
+    const { pinia } = signedInSession([])
+    const { wrapper, router } = await mountInApp(AppShell, { path: '/', pinia })
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+
+    const cases = [
+      ['shortcut-reprint-order', 'order-print-dialog', 'order-print-cancel'],
+      ['shortcut-reprint-invoice', 'invoice-print-dialog', 'invoice-print-cancel'],
+      ['shortcut-print-claim-form', 'claim-receipt-dialog', 'claim-print-cancel'],
+    ] as const
+
+    for (const [shortcutId, dialogId, cancelId] of cases) {
+      await wrapper.get('[data-testid="shortcut-toggle"]').trigger('click')
+      await flushPromises()
+      const item = document.body
+        .querySelector(`[data-testid="${shortcutId}"]`) as HTMLElement | null
+      expect(item, shortcutId).not.toBeNull()
+      item!.click()
+      await flushPromises()
+
+      expect(document.body.querySelector(`[data-testid="${dialogId}"]`), dialogId).not.toBeNull()
+      expect(push).not.toHaveBeenCalled()
+
+      const cancel = document.body.querySelector(`[data-testid="${cancelId}"]`) as HTMLElement
+      cancel.click()
+      await flushPromises()
+    }
+    wrapper.unmount()
+  })
+
+  it('prints from the shortcut dialog using the special report endpoint', async () => {
+    vi.spyOn(api, 'request').mockResolvedValue(new Response(new Uint8Array([1, 2, 3]), { status: 200 }))
+    const preview = { opener: window, focus: vi.fn() } as unknown as Window
+    const open = vi.spyOn(window, 'open').mockReturnValue(preview)
+
+    const { pinia } = signedInSession([])
+    const { wrapper } = await mountInApp(AppShell, { path: '/', pinia })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="shortcut-toggle"]').trigger('click')
+    await flushPromises()
+    ;(document.body.querySelector('[data-testid="shortcut-reprint-order"]') as HTMLElement).click()
+    await flushPromises()
+
+    const field = document.body
+      .querySelector('[data-testid="order-number"]')
+      ?.querySelector('input') as HTMLInputElement
+    field.value = 'SA370151B'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+
+    ;(document.body.querySelector('[data-testid="order-print-submit"]') as HTMLElement).click()
+    await flushPromises()
+
+    expect(api.request).toHaveBeenCalledWith(
+      '/api/v1/special-reports/order/print',
+      expect.objectContaining({ method: 'POST' }),
+    )
+    expect(open).toHaveBeenCalledWith(
+      '/api/v1/special-reports/order/preview?orderNumber=SA370151B',
+      '_blank',
+    )
+    wrapper.unmount()
+  })
+
+  it('lets the shortcut print dialog be dragged by its title bar', async () => {
+    const { pinia } = signedInSession([])
+    const { wrapper } = await mountInApp(AppShell, { path: '/', pinia })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="shortcut-toggle"]').trigger('click')
+    await flushPromises()
+    ;(document.body.querySelector('[data-testid="shortcut-reprint-order"]') as HTMLElement).click()
+    await flushPromises()
+
+    const card = document.body.querySelector('[data-testid="order-print-dialog"]') as HTMLElement
+    expect(card.classList.contains('draggable-dialog')).toBe(true)
+    const handle = card.querySelector('.dialog-drag-handle') as HTMLElement
+    expect(handle).not.toBeNull()
+    handle.dispatchEvent(new MouseEvent('mousedown', {
+      bubbles: true, clientX: 100, clientY: 100,
+    }))
+    document.dispatchEvent(new MouseEvent('mousemove', {
+      bubbles: true, clientX: 130, clientY: 150,
+    }))
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+
+    expect(card.style.transform).toBe('translate(30px, 50px)')
     wrapper.unmount()
   })
 
