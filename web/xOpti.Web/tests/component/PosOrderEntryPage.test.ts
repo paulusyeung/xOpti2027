@@ -1,10 +1,44 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import OrderEntryPage from '@/features/pos/OrderEntryPage.vue'
 import { mountInApp } from './support'
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+}
+
+const catalogueSku = {
+  sku: '99000001',
+  name: 'POS Frame',
+  categoryName: 'Frame',
+  supplierCode: 'SUP1',
+  supplierName: 'Acme Optical',
+  brandCode: 'BR1',
+  brandDescription: 'RayLine',
+  model: 'RL-52',
+  qtyOnHand: 12,
+  materialCode: 'M1',
+  materialDescription: 'Acetate',
+  color: 'Black',
+  size: '52',
+  sphere: null,
+  cylinder: null,
+  baseCurve: null,
+  retailPrice: 50,
+  retailMarkdownAmount: 5,
+  leastSellingPrice: 30,
+  taxCode: 'B',
+}
+
+const customer = {
+  id: 700001,
+  displayName: 'POS Customer',
+  fullName: 'POS Customer',
+  vipCode: 'V1',
+  homePhone: '12345678',
+  bizPhone: '87654321',
+  homeAddress: '1 Main St',
+  remarks: 'Prefers blue frames',
 }
 
 const openOrder = {
@@ -16,6 +50,7 @@ const openOrder = {
   customerId: 700001,
   customerName: 'POS Customer',
   refNumber: null,
+  dateOfEntry: '2026-12-23',
   totalSale: 45,
   taxA: 2.25,
   taxB: 3.15,
@@ -28,12 +63,14 @@ const openOrder = {
     rowNo: 1, sku: '99000001', qty: 1, unitAmount: 50, discountAmount: 5,
     unitCost: null, amount: 45, taxCode: 'B',
   }],
+  payments: [],
 }
 
 interface Call {
   url: string
   method: string
   body: unknown
+  headers?: HeadersInit
 }
 
 function stubApi(handler: (call: Call) => Response | undefined = () => undefined) {
@@ -46,96 +83,431 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
     const body = requestText
       ? JSON.parse(requestText)
       : init?.body ? JSON.parse(String(init.body)) : undefined
-    calls.push({ url, method, body })
+    calls.push({ url, method, body, headers: request?.headers ?? init?.headers })
     if (url.includes('/auth/csrf-token')) return json({ token: 'csrf' })
     if (url.includes('/api/v1/sales/order-entry/context')) return json({ taxARate: 5, taxBRate: 7 })
-    if (url.includes('/api/v1/sales/customers')) {
-      return json([{ id: 700001, fullName: 'POS Customer', vipCode: 'V1' }])
+    if (url.includes('/api/v1/admin/staff/directory')) return json({ items: [{ code: '0001', fullName: 'Clerk One' }], nextCursor: null })
+    if (url.includes('/api/v1/admin/reference/Doctor')) return json({ items: [{ kind: 'Doctor', key: '1', name: 'DR. LIU' }], nextCursor: null })
+    if (url.includes('/api/v1/admin/reference/Category')) return json({ items: [{ kind: 'Category', key: '01', name: 'Single Vision' }], nextCursor: null })
+    if (url.includes('/api/v1/admin/reference/Add')) return json({ items: [{ kind: 'Add', key: 'AR', name: 'AR Coating' }], nextCursor: null })
+    if (url.includes('/api/v1/sales/payment-methods')) {
+      return json([{ code: 'CA', nameShort: 'CA', nameLong: 'Cash', exchangeRate: 1 },
+        { code: 'VI', nameShort: 'VI', nameLong: 'Visa', exchangeRate: 1 }])
     }
+    if (url.includes('/api/v1/admin/skus/')) return json(catalogueSku)
+    if (url.includes('/api/v1/admin/skus')) return json({ items: [catalogueSku], nextCursor: null })
+    if (url.includes('/api/v1/customers/')) {
+      return json({
+        customer: {
+          ...customer, firstName: 'POS', lastName: 'Customer', homeCity: 1,
+          bizCity: 1, creditLimit: 0, vipMarkDownPct: 0,
+          summaryFlag: false, accountingFlag: false, remarks: 'Prefers blue frames',
+        },
+        resolvedFrom: customer.id,
+      })
+    }
+    if (url.includes('/api/v1/customers')) return json({ items: [customer], nextCursor: null })
+    if (url.includes('/api/v1/sales/customers')) return json([customer])
     if (url.includes('/api/v1/sales/items')) {
-      return json([{ sku: '99000001', name: 'POS Frame', retailPrice: 50, taxCode: 'B', qtyOnHand: 10 }])
+      return json([{ sku: catalogueSku.sku, name: catalogueSku.name, retailPrice: 50, taxCode: 'B', qtyOnHand: 12 }])
     }
     if (url.includes('/api/v1/sales/documents/')) return json(openOrder)
+    if (url.includes('/api/v1/sales/orders/') && url.includes('/optical')) return json({ txNumber: 'SA00001001', frames: [], lenses: [], contacts: [], events: [] })
+    if (url.includes('/api/v1/sales/orders/') && method === 'POST') return json(true)
     if (url.includes('/api/v1/sales/orders') && method === 'GET') {
       return json({ items: [openOrder], nextCursor: null })
     }
+    if (url.includes('/api/v1/special-reports/order/print')) return new Response(new Uint8Array([1, 2, 3]), { status: 200 })
     return handler({ url, method, body }) ?? json({}, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
   return { fetchMock, calls }
 }
 
-afterEach(() => vi.unstubAllGlobals())
+/** Queries a teleported dialog element (Vuetify dialogs render on document.body). */
+function dialogElement(testId: string): Element | null {
+  return document.body.querySelector(`[data-testid="${testId}"]`)
+}
 
-describe('OrderEntryPage', () => {
-  it('searches customers and items, previews totals, and saves a new order', async () => {
+function dialogOpen(testId: string): boolean {
+  const overlay = dialogElement(testId)?.closest('.v-overlay')
+  return Boolean(overlay?.classList.contains('v-overlay--active'))
+}
+
+function noticeText(): string {
+  return document.body.querySelector('[data-testid="pos-notice"]')?.textContent?.trim() ?? ''
+}
+
+function dialogField(testId: string): DOMWrapper<Element> {
+  const root = dialogElement(testId)
+  const element = root?.querySelector('input') ?? root?.querySelector('button') ?? root
+  if (!element) throw new Error(`Dialog field not rendered: ${testId}`)
+  return new DOMWrapper(element)
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  document.body.innerHTML = ''
+})
+
+describe('OrderEntryPage (legacy Sale Order Entry)', () => {
+  it('renders the nine-button ribbon, split details grid, tender grid and total fields', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    for (const id of [
+      'order-add', 'order-lookup', 'order-change', 'pos-save', 'order-void',
+      'order-bill', 'order-undo', 'order-print', 'order-exit',
+    ]) {
+      expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).toBe(true)
+    }
+    for (const id of [
+      'order-number', 'sales-person', 'customer-name', 'ordered-on', 'deliver-on',
+      'particular', 'service-mail', 'service-msd', 'service-redo', 'service-warranty',
+      'original-order-number', 'order-details-scrollable', 'order-details-fixed',
+      'order-tenders', 'order-total-sale', 'order-total-tax', 'order-total-gross',
+      'order-total-deposit', 'order-total-balance', 'order-last-change',
+    ]) {
+      expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).toBe(true)
+    }
+
+    const scrollableHeader = wrapper.get('[data-testid="order-details-scrollable"] thead').text()
+    const fixedHeader = wrapper.get('[data-testid="order-details-fixed"] thead').text()
+    for (const column of ['Line No.', 'SKU', 'Supplier', 'Brand', 'Model / Style', 'OH',
+      'Material', 'Color', 'Size', 'Sphere', 'Cylinder', 'Base Curve']) {
+      expect(scrollableHeader).toContain(column)
+    }
+    for (const column of ['Tax', 'Qty', 'Unit Price', 'Markdown', 'Amount']) {
+      expect(fixedHeader).toContain(column)
+    }
+    expect(wrapper.get('[data-testid="order-tenders"] thead').text()).toContain('Approval Number')
+    expect(wrapper.find('[data-testid="mini-calculator"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="mini-price-wizard"] .v-icon').classes())
+      .toContain('mdi-lightbulb-on-outline')
+    wrapper.unmount()
+  })
+
+  it('looks up an order by number and populates header, details, tender and totals', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="order-number"] input').element)
+      .toHaveProperty('value', '00001001')
+    expect(wrapper.get('[data-testid="customer-name"] input').element)
+      .toHaveProperty('value', 'POS Customer')
+    expect(wrapper.get('[data-testid="order-line-0-sku"] input').element)
+      .toHaveProperty('value', '99000001')
+    expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('Acme Optical')
+    expect(wrapper.get('[data-testid="pos-line-0-amount"]').text()).toBe('45.00')
+    expect(wrapper.get('[data-testid="order-total-gross"]').text()).toBe('50.40')
+    wrapper.unmount()
+  })
+
+  it('copies a customer from the Lookup Customer dialog and a SKU from Lookup PLU, then saves', async () => {
     const { calls } = stubApi((call) =>
-      call.method === 'POST' && call.url.includes('/api/v1/sales/orders')
+      call.method === 'POST' && call.url.endsWith('/api/v1/sales/orders')
         ? json({ ...openOrder, totalSale: 95, taxA: 4.75, taxB: 6.65, grossSale: 106.4,
-          totalAmount: 106.4, totalQty: 2, paid: 20, balance: 86.4 }, 201)
+          totalAmount: 106.4, balance: 86.4 }, 201)
         : undefined)
 
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
     await flushPromises()
 
-    await wrapper.find('[data-testid="pos-customer-search"] input').setValue('POS')
-    await wrapper.find('[data-testid="pos-customer-find"]').trigger('click')
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
     await flushPromises()
-    await wrapper.find('[data-testid="pos-customer-option-700001"]').trigger('click')
-    expect(wrapper.find('[data-testid="pos-customer-selected"]').text()).toContain('POS Customer')
-
-    await wrapper.find('[data-testid="pos-sku-search"] input').setValue('9900')
-    await wrapper.find('[data-testid="pos-sku-find"]').trigger('click')
+    await wrapper.get('[data-testid="lookup-customer"]').trigger('click')
     await flushPromises()
-    await wrapper.find('[data-testid="pos-sku-option-99000001"]').trigger('click')
+    await dialogField('customer-lookup-name').setValue('POS')
+    ;(dialogElement('customer-lookup-find-name') as HTMLElement).click()
+    await flushPromises()
+    ;(dialogElement('customer-lookup-row-700001') as HTMLElement).click()
+    await flushPromises()
+    expect((dialogElement('customer-lookup-copy') as HTMLButtonElement).disabled).toBe(false)
+    ;(dialogElement('customer-lookup-copy') as HTMLElement).click()
+    await flushPromises()
+    expect(wrapper.get('[data-testid="customer-name"] input').element)
+      .toHaveProperty('value', 'POS Customer')
 
-    await wrapper.find('[data-testid="pos-line-0-qty"] input').setValue('2')
-    await wrapper.find('[data-testid="pos-line-0-discount"] input').setValue('5')
-    await wrapper.find('[data-testid="pos-deposit"] input').setValue('20')
+    await wrapper.get('[data-testid="mini-lookup-sku"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('sku-lookup-find') as HTMLElement).click()
+    await flushPromises()
+    ;(dialogElement('sku-lookup-row-99000001') as HTMLElement).click()
+    await flushPromises()
+    expect((dialogElement('sku-lookup-copy') as HTMLButtonElement).disabled).toBe(false)
+    ;(dialogElement('sku-lookup-copy') as HTMLElement).click()
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="pos-subtotal"]').text()).toBe('95.00')
-    expect(wrapper.find('[data-testid="pos-tax-a"]').text()).toBe('4.75')
-    expect(wrapper.find('[data-testid="pos-tax-b"]').text()).toBe('6.65')
-    expect(wrapper.find('[data-testid="pos-total"]').text()).toBe('106.40')
-    expect(wrapper.find('[data-testid="pos-balance"]').text()).toBe('86.40')
+    expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('Acme Optical')
+    expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('RayLine')
+    expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('12')
+    expect(wrapper.get('[data-testid="pos-line-0-amount"]').text()).toBe('45.00')
 
-    await wrapper.find('[data-testid="pos-save"]').trigger('click')
+    await wrapper.get('[data-testid="pos-line-0-qty"] input').setValue('2')
     await flushPromises()
+    // Legacy formula: Amount = Qty * (Unit Price - Markdown) = 2 * (50 - 5) = 90, +12% tax.
+    expect(wrapper.get('[data-testid="pos-line-0-amount"]').text()).toBe('90.00')
+    expect(wrapper.get('[data-testid="order-total-gross"]').text()).toBe('100.80')
 
-    expect(wrapper.find('[data-testid="pos-notice"]').text()).toContain('SA00001001')
+    await wrapper.get('[data-testid="pos-save"]').trigger('click')
+    await flushPromises()
+    expect(noticeText()).toContain('SA00001001')
     const posted = calls.find((call) => call.method === 'POST' && call.url.endsWith('/api/v1/sales/orders'))
-    const body = posted?.body as {
-      depositAmount: number
-      lines: Array<{ sku: string; quantity: number; unitAmount: number; discountAmount: number; taxCode: string }>
-    }
-    expect(body.depositAmount).toBe(20)
-    expect(body.lines[0]).toMatchObject({
-      sku: '99000001', quantity: 2, unitAmount: 50, discountAmount: 5, taxCode: 'B',
-    })
+    expect((posted?.body as { lines: Array<{ sku: string; quantity: number }> }).lines[0])
+      .toMatchObject({ sku: '99000001', quantity: 2, taxCode: 'B', discountAmount: 5 })
     wrapper.unmount()
   })
 
-  it('resumes an open order and updates it', async () => {
+  it('computes tender deposit, balance and last change', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="order-add-line"]').trigger('click')
+    await wrapper.get('[data-testid="order-line-0"]').trigger('click')
+    await wrapper.get('[data-testid="pos-line-0-price"] input').setValue('100')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-total-gross"]').text()).toBe('112.00')
+
+    await wrapper.get('[data-testid="tender-add"]').trigger('click')
+    await wrapper.get('[data-testid="tender-line-0-tender"] input').setValue('120')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="tender-line-0-local"]').text()).toBe('120.00')
+    expect(wrapper.get('[data-testid="order-total-deposit"]').text()).toBe('112.00')
+    expect(wrapper.get('[data-testid="order-total-balance"]').text()).toBe('0.00')
+    expect(wrapper.get('[data-testid="order-last-change"]').text()).toBe('8.00')
+    wrapper.unmount()
+  })
+
+  it('reprices lines from the Price Wizard dialog', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="mini-price-wizard"]').trigger('click')
+    await flushPromises()
+    await dialogField('price-wanted').setValue('100')
+    ;(dialogElement('price-wizard-ok') as HTMLElement).click()
+    await flushPromises()
+
+    expect(dialogOpen('price-wizard-dialog')).toBe(false)
+    expect(noticeText()).toContain('Repriced to 100.00')
+    wrapper.unmount()
+  })
+
+  it('opens and applies the Frame, Lens and Contact Lens dialogs', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="details-frame"]').trigger('click')
+    await flushPromises()
+    expect((dialogElement('frame-ok') as HTMLButtonElement).disabled).toBe(true)
+    ;(dialogElement('frame-refresh') as HTMLElement).click()
+    await flushPromises()
+    await dialogField('frame-color').setValue('Black')
+    ;(dialogElement('frame-ok') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('frame-dialog')).toBe(false)
+
+    await wrapper.get('[data-testid="details-lens"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('lens-refresh') as HTMLElement).click()
+    await flushPromises()
+    await dialogField('lens-right-sphere').setValue('-5')
+    ;(dialogElement('lens-ok') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('lens-dialog')).toBe(false)
+
+    await wrapper.get('[data-testid="details-contact"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('contact-refresh') as HTMLElement).click()
+    await flushPromises()
+    await dialogField('contact-history').setValue('TRYING')
+    ;(dialogElement('contact-ok') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('contact-lens-dialog')).toBe(false)
+    expect(noticeText()).toContain('Contact lens details saved')
+    wrapper.unmount()
+  })
+
+  it('uses a date picker and reference dropdowns in the Lens dialog', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="details-lens"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('lens-refresh') as HTMLElement).click()
+    await flushPromises()
+
+    ;(dialogElement('lens-doctor')?.querySelector('.v-field') as HTMLElement)
+      .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    expect(document.body.textContent).toContain('DR. LIU')
+
+    ;(dialogElement('lens-issued-on')?.querySelector('.v-field') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('lens-issued-on-picker')).toBe(true)
+
+    for (const testId of ['lens-doctor', 'lens-type', 'lens-hardening', 'lens-coating']) {
+      expect(dialogElement(testId)?.classList.contains('v-select'), testId).toBe(true)
+    }
+    wrapper.unmount()
+  })
+
+  it('uses a date picker and doctor dropdown in the Contact Lens dialog', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="details-contact"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('contact-refresh') as HTMLElement).click()
+    await flushPromises()
+
+    ;(dialogElement('contact-doctor')?.querySelector('.v-field') as HTMLElement)
+      .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    expect(document.body.textContent).toContain('DR. LIU')
+
+    ;(dialogElement('contact-issued-on')?.querySelector('.v-field') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('contact-issued-on-picker')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('edits and saves customer remarks from the Remarks dialog', async () => {
+    const { calls } = stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="details-remarks"]').trigger('click')
+    await flushPromises()
+    expect((dialogElement('remarks-text')?.querySelector('textarea') as HTMLTextAreaElement).value)
+      .toBe('Prefers blue frames')
+
+    const textarea = dialogElement('remarks-text')?.querySelector('textarea') as HTMLTextAreaElement
+    textarea.value = 'Prefers gold frames'
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    ;(dialogElement('remarks-save') as HTMLElement).click()
+    await flushPromises()
+
+    const saved = calls.find((call) => call.method === 'PUT' && call.url.includes('/api/v1/customers/700001'))
+    expect((saved?.body as { input: { remarks: string }; reason: string }).input.remarks)
+      .toBe('Prefers gold frames')
+    expect(noticeText()).toContain('Customer remarks saved')
+    expect(dialogOpen('remarks-dialog')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('voids a looked-up order', async () => {
+    const { calls } = stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-void"]').trigger('click')
+    await flushPromises()
+    expect(dialogOpen('order-void-dialog')).toBe(true)
+    ;(dialogElement('order-void-confirm') as HTMLElement).click()
+    await flushPromises()
+
+    expect(calls.some((call) => call.method === 'POST' && call.url.includes('/orders/SA00001001/cancel'))).toBe(true)
+    expect(noticeText()).toContain('voided')
+    wrapper.unmount()
+  })
+
+  it('converts a looked-up order to an invoice on Print after Bill', async () => {
+    const preview = { opener: window, focus: vi.fn() } as unknown as Window
+    vi.spyOn(window, 'open').mockReturnValue(preview)
     const { calls } = stubApi((call) =>
-      call.method === 'PUT' ? json(openOrder) : undefined)
+      call.method === 'POST' && call.url.endsWith('/convert')
+        ? json({ ...openOrder, txNumber: 'RC00001001' }, 201)
+        : undefined)
 
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
     await flushPromises()
 
-    await wrapper.find('[data-testid="pos-resume-SA00001001"]').trigger('click')
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="pos-lines"]').text()).toContain('99000001')
-    expect(wrapper.find('[data-testid="pos-total"]').text()).toBe('50.40')
-    expect(wrapper.find('[data-testid="pos-line-0-discount"] input').element)
-      .toHaveProperty('value', '5')
-
-    await wrapper.find('[data-testid="pos-save"]').trigger('click')
+    await wrapper.get('[data-testid="order-bill"]').trigger('click')
+    await wrapper.get('[data-testid="tender-add"]').trigger('click')
+    await wrapper.get('[data-testid="tender-line-0-tender"] input').setValue('60')
+    await flushPromises()
+    await wrapper.get('[data-testid="order-print"]').trigger('click')
     await flushPromises()
 
-    expect(calls.some((call) =>
-      call.method === 'PUT' && call.url.endsWith('/api/v1/sales/orders/SA00001001'))).toBe(true)
+    expect(calls.some((call) => call.method === 'POST' && call.url.includes('/orders/SA00001001/convert'))).toBe(true)
+    expect(window.open).toHaveBeenCalledWith(
+      '/api/v1/special-reports/order/preview?orderNumber=SA00001001', '_blank')
+    expect(wrapper.get('[data-testid="order-number"] input').element)
+      .toHaveProperty('value', '00001001')
+    expect(wrapper.get('[data-testid="order-line-0-sku"] input').element)
+      .toHaveProperty('value', '99000001')
+    expect(noticeText()).toContain('Printed SA00001001')
+    wrapper.unmount()
+  })
+
+  it('keeps the looked-up order details on screen after Print', async () => {
+    const preview = { opener: window, focus: vi.fn() } as unknown as Window
+    vi.spyOn(window, 'open').mockReturnValue(preview)
+    stubApi()
+
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-print"]').trigger('click')
+    await flushPromises()
+
+    expect(window.open).toHaveBeenCalledWith(
+      '/api/v1/special-reports/order/preview?orderNumber=SA00001001', '_blank')
+    expect(wrapper.get('[data-testid="order-number"] input').element)
+      .toHaveProperty('value', '00001001')
+    expect(wrapper.get('[data-testid="customer-name"] input').element)
+      .toHaveProperty('value', 'POS Customer')
+    expect(wrapper.get('[data-testid="order-line-0-sku"] input').element)
+      .toHaveProperty('value', '99000001')
+    expect(wrapper.get('[data-testid="pos-line-0-amount"]').text()).toBe('45.00')
+    expect(wrapper.get('[data-testid="order-total-gross"]').text()).toBe('50.40')
+    expect(noticeText()).toContain('Printed SA00001001')
     wrapper.unmount()
   })
 

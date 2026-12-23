@@ -1,31 +1,55 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import { openPdfPreview } from '@/features/admin/printPrompts'
+import OrderNumberLookupDialog from './orderEntry/OrderNumberLookupDialog.vue'
+import CustomerLookupDialog from './orderEntry/CustomerLookupDialog.vue'
+import SkuLookupDialog from './orderEntry/SkuLookupDialog.vue'
+import PriceWizardDialog from './orderEntry/PriceWizardDialog.vue'
+import FrameDialog from './orderEntry/FrameDialog.vue'
+import LensDialog from './orderEntry/LensDialog.vue'
+import ContactLensDialog from './orderEntry/ContactLensDialog.vue'
+import RemarksDialog from './orderEntry/RemarksDialog.vue'
+import { emptyContact, emptyFrame, emptyLens, todayIso } from './orderEntry/detailsDefaults'
+import {
+  TAX_CODES,
+  applyPriceWizard,
+  calcLineTotals,
+  calcTenderTotals,
+  lineAmount,
+  normalizeTaxCode,
+  round2,
+} from './orderEntry/orderCalculations'
+import type {
+  CatalogueSku,
+  ContactDetails,
+  CustomerRecord,
+  FrameDetails,
+  LensDetails,
+  OrderLine,
+  OrderMode,
+  OrderTotals,
+  TenderLine,
+} from './orderEntry/types'
 
-interface CustomerLookup {
-  id: number
-  fullName: string | null
-  vipCode: string | null
-}
-
-interface ItemLookup {
-  sku: string
-  name: string | null
-  retailPrice: number | null
-  taxCode: string | null
-  qtyOnHand: number
-}
-
-interface DocumentLine {
+interface SalesDocumentLine {
   rowNo: number
   sku: string
   qty: number
   unitAmount: number
   discountAmount: number
-  unitCost?: number | null
   amount: number
   taxCode: string | null
+}
+
+interface SalesDocumentPayment {
+  paymentLineNo: number
+  type: string
+  amountTender: number
+  appliedAmount: number
+  reference: string | null
 }
 
 interface SalesDocument {
@@ -37,6 +61,7 @@ interface SalesDocument {
   customerId: number
   customerName: string | null
   refNumber: string | null
+  dateOfEntry?: string
   totalSale: number
   taxA: number
   taxB: number
@@ -45,35 +70,68 @@ interface SalesDocument {
   totalQty: number
   paid: number
   balance: number
-  lines: DocumentLine[]
+  lines: SalesDocumentLine[]
+  payments?: SalesDocumentPayment[]
 }
 
-interface OrderLine {
-  sku: string
-  name: string | null
-  quantity: number
-  unitAmount: number
-  discountAmount: number
-  taxCode: string
-}
+interface StaffOption { code: string; name: string }
+interface PaymentMethodOption { code: string; nameShort: string; nameLong: string; exchangeRate?: number }
 
-const taxCodes = ['N', 'B', 'G', 'P', 'g', 'p']
-const staffCode = ref('0001')
-const customerQuery = ref('')
-const customerResults = ref<CustomerLookup[]>([])
-const customer = ref<CustomerLookup | null>(null)
-const skuQuery = ref('')
-const skuResults = ref<ItemLookup[]>([])
+const router = useRouter()
+
+const mode = ref<OrderMode>('idle')
+const lastMode = ref<OrderMode>('idle')
+const orderNumber = ref('')
+const editingTxNumber = ref<string | null>(null)
+const orderStatus = ref<string | null>(null)
+const rates = reactive({ a: 5, b: 7 })
+
+const salesPerson = ref('0001')
+const staffOptions = ref<StaffOption[]>([])
+const customer = ref<CustomerRecord | null>(null)
+const orderedOn = ref(todayIso())
+const deliverOn = ref(todayIso())
+const particular = ref('')
+const originalOrderNumber = ref('')
+const service = reactive({ mail: false, msd: false, redo: false, warranty: false })
+
 const lines = ref<OrderLine[]>([])
-const depositAmount = ref(0)
-const reason = ref('pos order')
-const rates = reactive({ a: 0, b: 0 })
-const openOrders = ref<SalesDocument[]>([])
-const editingNumber = ref<string | null>(null)
+const tenders = ref<TenderLine[]>([])
+const paymentMethods = ref<PaymentMethodOption[]>([])
+const originalDeposit = ref(0)
+
+const frameDetails = ref<FrameDetails | null>(null)
+const lensDetails = ref<LensDetails | null>(null)
+const contactDetails = ref<ContactDetails | null>(null)
+
+const orderLookupOpen = ref(false)
+const customerLookupOpen = ref(false)
+const skuLookupOpen = ref(false)
+const priceWizardOpen = ref(false)
+const frameOpen = ref(false)
+const lensOpen = ref(false)
+const contactOpen = ref(false)
+const remarksOpen = ref(false)
+const voidOpen = ref(false)
+const voidReason = ref('void sale order')
+
 const busy = ref(false)
 const forbidden = ref(false)
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
+const noticeOpen = ref(false)
+
+watch(notice, (message) => {
+  if (message) noticeOpen.value = true
+})
+
+const selectedLineIndex = ref<number | null>(null)
+const taxCodeItems: string[] = [...TAX_CODES]
+
+function setMode(next: OrderMode): void {
+  lastMode.value = mode.value
+  mode.value = next
+}
 
 function handleError(caught: unknown): void {
   if (caught instanceof AppError) {
@@ -84,73 +142,247 @@ function handleError(caught: unknown): void {
   }
 }
 
-function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100
-}
-
-function normalizeTaxCode(code: string | null): string {
-  const trimmed = code?.trim() ?? ''
-  return taxCodes.includes(trimmed) ? trimmed : 'B'
-}
-
-/** Mirrors TaxCalculator's legacy methods so the preview matches the posted totals. */
-function taxFor(amount: number, code: string): { gst: number; pst: number; gross: number } {
-  const gstRate = rates.a / 100
-  const pstRate = rates.b / 100
-  switch (code) {
-    case 'B': {
-      const gst = round2(amount * gstRate)
-      const pst = round2(amount * pstRate)
-      return { gst, pst, gross: round2(amount + gst + pst) }
-    }
-    case 'G': {
-      const gst = round2(amount * gstRate)
-      return { gst, pst: 0, gross: round2(amount + gst) }
-    }
-    case 'P': {
-      const pst = round2(amount * pstRate)
-      return { gst: 0, pst, gross: round2(amount + pst) }
-    }
-    case 'g': {
-      const net = round2(amount / (1 + gstRate))
-      return { gst: round2(amount - net), pst: 0, gross: amount }
-    }
-    case 'p': {
-      const gst = round2(amount * gstRate)
-      const pst = round2((amount + gst) * pstRate)
-      return { gst, pst, gross: round2(amount + gst + pst) }
-    }
-    default:
-      return { gst: 0, pst: 0, gross: amount }
-  }
-}
-
-function lineAmount(line: OrderLine): number {
-  return round2(line.unitAmount * line.quantity - line.discountAmount)
-}
-
-const totals = computed(() => {
-  let subtotal = 0
-  let taxA = 0
-  let taxB = 0
-  for (const line of lines.value) {
-    const amount = lineAmount(line)
-    const tax = taxFor(amount, line.taxCode)
-    subtotal += amount
-    taxA += tax.gst
-    taxB += tax.pst
-  }
-  subtotal = round2(subtotal)
-  taxA = round2(taxA)
-  taxB = round2(taxB)
-  const total = round2(subtotal + taxA + taxB)
-  return { subtotal, taxA, taxB, total, balance: round2(total - Number(depositAmount.value || 0)) }
+const staffCode = computed(() => {
+  const value = salesPerson.value.trim()
+  const option = staffOptions.value.find((entry) => entry.name === value || entry.code === value)
+  return option?.code ?? value.slice(0, 4)
 })
 
+const lineTotals = computed(() => calcLineTotals(lines.value, rates.a, rates.b))
+
+const totals = computed<OrderTotals>(() => {
+  const tender = calcTenderTotals(
+    tenders.value,
+    lineTotals.value.gross,
+    originalDeposit.value,
+    mode.value,
+  )
+  return {
+    sale: lineTotals.value.sale,
+    tax: lineTotals.value.tax,
+    gross: lineTotals.value.gross,
+    deposit: tender.deposit,
+    balance: tender.balance,
+    lastChange: tender.lastChange,
+  }
+})
+
+const buttons = computed<Record<string, boolean>>(() => {
+  switch (mode.value) {
+    case 'add':
+    case 'change':
+    case 'void':
+      return { add: false, lookup: false, change: false, save: true, void: false, bill: false, undo: true, print: false, exit: true }
+    case 'save':
+    case 'lookup': {
+      const status = orderStatus.value
+      const closed = status === '2' || status === '3'
+      return {
+        add: false, lookup: false, change: !closed, save: false,
+        void: status !== '2', bill: !closed, undo: true, print: true, exit: true,
+      }
+    }
+    case 'bill':
+      return { add: false, lookup: false, change: false, save: false, void: false, bill: false, undo: true, print: true, exit: true }
+    case 'print':
+      return { add: false, lookup: false, change: false, save: false, void: false, bill: false, undo: true, print: false, exit: true }
+    default:
+      return { add: true, lookup: true, change: false, save: false, void: false, bill: false, undo: false, print: false, exit: true }
+  }
+})
+
+/** Mirrors the grid's AfterColUpdate: Amount and Local Currency follow their inputs. */
+watch(lines, (rows) => {
+  for (const line of rows) {
+    const amount = lineAmount(Number(line.qty) || 0, Number(line.unitPrice) || 0, Number(line.markdown) || 0)
+    if (line.amount !== amount) line.amount = amount
+  }
+}, { deep: true })
+
+watch(tenders, (rows) => {
+  for (const row of rows) {
+    const local = round2(Number(row.tender || 0) * Number(row.exchange || 0))
+    if (row.localCurrency !== local) row.localCurrency = local
+  }
+}, { deep: true })
+
+const canEditHeader = computed(() => mode.value === 'add' || mode.value === 'change' || mode.value === 'bill')
+const canEditDetails = computed(() => mode.value === 'add' || mode.value === 'change' || mode.value === 'bill' || mode.value === 'void')
+const canEditTender = computed(() => mode.value === 'add' || mode.value === 'change' || mode.value === 'bill' || mode.value === 'void')
 const canSave = computed(() =>
   customer.value !== null
   && lines.value.length > 0
-  && lines.value.every((line) => line.quantity > 0 && line.unitAmount >= 0 && line.discountAmount >= 0))
+  && lines.value.every((line) => line.sku.trim() && line.qty > 0 && line.unitPrice >= 0 && line.markdown >= 0 && line.markdown <= line.unitPrice),
+)
+
+function newLine(sku = ''): OrderLine {
+  return {
+    sku, supplier: '', brand: '', model: '', oh: 0, material: '', color: '', size: '',
+    sphere: null, cylinder: null, baseCurve: null, tax: 'B',
+    qty: 1, unitPrice: 0, markdown: 0, amount: 0,
+  }
+}
+
+function newTender(): TenderLine {
+  return {
+    type: paymentMethods.value[0]?.nameLong ?? 'Cash',
+    cardNumber: '', tender: 0, exchange: 1, localCurrency: 0, approvalNumber: '',
+  }
+}
+
+function recalcLine(index: number): void {
+  const line = lines.value[index]
+  if (!line) return
+  line.amount = lineAmount(Number(line.qty) || 0, Number(line.unitPrice) || 0, Number(line.markdown) || 0)
+}
+
+function recalcTender(index: number): void {
+  const row = tenders.value[index]
+  if (!row) return
+  row.localCurrency = round2(Number(row.tender || 0) * Number(row.exchange || 0))
+}
+
+function addLine(): void {
+  lines.value.push(newLine())
+}
+
+function removeLine(index: number): void {
+  lines.value.splice(index, 1)
+  if (selectedLineIndex.value === index) selectedLineIndex.value = null
+}
+
+function addTender(): void {
+  tenders.value.push(newTender())
+}
+
+function removeTender(index: number): void {
+  tenders.value.splice(index, 1)
+}
+
+function selectTenderType(index: number): void {
+  const row = tenders.value[index]
+  if (!row) return
+  const method = paymentMethods.value.find((entry) => entry.nameLong === row.type)
+  row.exchange = method?.exchangeRate ?? 1
+  recalcTender(index)
+}
+
+function applySku(sku: CatalogueSku, index?: number): void {
+  const line = index !== undefined ? lines.value[index] : newLine()
+  if (!line) return
+  line.sku = sku.sku
+  line.supplier = sku.supplierName ?? sku.supplierCode ?? ''
+  line.brand = sku.brandDescription ?? sku.brandCode ?? ''
+  line.model = sku.model ?? ''
+  line.oh = Number(sku.qtyOnHand ?? 0)
+  line.material = sku.materialDescription ?? sku.materialCode ?? ''
+  line.color = sku.color ?? ''
+  line.size = sku.size ?? ''
+  line.sphere = sku.sphere ?? null
+  line.cylinder = sku.cylinder ?? null
+  line.baseCurve = sku.baseCurve ?? null
+  line.tax = normalizeTaxCode(sku.taxCode)
+  line.qty = 1
+  line.unitPrice = Number(sku.retailPrice ?? 0)
+  line.markdown = Number(sku.retailMarkdownAmount ?? 0)
+  line.amount = lineAmount(line.qty, line.unitPrice, line.markdown)
+  if (index === undefined) lines.value.push(line)
+}
+
+/** Fills the descriptive columns from the catalogue without altering posted amounts. */
+async function enrichLineFromSku(index: number): Promise<void> {
+  const line = lines.value[index]
+  const sku = line?.sku.trim()
+  if (!sku) return
+  try {
+    const page = await unwrap(await api.client.GET('/api/v1/admin/skus', {
+      params: { query: { search: sku, pageSize: 10 } },
+    }))
+    const rows = Array.isArray(page) ? page : (page as { items?: CatalogueSku[] }).items ?? []
+    const exact = rows.find((row) => row.sku.toUpperCase() === sku.toUpperCase())
+    if (!exact) return
+    line!.supplier = exact.supplierName ?? exact.supplierCode ?? ''
+    line!.brand = exact.brandDescription ?? exact.brandCode ?? ''
+    line!.model = exact.model ?? ''
+    line!.oh = Number(exact.qtyOnHand ?? 0)
+    line!.material = exact.materialDescription ?? exact.materialCode ?? ''
+    line!.color = exact.color ?? ''
+    line!.size = exact.size ?? ''
+    line!.sphere = exact.sphere ?? null
+    line!.cylinder = exact.cylinder ?? null
+    line!.baseCurve = exact.baseCurve ?? null
+  } catch {
+    // Descriptive enrichment is optional for POS-only users.
+  }
+}
+
+async function fillLineFromSku(index: number): Promise<void> {
+  const line = lines.value[index]
+  const sku = line?.sku.trim()
+  if (!sku) return
+  try {
+    const page = await unwrap(await api.client.GET('/api/v1/admin/skus', {
+      params: { query: { search: sku, pageSize: 10 } },
+    }))
+    const rows = Array.isArray(page) ? page : (page as { items?: CatalogueSku[] }).items ?? []
+    const exact = rows.find((row) => row.sku.toUpperCase() === sku.toUpperCase()) ?? rows[0]
+    if (exact) {
+      applySku(exact, index)
+      return
+    }
+  } catch {
+    // Fall back to the lean POS item lookup when catalogue access is not granted.
+  }
+  try {
+    const items = await unwrap(await api.client.GET('/api/v1/sales/items', {
+      params: { query: { search: sku, limit: 20 } },
+    })) as Array<{ sku: string; name: string | null; retailPrice: number | null; taxCode: string | null; qtyOnHand: number }>
+    const exact = items.find((row) => row.sku.toUpperCase() === sku.toUpperCase())
+    if (exact) applySku({ ...exact, taxCode: exact.taxCode }, index)
+    else error.value = `SKU ${sku} was not found.`
+  } catch (caught) {
+    handleError(caught)
+  }
+}
+
+function resetForm(): void {
+  orderNumber.value = ''
+  editingTxNumber.value = null
+  orderStatus.value = null
+  customer.value = null
+  orderedOn.value = todayIso()
+  deliverOn.value = todayIso()
+  particular.value = ''
+  originalOrderNumber.value = ''
+  service.mail = false
+  service.msd = false
+  service.redo = false
+  service.warranty = false
+  lines.value = []
+  tenders.value = []
+  originalDeposit.value = 0
+  frameDetails.value = null
+  lensDetails.value = null
+  contactDetails.value = null
+  selectedLineIndex.value = null
+  error.value = null
+}
+
+function handleAdd(): void {
+  setMode('add')
+  resetForm()
+  notice.value = 'Started a new sale order.'
+}
+
+function handleUndo(): void {
+  setMode('idle')
+  resetForm()
+  notice.value = 'Edits discarded.'
+}
+
+function handleExit(): void {
+  void router.push('/')
+}
 
 async function loadContext(): Promise<void> {
   const context = await unwrap(await api.client.GET('/api/v1/sales/order-entry/context'))
@@ -158,144 +390,170 @@ async function loadContext(): Promise<void> {
   rates.b = Number(context.taxBRate)
 }
 
-async function loadOrders(): Promise<void> {
-  const page = await unwrap(await api.client.GET('/api/v1/sales/orders', {
-    params: { query: { status: '0', pageSize: 10 } },
-  }))
-  openOrders.value = page.items as SalesDocument[]
-}
-
-async function searchCustomers(): Promise<void> {
-  busy.value = true
-  error.value = null
+async function loadOptions(): Promise<void> {
   try {
-    customerResults.value = (await unwrap(await api.client.GET('/api/v1/sales/customers', {
-      params: { query: { search: customerQuery.value, limit: 10 } },
-    }))) as CustomerLookup[]
-  } catch (caught) {
-    handleError(caught)
-  } finally {
-    busy.value = false
+    const page = await unwrap(await api.client.GET('/api/v1/admin/staff/directory', {
+      params: { query: { pageSize: 100 } },
+    }))
+    const rows = Array.isArray(page) ? page : (page as { items?: Array<{ code?: string; staffCode?: string; name?: string; fullName?: string }> }).items ?? []
+    staffOptions.value = rows.map((row) => ({
+      code: String(row.code ?? row.staffCode ?? ''),
+      name: String(row.name ?? row.fullName ?? row.code ?? row.staffCode ?? ''),
+    })).filter((row) => row.code)
+  } catch {
+    staffOptions.value = []
   }
-}
-
-function selectCustomer(selected: CustomerLookup): void {
-  customer.value = selected
-  customerQuery.value = selected.fullName ?? String(selected.id)
-  customerResults.value = []
-}
-
-async function searchItems(): Promise<void> {
-  busy.value = true
-  error.value = null
   try {
-    skuResults.value = (await unwrap(await api.client.GET('/api/v1/sales/items', {
-      params: { query: { search: skuQuery.value, limit: 10 } },
-    }))) as ItemLookup[]
-  } catch (caught) {
-    handleError(caught)
-  } finally {
-    busy.value = false
+    paymentMethods.value = await unwrap(await api.client.GET('/api/v1/sales/payment-methods')) as PaymentMethodOption[]
+  } catch {
+    paymentMethods.value = []
   }
-}
-
-function addItem(item: ItemLookup): void {
-  const existing = lines.value.find((line) => line.sku === item.sku)
-  if (existing) {
-    existing.quantity += 1
-  } else {
-    lines.value.push({
-      sku: item.sku,
-      name: item.name,
-      quantity: 1,
-      unitAmount: Number(item.retailPrice ?? 0),
-      discountAmount: 0,
-      taxCode: normalizeTaxCode(item.taxCode),
-    })
-  }
-  skuResults.value = []
-  skuQuery.value = ''
-}
-
-function removeLine(index: number): void {
-  lines.value.splice(index, 1)
-}
-
-function resetOrder(): void {
-  editingNumber.value = null
-  customer.value = null
-  customerQuery.value = ''
-  customerResults.value = []
-  skuQuery.value = ''
-  skuResults.value = []
-  lines.value = []
-  depositAmount.value = 0
-  error.value = null
-  notice.value = 'Started a new order.'
 }
 
 function applyDocument(document: SalesDocument): void {
-  editingNumber.value = document.txNumber
+  editingTxNumber.value = document.txNumber
+  orderNumber.value = document.txNumber.replace(/^SA/i, '')
+  orderStatus.value = document.status
+  originalDeposit.value = Number(document.paid || 0)
   customer.value = {
     id: document.customerId,
-    fullName: document.customerName,
-    vipCode: null,
+    fullName: document.customerName ?? '',
   }
-  customerQuery.value = document.customerName ?? String(document.customerId)
-  lines.value = document.lines.map((line) => ({
-    sku: line.sku,
-    name: null,
-    quantity: line.qty,
-    unitAmount: Number(line.unitAmount),
-    discountAmount: Number(line.discountAmount),
-    taxCode: normalizeTaxCode(line.taxCode),
-  }))
-  depositAmount.value = Number(document.paid)
+  orderedOn.value = (document.dateOfEntry ?? todayIso()).slice(0, 10)
+  deliverOn.value = (document.dateOfEntry ?? todayIso()).slice(0, 10)
+  particular.value = ''
+  originalOrderNumber.value = document.refNumber ?? ''
+  lines.value = document.lines.map((line) => {
+    const unitPrice = Number(line.unitAmount)
+    const markdown = Number(line.discountAmount)
+    const qty = Number(line.qty)
+    return {
+      ...newLine(line.sku),
+      qty,
+      unitPrice,
+      markdown,
+      tax: normalizeTaxCode(line.taxCode),
+      amount: Number(line.amount || lineAmount(qty, unitPrice, markdown)),
+    }
+  })
+  tenders.value = (document.payments ?? [])
+    .filter((payment) => Number(payment.amountTender) > 0)
+    .map((payment) => ({
+      type: payment.type,
+      cardNumber: '',
+      tender: Number(payment.amountTender),
+      exchange: 1,
+      localCurrency: Number(payment.appliedAmount || payment.amountTender),
+      approvalNumber: payment.reference ?? '',
+    }))
+  void Promise.all(lines.value.map((_, index) => enrichLineFromSku(index)))
+  void loadOpticalDetails(document.txNumber)
 }
 
-async function resumeOrder(txNumber: string): Promise<void> {
+async function loadOpticalDetails(txNumber: string): Promise<void> {
+  try {
+    const optical = await unwrap(await api.client.GET('/api/v1/sales/orders/{txNumber}/optical', {
+      params: { path: { txNumber } },
+    })) as {
+      frames?: Array<Record<string, unknown>>
+      lenses?: Array<Record<string, unknown>>
+      contacts?: Array<Record<string, unknown>>
+    }
+    const frame = optical.frames?.[0]
+    if (frame) {
+      frameDetails.value = {
+        ...emptyFrame(),
+        supply: Boolean(frame.supply),
+        enclosed: Boolean(frame.enclosed),
+        follow: Boolean(frame.follow),
+        lenses: Boolean(frame.lenses),
+        color: String(frame.color ?? ''),
+        eyeSize: String(frame.eyeSize ?? ''),
+        bridge: Number(frame.bridge ?? 0),
+        temple: Number(frame.temple ?? 0),
+        r1: String(frame.r1 ?? ''), r2: String(frame.r2 ?? ''), r3: String(frame.r3 ?? ''),
+        a: String(frame.a ?? ''), b: String(frame.b ?? ''),
+        specialInstruction: String(frame.specialInstruction ?? ''),
+      }
+    }
+    const lens = optical.lenses?.[0]
+    if (lens) {
+      const base = emptyLens()
+      lensDetails.value = {
+        ...base,
+        right: { ...base.right, ...(lens.right as Record<string, string> | undefined) },
+        left: { ...base.left, ...(lens.left as Record<string, string> | undefined) },
+        type: String(lens.type ?? ''), coating: String(lens.coating ?? ''),
+        hardening: String(lens.hardening ?? ''), tint: String(lens.tint ?? ''),
+        material: String(lens.material ?? ''), others: String(lens.others ?? ''),
+        hardCoat: Boolean(lens.hardCoat), arCoat: Boolean(lens.arCoat), uv: Boolean(lens.uv),
+      }
+    }
+    const contact = optical.contacts?.[0]
+    if (contact) {
+      const base = emptyContact()
+      contactDetails.value = {
+        ...base,
+        right: { ...base.right, ...(contact.right as Record<string, string> | undefined) },
+        left: { ...base.left, ...(contact.left as Record<string, string> | undefined) },
+        history: String(contact.history ?? ''), medical: String(contact.medical ?? ''),
+        allergy: String(contact.allergy ?? ''), reason: String(contact.reason ?? ''),
+        evaluation: String(contact.evaluation ?? ''), test: String(contact.test ?? ''),
+        specialInstruction: String(contact.specialInstruction ?? ''),
+      }
+    }
+  } catch {
+    // Optical details are optional for legacy orders.
+  }
+}
+
+async function confirmOrderLookup(number: string): Promise<void> {
   busy.value = true
   error.value = null
+  notice.value = null
+  noticeOpen.value = false
   try {
     const document = await unwrap(await api.client.GET('/api/v1/sales/documents/{txNumber}', {
-      params: { path: { txNumber } },
+      params: { path: { txNumber: `SA${number}` } },
     })) as SalesDocument
     applyDocument(document)
-    notice.value = `Resumed ${document.txNumber}.`
+    setMode('lookup')
+    notice.value = `Loaded ${document.txNumber} (${document.statusLabel}).`
   } catch (caught) {
-    handleError(caught)
+    if (caught instanceof AppError && caught.kind === 'not-found') {
+      error.value = 'Order Number not found.'
+    } else handleError(caught)
   } finally {
     busy.value = false
   }
 }
 
 async function saveOrder(): Promise<void> {
-  if (customer.value === null || !canSave.value) {
+  if (!canSave.value || !customer.value) {
     error.value = 'Select a customer and add at least one valid line.'
     return
   }
-
   busy.value = true
   error.value = null
   notice.value = null
+  noticeOpen.value = false
   const body = {
     customerId: customer.value.id,
-    staffCode: staffCode.value,
-    depositAmount: Number(depositAmount.value || 0),
-    reason: reason.value,
+    staffCode: staffCode.value || '0001',
+    depositAmount: totals.value.deposit,
+    reason: particular.value.trim().length >= 3 ? particular.value.trim() : 'pos order entry',
     lines: lines.value.map((line) => ({
       sku: line.sku,
-      quantity: line.quantity,
-      unitAmount: line.unitAmount,
-      taxCode: line.taxCode,
-      discountAmount: line.discountAmount,
+      quantity: Number(line.qty),
+      unitAmount: Number(line.unitPrice),
+      taxCode: line.tax,
+      discountAmount: Number(line.markdown),
     })),
   }
-
   try {
-    const saved = editingNumber.value
+    const saved = editingTxNumber.value
       ? await unwrap(await api.client.PUT('/api/v1/sales/orders/{txNumber}', {
-        params: { path: { txNumber: editingNumber.value } },
+        params: { path: { txNumber: editingTxNumber.value } },
         body,
       }))
       : await unwrap(await api.client.POST('/api/v1/sales/orders', {
@@ -303,9 +561,15 @@ async function saveOrder(): Promise<void> {
         body,
       }))
     const document = saved as SalesDocument
-    editingNumber.value = document.txNumber
-    notice.value = `${document.txNumber} saved with ${document.totalQty} item(s); total ${document.totalAmount}.`
-    await loadOrders()
+    editingTxNumber.value = document.txNumber
+    orderNumber.value = document.txNumber.replace(/^SA/i, '')
+    orderStatus.value = document.status
+    if (tenders.value.length > 0) {
+      await saveDeposits(document.txNumber)
+    }
+    await saveOpticalDetails(document.txNumber)
+    setMode('lookup')
+    notice.value = `${document.txNumber} saved; balance ${totals.value.balance.toFixed(2)}.`
   } catch (caught) {
     handleError(caught)
   } finally {
@@ -313,190 +577,675 @@ async function saveOrder(): Promise<void> {
   }
 }
 
+async function saveDeposits(txNumber: string): Promise<void> {
+  for (const row of tenders.value) {
+    if (row.localCurrency <= 0) continue
+    await unwrap(await api.client.POST('/api/v1/sales/orders/{txNumber}/deposits', {
+      params: { path: { txNumber } },
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: {
+        amount: row.localCurrency,
+        method: row.type.slice(0, 2).toUpperCase(),
+        reference: (row.approvalNumber || row.cardNumber || '').slice(0, 10) || null,
+        reason: 'order tender',
+      },
+    }))
+  }
+}
+
+async function saveOpticalDetails(txNumber: string): Promise<void> {
+  if (!frameDetails.value && !lensDetails.value && !contactDetails.value) return
+  try {
+    const frame = frameDetails.value
+    const response = await api.request(`/api/v1/sales/orders/${encodeURIComponent(txNumber)}/optical`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        frames: frame ? [{
+          lineNumber: 1, supply: frame.supply, enclosed: frame.enclosed,
+          follow: frame.follow, lenses: frame.lenses, mode: '',
+          color: frame.color, eyeSize: frame.eyeSize,
+          bridge: Number(frame.bridge), temple: Number(frame.temple),
+          r1: frame.r1, r2: frame.r2, r3: frame.r3, a: frame.a, b: frame.b,
+          specialInstruction: frame.specialInstruction,
+        }] : [],
+        lenses: lensDetails.value ? [opticalLensPayload(lensDetails.value)] : [],
+        contacts: contactDetails.value ? [opticalContactPayload(contactDetails.value)] : [],
+        reason: 'order optical details',
+      }),
+    })
+    if (!response.ok) throw new Error('Optical details were rejected.')
+  } catch {
+    // Optical details are an optional enrichment of the order.
+  }
+}
+
+const asNumber = (value: string): number | null =>
+  value.trim() === '' ? null : Number(value)
+
+function opticalEyePayload(eye: Record<string, string>): Record<string, number | null> {
+  return {
+    sphere: asNumber(eye.sphere),
+    cylinder: asNumber(eye.cylinder),
+    axis: asNumber(eye.axis),
+    pd: asNumber(eye.pdDist),
+    add: asNumber(eye.add),
+    prism: asNumber(eye.prism),
+    base: asNumber(eye.base),
+    segHeight: asNumber(eye.segHeight),
+    oc: asNumber(eye.oc),
+    vd: asNumber(eye.vd),
+  }
+}
+
+function opticalLensPayload(details: LensDetails): Record<string, unknown> {
+  return {
+    lineNumber: 1,
+    prescriptionVersionId: null,
+    right: { ...opticalEyePayload(details.right as unknown as Record<string, string>), pd: asNumber(details.right.pdNear) },
+    left: { ...opticalEyePayload(details.left as unknown as Record<string, string>), pd: asNumber(details.left.pdNear) },
+    rightStyle: details.right.style, leftStyle: details.left.style,
+    type: details.type, hardening: details.hardening, material: details.material,
+    coating: details.coating, tint: details.tint, others: details.others,
+    hardCoat: details.hardCoat, arCoat: details.arCoat, uv: details.uv,
+    issuedOn: details.issuedOn, issuedByDoctor: details.issuedByDoctor,
+  }
+}
+
+function opticalContactPayload(details: ContactDetails): Record<string, unknown> {
+  return {
+    lineNumber: 1,
+    prescriptionVersionId: null,
+    right: opticalEyePayload(details.right as unknown as Record<string, string>),
+    left: opticalEyePayload(details.left as unknown as Record<string, string>),
+    history: details.history, medical: details.medical, allergy: details.allergy,
+    reason: details.reason, evaluation: details.evaluation, test: details.test,
+    specialInstruction: details.specialInstruction,
+    issuedOn: details.issuedOn, issuedByDoctor: details.issuedByDoctor,
+  }
+}
+
+function handleVoid(): void {
+  if (!editingTxNumber.value) {
+    error.value = 'Look up an order before voiding it.'
+    return
+  }
+  voidReason.value = 'void sale order'
+  voidOpen.value = true
+}
+
+async function confirmVoid(): Promise<void> {
+  if (!editingTxNumber.value) return
+  busy.value = true
+  error.value = null
+  try {
+    await unwrap(await api.client.POST('/api/v1/sales/orders/{txNumber}/cancel', {
+      params: { path: { txNumber: editingTxNumber.value } },
+      body: { reason: voidReason.value.length >= 3 ? voidReason.value : 'void sale order' },
+    }))
+    orderStatus.value = '2'
+    setMode('void')
+    voidOpen.value = false
+    notice.value = `${editingTxNumber.value} voided.`
+  } catch (caught) {
+    handleError(caught)
+  } finally {
+    busy.value = false
+  }
+}
+
+function handleBill(): void {
+  if (!editingTxNumber.value) {
+    error.value = 'Look up a saved order before billing it.'
+    return
+  }
+  setMode('bill')
+  deliverOn.value = todayIso()
+  tenders.value = []
+  notice.value = 'Billing mode: enter tenders, then press Print to billed invoice.'
+}
+
+async function handlePrint(): Promise<void> {
+  const txNumber = editingTxNumber.value
+  if (!txNumber) {
+    error.value = 'Save or look up an order before printing.'
+    return
+  }
+  busy.value = true
+  error.value = null
+  try {
+    if (mode.value === 'bill' && tenders.value.length > 0) {
+      const converted = await unwrap(await api.client.POST('/api/v1/sales/orders/{txNumber}/convert', {
+        params: { path: { txNumber } },
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: {
+          tenders: tenders.value
+            .filter((row) => row.localCurrency > 0)
+            .map((row) => ({
+              method: row.type.slice(0, 2).toUpperCase(),
+              amount: row.localCurrency,
+              reference: row.approvalNumber || row.cardNumber || null,
+            })),
+          sessionId: null,
+          reason: 'bill sale order',
+        },
+      }))
+      notice.value = `Billed as ${(converted as SalesDocument).txNumber}.`
+    }
+    const response = await api.request('/api/v1/special-reports/order/print', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ orderNumber: txNumber, reason: 'order print' }),
+    })
+    if (!response.ok) throw new Error('The order report could not be generated.')
+    await response.blob()
+    openPdfPreview(`/api/v1/special-reports/order/preview?orderNumber=${encodeURIComponent(txNumber)}`)
+    if (mode.value === 'bill') orderStatus.value = '3'
+    setMode('lookup')
+    notice.value = `Printed ${txNumber}.`
+  } catch (caught) {
+    handleError(caught)
+  } finally {
+    busy.value = false
+  }
+}
+
+function handlePriceWizard(payload: { priceWanted: number; taxIncluded: boolean; allItems: boolean }): void {
+  lines.value = applyPriceWizard(
+    lines.value,
+    payload.priceWanted,
+    payload.taxIncluded,
+    payload.allItems ? [] : (selectedLineIndex.value === null ? [] : [selectedLineIndex.value]),
+  )
+  notice.value = `Repriced to ${payload.priceWanted.toFixed(2)}.`
+}
+
+function handleApplyFrame(details: FrameDetails): void {
+  const current = lines.value[selectedLineIndex.value ?? 0]
+  frameDetails.value = {
+    ...details,
+    brand: current?.brand ?? details.brand,
+    model: current?.model ?? details.model,
+    color: current?.color || details.color,
+    eyeSize: current?.size || details.eyeSize,
+  }
+  if (editingTxNumber.value) void saveOpticalDetails(editingTxNumber.value)
+  notice.value = 'Frame details saved.'
+}
+
+function handleApplyLens(details: LensDetails): void {
+  lensDetails.value = details
+  if (editingTxNumber.value) void saveOpticalDetails(editingTxNumber.value)
+  notice.value = 'Lens details saved.'
+}
+
+function handleApplyContact(details: ContactDetails): void {
+  contactDetails.value = details
+  if (editingTxNumber.value) void saveOpticalDetails(editingTxNumber.value)
+  notice.value = 'Contact lens details saved.'
+}
+
+function handleRetrievePrescription(kind: 'lens' | 'contact'): void {
+  notice.value = kind === 'lens'
+    ? 'No customer lens prescription record available.'
+    : 'No customer contact lens prescription record available.'
+}
+
+function handleStorePrescription(): void {
+  notice.value = 'Prescription stored with the order details.'
+}
+
 onMounted(async () => {
   try {
     await loadContext()
-    await loadOrders()
   } catch (caught) {
     handleError(caught)
   }
+  await loadOptions()
 })
 </script>
 
 <template>
-  <div data-testid="pos-order-page">
-    <div class="d-flex align-center mb-4">
-      <h1 class="text-h5">POS order entry</h1>
-      <v-spacer />
-      <v-text-field v-model="staffCode" label="Staff code" density="compact" hide-details
-        style="max-width: 140px" data-testid="pos-staff-code" />
-      <v-btn class="ml-2" variant="text" data-testid="pos-new" @click="resetOrder">New order</v-btn>
+  <div class="order-entry-page" data-testid="pos-order-page">
+    <div class="order-ribbon" role="toolbar" aria-label="Sale Order Entry">
+      <v-btn :disabled="!buttons.add" prepend-icon="mdi-file-plus-outline"
+        data-testid="order-add" @click="handleAdd">Add</v-btn>
+      <v-btn :disabled="!buttons.lookup" prepend-icon="mdi-magnify"
+        data-testid="order-lookup" @click="orderLookupOpen = true">Lookup</v-btn>
+      <v-btn :disabled="!buttons.change" prepend-icon="mdi-pencil-outline"
+        data-testid="order-change" @click="setMode('change')">Change</v-btn>
+      <v-btn :disabled="!buttons.save || !canSave" prepend-icon="mdi-content-save"
+        data-testid="pos-save" @click="saveOrder">Save</v-btn>
+      <v-btn :disabled="!buttons.void" prepend-icon="mdi-cancel"
+        data-testid="order-void" @click="handleVoid">Void</v-btn>
+      <v-btn :disabled="!buttons.bill" prepend-icon="mdi-receipt-text-outline"
+        data-testid="order-bill" @click="handleBill">Bill</v-btn>
+      <v-btn :disabled="!buttons.undo" prepend-icon="mdi-undo"
+        data-testid="order-undo" @click="handleUndo">Undo</v-btn>
+      <v-btn :disabled="!buttons.print" prepend-icon="mdi-printer"
+        data-testid="order-print" @click="handlePrint">Print</v-btn>
+      <v-btn prepend-icon="mdi-exit-to-app" data-testid="order-exit"
+        @click="handleExit">Exit</v-btn>
     </div>
 
-    <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="pos-forbidden">
+    <v-alert v-if="forbidden" type="error" variant="tonal" class="mt-3" data-testid="pos-forbidden">
       You do not have permission to take sale orders.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="pos-error">
+    <v-alert v-else-if="error" type="error" variant="tonal" class="mt-3" data-testid="pos-error">
       {{ error }}
     </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="pos-notice">
+    <v-snackbar v-model="noticeOpen" :timeout="4000" color="success" variant="tonal"
+      location="bottom" class="order-notice-snackbar" data-testid="pos-notice">
       {{ notice }}
-    </v-alert>
+    </v-snackbar>
 
-    <v-row>
-      <v-col cols="12" md="8">
-        <v-card variant="outlined" class="mb-4">
-          <v-card-title>Customer</v-card-title>
-          <v-card-text>
-            <div class="d-flex ga-2 mb-2">
-              <v-text-field v-model="customerQuery" label="Customer name, VIP code, or id"
-                density="compact" hide-details data-testid="pos-customer-search"
-                @keyup.enter="searchCustomers" />
-              <v-btn color="primary" :loading="busy" data-testid="pos-customer-find"
-                @click="searchCustomers">Find</v-btn>
-            </div>
-            <div v-if="customerResults.length" data-testid="pos-customer-results">
-              <v-btn v-for="result in customerResults" :key="result.id" variant="text" block
-                class="justify-start text-none" :data-testid="`pos-customer-option-${result.id}`"
-                @click="selectCustomer(result)">
-                {{ result.fullName ?? 'Customer ' + result.id }}
-                <span v-if="result.vipCode" class="ml-2 text-caption">VIP {{ result.vipCode }}</span>
-              </v-btn>
-            </div>
-            <p v-if="customer" class="text-body-2 mb-0" data-testid="pos-customer-selected">
-              {{ customer.fullName ?? 'Customer ' + customer.id }} (#{{ customer.id }})
-            </p>
-            <p v-else class="text-body-2 text-medium-emphasis mb-0">No customer selected.</p>
-          </v-card-text>
-        </v-card>
+    <!-- Header -->
+    <v-card variant="outlined" class="mt-3 pa-3">
+      <v-row dense>
+        <v-col cols="12" md="4">
+          <div class="text-subtitle-2 mb-2">Order Header</div>
+          <v-row dense align="center">
+            <v-col cols="5">
+              <v-text-field v-model="orderNumber" label="Order Number" density="compact" hide-details
+                :disabled="!canEditHeader" data-testid="order-number" />
+            </v-col>
+            <v-col cols="7">
+              <v-combobox v-model="salesPerson" :items="staffOptions.map((s) => s.name)"
+                label="Sales Person" density="compact" hide-details
+                :disabled="!canEditHeader" data-testid="sales-person" />
+            </v-col>
+          </v-row>
+          <div class="d-flex align-center ga-1 mt-2">
+            <v-text-field :model-value="customer?.fullName ?? ''" label="Customer Name"
+              density="compact" hide-details readonly data-testid="customer-name" />
+            <v-btn icon="mdi-magnify" size="small" variant="tonal"
+              data-testid="lookup-customer" @click="customerLookupOpen = true" />
+            <v-btn icon="mdi-star-outline" size="small" variant="tonal"
+              data-testid="customer-default" @click="remarksOpen = true" />
+          </div>
+        </v-col>
 
-        <v-card variant="outlined" class="mb-4">
-          <v-card-title>Items</v-card-title>
-          <v-card-text>
-            <div class="d-flex ga-2 mb-2">
-              <v-text-field v-model="skuQuery" label="SKU or item name" density="compact" hide-details
-                data-testid="pos-sku-search" @keyup.enter="searchItems" />
-              <v-btn color="primary" :loading="busy" data-testid="pos-sku-find"
-                @click="searchItems">Search</v-btn>
-            </div>
-            <div v-if="skuResults.length" data-testid="pos-sku-results">
-              <v-btn v-for="item in skuResults" :key="item.sku" variant="text" block
-                class="justify-start text-none" :data-testid="`pos-sku-option-${item.sku}`"
-                @click="addItem(item)">
-                {{ item.sku }} — {{ item.name ?? 'Item' }} ({{ item.retailPrice ?? 0 }})
-              </v-btn>
-            </div>
-            <v-table density="compact" data-testid="pos-lines">
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th style="width: 90px">Qty</th>
-                  <th style="width: 130px">Unit price</th>
-                  <th style="width: 120px">Discount</th>
-                  <th style="width: 80px">Tax</th>
-                  <th class="text-right">Amount</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(line, index) in lines" :key="line.sku" :data-testid="`pos-line-${index}`">
-                  <td>
-                    <div class="text-body-2">{{ line.sku }}</div>
-                    <div class="text-caption text-medium-emphasis">{{ line.name ?? '' }}</div>
-                  </td>
-                  <td>
-                    <v-text-field v-model.number="line.quantity" type="number" min="1" density="compact"
-                      hide-details :data-testid="`pos-line-${index}-qty`" />
-                  </td>
-                  <td>
-                    <v-text-field v-model.number="line.unitAmount" type="number" min="0" density="compact"
-                      hide-details :data-testid="`pos-line-${index}-price`" />
-                  </td>
-                  <td>
-                    <v-text-field v-model.number="line.discountAmount" type="number" min="0"
-                      density="compact" hide-details :data-testid="`pos-line-${index}-discount`" />
-                  </td>
-                  <td>
-                    <v-select v-model="line.taxCode" :items="taxCodes" density="compact" hide-details
-                      :data-testid="`pos-line-${index}-tax`" />
-                  </td>
-                  <td class="text-right" :data-testid="`pos-line-${index}-amount`">
-                    {{ lineAmount(line).toFixed(2) }}
-                  </td>
-                  <td>
-                    <v-btn icon="mdi-close" size="small" variant="text"
-                      :data-testid="`pos-line-${index}-remove`" @click="removeLine(index)" />
-                  </td>
-                </tr>
-                <tr v-if="lines.length === 0">
-                  <td colspan="7" class="text-medium-emphasis" data-testid="pos-lines-empty">
-                    Search for a SKU to add the first line.
-                  </td>
-                </tr>
-              </tbody>
-            </v-table>
-          </v-card-text>
-        </v-card>
+        <v-col cols="12" md="5">
+          <v-row dense>
+            <v-col cols="6">
+              <v-text-field v-model="orderedOn" label="Ordered On" type="date" density="compact"
+                hide-details :disabled="!canEditHeader || mode === 'change'"
+                data-testid="ordered-on" />
+            </v-col>
+            <v-col cols="6">
+              <v-text-field v-model="deliverOn" label="Deliver On" type="date" density="compact"
+                hide-details :disabled="!canEditHeader" data-testid="deliver-on" />
+            </v-col>
+            <v-col cols="12">
+              <v-textarea v-model="particular" label="Particular" rows="2" density="compact"
+                hide-details :disabled="!canEditHeader" data-testid="particular" />
+            </v-col>
+          </v-row>
+        </v-col>
 
+        <v-col cols="12" md="3">
+          <v-card variant="outlined" class="pa-3 h-100">
+            <div class="text-subtitle-2 mb-2">Service</div>
+            <div class="d-flex flex-wrap ga-x-4">
+              <v-checkbox v-model="service.mail" label="Mail" density="compact" hide-details
+                :disabled="!canEditHeader" data-testid="service-mail" />
+              <v-checkbox v-model="service.msd" label="Msd" density="compact" hide-details
+                :disabled="!canEditHeader" data-testid="service-msd" />
+              <v-checkbox v-model="service.redo" label="Redo" density="compact" hide-details
+                :disabled="!canEditHeader" data-testid="service-redo" />
+              <v-checkbox v-model="service.warranty" label="Warranty" density="compact" hide-details
+                :disabled="!canEditHeader" data-testid="service-warranty" />
+            </div>
+            <v-text-field v-model="originalOrderNumber" label="Original Order Number"
+              density="compact" hide-details class="mt-2" :disabled="!canEditHeader"
+              data-testid="original-order-number" />
+          </v-card>
+        </v-col>
+      </v-row>
+    </v-card>
+
+    <!-- Mini tools + Order details toolbar -->
+    <div class="d-flex flex-wrap align-center ga-2 mt-3">
+      <div class="d-flex align-center ga-4">
+        <v-btn icon="mdi-lightbulb-on-outline" variant="outlined" density="compact"
+          data-testid="mini-price-wizard" title="Price Wizard"
+          @click="priceWizardOpen = true" />
+        <v-btn icon="mdi-barcode-scan" variant="outlined" density="compact"
+          data-testid="mini-lookup-sku" title="Lookup SKU"
+          @click="skuLookupOpen = true" />
+      </div>
+      <v-btn-group variant="outlined" density="compact" divided>
+        <v-btn data-testid="details-frame" @click="frameOpen = true">Frame</v-btn>
+        <v-btn data-testid="details-lens" @click="lensOpen = true">Lens</v-btn>
+        <v-btn data-testid="details-contact" @click="contactOpen = true">Contact Lens</v-btn>
+        <v-btn data-testid="details-remarks" :disabled="!customer"
+          @click="remarksOpen = true">Remarks</v-btn>
+      </v-btn-group>
+      <v-spacer />
+      <v-btn size="small" prepend-icon="mdi-plus" variant="tonal"
+        :disabled="!canEditDetails" data-testid="order-add-line" @click="addLine">Add line</v-btn>
+    </div>
+
+    <!-- Details: columns 0-11 horizontally scrollable, columns 12-16 fixed -->
+    <v-card variant="outlined" class="mt-2">
+      <div class="order-details-scroll" data-testid="order-details">
+        <div class="order-details-left" data-testid="order-details-scrollable">
+          <table class="order-grid">
+            <thead>
+              <tr>
+                <th style="width: 68px">Line No.</th>
+                <th style="width: 110px">SKU</th>
+                <th style="width: 120px">Supplier</th>
+                <th style="width: 110px">Brand</th>
+                <th style="width: 150px">Model / Style</th>
+                <th style="width: 58px">OH</th>
+                <th style="width: 110px">Material</th>
+                <th style="width: 90px">Color</th>
+                <th style="width: 76px">Size</th>
+                <th style="width: 80px">Sphere</th>
+                <th style="width: 86px">Cylinder</th>
+                <th style="width: 92px">Base Curve</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(line, index) in lines" :key="index"
+                :class="{ 'order-grid-row--selected': selectedLineIndex === index }"
+                :data-testid="`order-line-${index}`" @click="selectedLineIndex = index">
+                <td :data-testid="`order-line-${index}-line-no`">{{ index + 1 }}</td>
+                <td>
+                  <v-text-field v-model="line.sku" density="compact" hide-details variant="plain"
+                    :readonly="!canEditDetails" :data-testid="`order-line-${index}-sku`"
+                    @blur="fillLineFromSku(index)" @keyup.enter.prevent="fillLineFromSku(index)" />
+                </td>
+                <td>{{ line.supplier }}</td>
+                <td>{{ line.brand }}</td>
+                <td>{{ line.model }}</td>
+                <td class="text-right">{{ line.oh }}</td>
+                <td>{{ line.material }}</td>
+                <td>{{ line.color }}</td>
+                <td>{{ line.size }}</td>
+                <td>{{ line.sphere ?? '' }}</td>
+                <td>{{ line.cylinder ?? '' }}</td>
+                <td>{{ line.baseCurve ?? '' }}</td>
+              </tr>
+              <tr v-if="lines.length === 0">
+                <td colspan="12" class="order-grid-empty">No detail lines. Add a line or look up a SKU.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="order-details-right" data-testid="order-details-fixed">
+          <table class="order-grid">
+            <thead>
+              <tr>
+                <th style="width: 76px">Tax</th>
+                <th style="width: 68px">Qty</th>
+                <th style="width: 104px">Unit Price</th>
+                <th style="width: 100px">Markdown</th>
+                <th style="width: 104px">Amount</th>
+                <th style="width: 34px" />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(line, index) in lines" :key="index"
+                :class="{ 'order-grid-row--selected': selectedLineIndex === index }"
+                :data-testid="`order-line-fixed-${index}`" @click="selectedLineIndex = index">
+                <td>
+                  <v-select v-model="line.tax" :items="taxCodeItems" density="compact" hide-details
+                    variant="plain" :readonly="!canEditDetails" :data-testid="`order-line-${index}-tax`" />
+                </td>
+                <td>
+                  <v-text-field v-model.number="line.qty" type="number" density="compact" hide-details
+                    variant="plain" :readonly="!canEditDetails"
+                    :data-testid="`pos-line-${index}-qty`" @change="recalcLine(index)" />
+                </td>
+                <td>
+                  <v-text-field v-model.number="line.unitPrice" type="number" density="compact"
+                    hide-details variant="plain" :readonly="!canEditDetails"
+                    :data-testid="`pos-line-${index}-price`" @change="recalcLine(index)" />
+                </td>
+                <td>
+                  <v-text-field v-model.number="line.markdown" type="number" density="compact"
+                    hide-details variant="plain" :readonly="!canEditDetails"
+                    :data-testid="`pos-line-${index}-discount`" @change="recalcLine(index)" />
+                </td>
+                <td class="text-right" :data-testid="`pos-line-${index}-amount`">
+                  {{ line.amount.toFixed(2) }}
+                </td>
+                <td>
+                  <v-btn icon="mdi-close" size="x-small" variant="text"
+                    :disabled="!canEditDetails" :data-testid="`pos-line-${index}-remove`"
+                    @click.stop="removeLine(index)" />
+                </td>
+              </tr>
+              <tr v-if="lines.length === 0">
+                <td colspan="6" class="order-grid-empty">&nbsp;</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </v-card>
+
+    <v-row dense class="mt-3">
+      <v-col cols="12" md="9">
         <v-card variant="outlined">
-          <v-card-title>Totals</v-card-title>
-          <v-card-text>
-            <div class="d-flex justify-space-between text-body-2">
-              <span>Subtotal</span><span data-testid="pos-subtotal">{{ totals.subtotal.toFixed(2) }}</span>
+          <v-card-title class="text-subtitle-2">Tender</v-card-title>
+          <v-card-text class="pt-0">
+            <div class="d-flex justify-end mb-2">
+              <v-btn size="small" prepend-icon="mdi-plus" variant="tonal"
+                :disabled="!canEditTender" data-testid="tender-add" @click="addTender">Add tender</v-btn>
             </div>
-            <div class="d-flex justify-space-between text-body-2">
-              <span>GST</span><span data-testid="pos-tax-a">{{ totals.taxA.toFixed(2) }}</span>
+            <div class="order-tender-scroll" data-testid="order-tenders">
+              <table class="order-grid">
+                <thead>
+                  <tr>
+                    <th style="width: 70px">Line No.</th>
+                    <th style="width: 160px">Type</th>
+                    <th style="width: 150px">Card Number</th>
+                    <th style="width: 110px">Tender</th>
+                    <th style="width: 100px">Exchange</th>
+                    <th style="width: 130px">Local Currency</th>
+                    <th style="width: 150px">Approval Number</th>
+                    <th style="width: 34px" />
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, index) in tenders" :key="index"
+                    :data-testid="`tender-line-${index}`">
+                    <td>{{ index + 1 }}</td>
+                    <td>
+                      <v-combobox v-model="row.type" :items="paymentMethods.map((m) => m.nameLong)"
+                        density="compact" hide-details variant="plain" :readonly="!canEditTender"
+                        :data-testid="`tender-line-${index}-type`" @change="selectTenderType(index)" />
+                    </td>
+                    <td>
+                      <v-text-field v-model="row.cardNumber" density="compact" hide-details
+                        variant="plain" :readonly="!canEditTender"
+                        :data-testid="`tender-line-${index}-card`" />
+                    </td>
+                    <td>
+                      <v-text-field v-model.number="row.tender" type="number" density="compact"
+                        hide-details variant="plain" :readonly="!canEditTender"
+                        :data-testid="`tender-line-${index}-tender`" @change="recalcTender(index)" />
+                    </td>
+                    <td>
+                      <v-text-field v-model.number="row.exchange" type="number" density="compact"
+                        hide-details variant="plain" :readonly="!canEditTender"
+                        :data-testid="`tender-line-${index}-exchange`" @change="recalcTender(index)" />
+                    </td>
+                    <td class="text-right" :data-testid="`tender-line-${index}-local`">
+                      {{ row.localCurrency.toFixed(2) }}
+                    </td>
+                    <td>
+                      <v-text-field v-model="row.approvalNumber" density="compact" hide-details
+                        variant="plain" :readonly="!canEditTender"
+                        :data-testid="`tender-line-${index}-approval`" />
+                    </td>
+                    <td>
+                      <v-btn icon="mdi-close" size="x-small" variant="text"
+                        :disabled="!canEditTender" :data-testid="`tender-remove-${index}`"
+                        @click="removeTender(index)" />
+                    </td>
+                  </tr>
+                  <tr v-if="tenders.length === 0">
+                    <td colspan="8" class="order-grid-empty">No tender rows.</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <div class="d-flex justify-space-between text-body-2">
-              <span>PST</span><span data-testid="pos-tax-b">{{ totals.taxB.toFixed(2) }}</span>
-            </div>
-            <v-divider class="my-2" />
-            <div class="d-flex justify-space-between text-body-1">
-              <strong>Total</strong><strong data-testid="pos-total">{{ totals.total.toFixed(2) }}</strong>
-            </div>
-            <div class="d-flex justify-space-between text-body-2 mt-2">
-              <span>Deposit</span>
-              <v-text-field v-model.number="depositAmount" type="number" min="0" density="compact"
-                hide-details style="max-width: 130px" data-testid="pos-deposit" />
-            </div>
-            <div class="d-flex justify-space-between text-body-2 mt-2">
-              <span>Balance</span><span data-testid="pos-balance">{{ totals.balance.toFixed(2) }}</span>
-            </div>
-            <v-text-field v-model="reason" label="Reason" density="compact" class="mt-3"
-              data-testid="pos-reason" />
-            <v-btn color="primary" class="mt-2" :loading="busy" :disabled="!canSave"
-              data-testid="pos-save" @click="saveOrder">
-              {{ editingNumber ? 'Update order' : 'Save order' }}
-            </v-btn>
           </v-card-text>
         </v-card>
       </v-col>
 
-      <v-col cols="12" md="4">
+      <v-col cols="12" md="3">
         <v-card variant="outlined">
-          <v-card-title>Open orders</v-card-title>
-          <v-card-text>
-            <v-table density="compact" data-testid="pos-open-orders">
-              <thead><tr><th>Order</th><th>Total</th><th /></tr></thead>
-              <tbody>
-                <tr v-for="order in openOrders" :key="order.txNumber">
-                  <td>{{ order.txNumber }}</td>
-                  <td>{{ order.totalAmount.toFixed(2) }}</td>
-                  <td>
-                    <v-btn size="small" variant="text" :data-testid="`pos-resume-${order.txNumber}`"
-                      @click="resumeOrder(order.txNumber)">Resume</v-btn>
-                  </td>
-                </tr>
-                <tr v-if="openOrders.length === 0">
-                  <td colspan="3" class="text-medium-emphasis" data-testid="pos-open-orders-empty">
-                    No open orders.
-                  </td>
-                </tr>
-              </tbody>
-            </v-table>
+          <v-card-title class="text-subtitle-2">Total</v-card-title>
+          <v-card-text class="pt-0">
+            <div v-for="entry in [
+              ['Sale', totals.sale, 'order-total-sale'],
+              ['Tax', totals.tax, 'order-total-tax'],
+              ['Gross Sale', totals.gross, 'order-total-gross'],
+              ['Deposit', totals.deposit, 'order-total-deposit'],
+              ['Balance', totals.balance, 'order-total-balance'],
+            ]" :key="entry[2]" class="d-flex align-center justify-space-between mb-2">
+              <span>{{ entry[0] }}</span>
+              <span class="order-total-value" :data-testid="entry[2]">
+                {{ (entry[1] as number).toFixed(2) }}
+              </span>
+            </div>
+          </v-card-text>
+        </v-card>
+        <v-card variant="outlined" class="mt-2">
+          <v-card-text class="d-flex align-center justify-space-between">
+            <span class="text-subtitle-2">Last Change</span>
+            <span class="order-total-value" data-testid="order-last-change">
+              {{ totals.lastChange.toFixed(2) }}
+            </span>
           </v-card-text>
         </v-card>
       </v-col>
     </v-row>
+
+    <OrderNumberLookupDialog v-model="orderLookupOpen" @confirm="confirmOrderLookup" />
+    <CustomerLookupDialog v-model="customerLookupOpen" @select="customer = $event"
+      @add="router.push('/admin/customers')" />
+    <SkuLookupDialog v-model="skuLookupOpen" @select="applySku($event, selectedLineIndex ?? undefined)"
+      @add="router.push('/admin/catalogue')" />
+    <PriceWizardDialog v-model="priceWizardOpen" @apply="handlePriceWizard" />
+    <FrameDialog v-model="frameOpen" :initial="frameDetails" @apply="handleApplyFrame" />
+    <LensDialog v-model="lensOpen" :initial="lensDetails" @apply="handleApplyLens"
+      @retrieve="handleRetrievePrescription('lens')" @store="handleStorePrescription" />
+    <ContactLensDialog v-model="contactOpen" :initial="contactDetails" @apply="handleApplyContact"
+      @retrieve="handleRetrievePrescription('contact')" @store="handleStorePrescription" />
+    <RemarksDialog v-model="remarksOpen" :customer-id="customer?.id ?? null"
+      :customer-name="customer?.fullName ?? 'No customer selected'"
+      @saved="notice = 'Customer remarks saved.'" />
+
+    <v-dialog v-model="voidOpen" max-width="420">
+      <v-card data-testid="order-void-dialog">
+        <v-card-title>Void Order</v-card-title>
+        <v-card-text>
+          <p class="text-body-2 mb-3">Reason for voiding {{ editingTxNumber }}:</p>
+          <v-text-field v-model="voidReason" density="compact" hide-details
+            data-testid="order-void-reason" />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn data-testid="order-void-cancel" @click="voidOpen = false">Cancel</v-btn>
+          <v-btn color="error" :loading="busy" data-testid="order-void-confirm"
+            @click="confirmVoid">Void</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
   </div>
 </template>
+
+<style scoped>
+.order-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  background: rgb(var(--v-theme-surface));
+}
+
+.order-details-scroll {
+  display: flex;
+  align-items: flex-start;
+  overflow-y: auto;
+  max-height: 280px;
+}
+
+.order-details-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.order-details-right {
+  flex: 0 0 auto;
+  border-inline-start: 2px solid rgb(var(--v-theme-primary));
+}
+
+.order-tender-scroll {
+  overflow-x: auto;
+}
+
+.order-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.order-details-right .order-grid {
+  width: auto;
+}
+
+.order-grid th {
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background: rgba(var(--v-theme-primary), 0.06);
+  white-space: nowrap;
+}
+
+.order-grid td {
+  height: 42px;
+  padding: 2px 6px;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.order-grid-row--selected td {
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.order-grid-empty {
+  text-align: center;
+  color: rgb(var(--v-theme-secondary));
+}
+
+.order-total-value {
+  display: inline-block;
+  min-width: 84px;
+  padding: 2px 8px;
+  text-align: right;
+  font-weight: 600;
+  background: rgba(255, 235, 59, 0.3);
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 3px;
+}
+
+:deep(.order-notice-snackbar .v-snackbar__content) {
+  text-align: center;
+  width: 100%;
+}
+</style>
