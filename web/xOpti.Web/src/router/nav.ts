@@ -103,7 +103,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: 'mdi-point-of-sale',
     items: [
       { to: '/admin/pos', title: 'Order Entry', icon: 'mdi-cash-register', permission: PermissionNames.SalesOrderCreate },
-      { to: '/admin/pos/cash', title: 'Daily Closing', icon: 'mdi-cash-lock', permission: PermissionNames.SalesInvoicePost },
+      { to: '/admin/pos/cash', title: 'Daily Closing', icon: 'mdi-cash-lock', permission: PermissionNames.ReportFinancial },
     ],
   },
   {

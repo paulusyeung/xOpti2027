@@ -7,7 +7,7 @@ test('open a drawer, associate a sale, record paid-out, close with variance, and
   await signIn(page, 'manager')
   await expect(page.getByTestId('nav-menu')).toBeVisible()
 
-  await page.goto('/admin/pos/cash')
+  await page.goto('/admin/pos/cash-management')
   await expect(page.getByTestId('cash-page')).toBeVisible()
   await page.getByTestId('cash-terminal').locator('input').fill('01')
   await page.getByTestId('cash-float').locator('input').fill('100')
@@ -30,7 +30,7 @@ test('open a drawer, associate a sale, record paid-out, close with variance, and
   await expect(page.getByTestId('pos-sale-notice')).toContainText('RC')
   const invoiceNumber = (await page.getByTestId('pos-sale-notice').innerText()).match(/RC\d{8}/)![0]
 
-  await page.goto('/admin/pos/cash')
+  await page.goto('/admin/pos/cash-management')
   await expect(page.getByTestId('cash-expected')).toContainText('155.99')
 
   await page.getByTestId('cash-movement-amount').locator('input').fill('5')

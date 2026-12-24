@@ -1096,6 +1096,19 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.CostView}")
         .Produces<CostMarginPageDto>();
 
+        v1.MapGet("/admin/pos/daily-closing/{reportId}/pdf", async (
+            string reportId,
+            DateOnly date,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetDailyClosingReportPdfQuery(reportId, date), cancellationToken);
+            return Results.File(result.Content, result.ContentType, result.FileName);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .Produces(StatusCodes.Status200OK, contentType: "application/pdf");
+
         v1.MapGet("/admin/inventory-reports/daily-cash-receipts/export", async (
             DateOnly? dateFrom,
             DateOnly? dateTo,

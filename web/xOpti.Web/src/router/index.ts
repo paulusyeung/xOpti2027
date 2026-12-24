@@ -372,7 +372,13 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: '/admin/pos/cash',
-    name: 'pos-cash',
+    name: 'pos-daily-closing',
+    component: () => import('@/features/pos/DailyClosingPage.vue'),
+    meta: { permission: PermissionNames.ReportFinancial, title: 'Daily Closing' },
+  },
+  {
+    path: '/admin/pos/cash-management',
+    name: 'pos-cash-management',
     component: () => import('@/features/pos/CashManagementPage.vue'),
     meta: { permission: PermissionNames.SalesInvoicePost, title: 'Cash drawer' },
   },
