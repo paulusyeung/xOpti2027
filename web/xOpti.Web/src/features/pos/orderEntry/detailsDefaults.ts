@@ -1,8 +1,13 @@
 import type { ContactDetails, EyePrescription, FrameDetails, LensDetails } from './types'
 
-export const todayIso = (): string => {
-  const value = new Date()
-  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+export const todayIso = (value: Date = new Date()): string =>
+  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+
+/** Matches Stock Received's date-picker conversion (string or Date -> yyyy-MM-dd). */
+export function toIsoDate(value: unknown): string | null {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return todayIso(value)
+  return null
 }
 
 export function emptyEye(): EyePrescription {

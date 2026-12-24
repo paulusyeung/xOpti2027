@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { useDialogDrag } from '@/composables/useDialogDrag'
-import { emptyContact } from './detailsDefaults'
+import { emptyContact, toIsoDate } from './detailsDefaults'
 import type { ContactDetails } from './types'
 
 const props = defineProps<{
@@ -53,8 +53,8 @@ function withCurrent(options: string[], current: string): string[] {
 }
 
 function selectIssuedOn(value: unknown): void {
-  const date = Array.isArray(value) ? value[0] : value
-  form.issuedOn = typeof date === 'string' ? date.slice(0, 10) : ''
+  const iso = toIsoDate(value)
+  if (iso) form.issuedOn = iso
   dateMenu.value = false
 }
 
@@ -115,8 +115,8 @@ onMounted(() => {
             <div class="d-flex align-center ga-3 mb-2">
               <v-menu v-model="dateMenu" :close-on-content-click="false">
                 <template #activator="{ props: activatorProps }">
-                  <v-text-field v-bind="activatorProps" v-model="form.issuedOn" label="Issued on"
-                    density="compact" hide-details readonly class="contact-date"
+                  <v-text-field v-bind="activatorProps" v-model="form.issuedOn"
+                    label="Issued on (yyyy-MM-dd)" density="compact" hide-details class="contact-date"
                     :disabled="!loaded" data-testid="contact-issued-on" />
                 </template>
                 <v-date-picker :model-value="form.issuedOn" data-testid="contact-issued-on-picker"

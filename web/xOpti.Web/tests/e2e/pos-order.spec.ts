@@ -37,7 +37,7 @@ test('enter, save, and resume a sale order', async ({ page }) => {
   await page.getByTestId('order-lookup').click()
   await page.getByTestId('order-lookup-number').locator('input').fill(orderNumber.replace(/^SA/, ''))
   await page.getByTestId('order-lookup-ok').click()
-  await expect(page.getByTestId('order-line-0-sku').locator('input')).toHaveValue('30110359')
+  await expect(page.getByTestId('order-line-0-sku')).toContainText('30110359')
   await expect(page.getByTestId('pos-line-0-qty').locator('input')).toHaveValue('2')
   await expect(page.getByTestId('pos-line-0-discount').locator('input')).toHaveValue('5')
   await expect(page.getByTestId('pos-line-0-amount')).toHaveText(firstAmount)

@@ -18,21 +18,10 @@ const results = ref<CustomerRecord[]>([])
 const selectedId = ref<number | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
-
-watch(() => props.modelValue, (open) => {
-  if (open) {
-    phoneQuery.value = ''
-    nameQuery.value = ''
-    results.value = []
-    selectedId.value = null
-    error.value = null
-    drag.reset()
-  }
-})
-
-function close(): void {
-  emit('update:modelValue', false)
-}
+const cursors: Array<string | null> = [null]
+const pageIndex = ref(0)
+const nextCursor = ref<string | null>(null)
+const mode = ref<'phone' | 'name'>('name')
 
 interface CustomerSummary {
   id: number
@@ -43,62 +32,86 @@ interface CustomerSummary {
   homeAddress?: string | null
 }
 
-async function fetchCustomers(search: string): Promise<CustomerSummary[]> {
-  const page = await unwrap(await api.client.GET('/api/v1/customers', {
-    params: { query: { pageSize: 100, ...(search ? { search } : {}) } },
-  }))
-  return Array.isArray(page) ? page : (page as { items?: CustomerSummary[] }).items ?? []
+watch(() => props.modelValue, (open) => {
+  if (!open) return
+  phoneQuery.value = ''
+  nameQuery.value = ''
+  results.value = []
+  selectedId.value = null
+  error.value = null
+  cursors.splice(0, cursors.length, null)
+  pageIndex.value = 0
+  nextCursor.value = null
+  drag.reset()
+})
+
+function close(): void {
+  emit('update:modelValue', false)
 }
 
-async function searchByPhone(): Promise<void> {
-  const needle = phoneQuery.value.trim().toLowerCase()
-  if (!needle) return
+function mapRows(rows: CustomerSummary[], onlyPhones: boolean): CustomerRecord[] {
+  return rows
+    .filter((row) => !onlyPhones || (row.homePhone ?? '').trim() || (row.bizPhone ?? '').trim())
+    .map((row) => ({
+      id: row.id,
+      fullName: row.displayName ?? '',
+      vipCode: row.vipCode,
+      homePhone: row.homePhone,
+      bizPhone: row.bizPhone,
+      homeAddress: row.homeAddress,
+    }))
+}
+
+async function fetchPage(search: string, cursor: string | null, onlyPhones: boolean): Promise<void> {
   busy.value = true
   error.value = null
   try {
-    const rows = await fetchCustomers('')
-    results.value = rows
-      .filter((row) => (row.homePhone ?? '').toLowerCase().includes(needle)
-        || (row.bizPhone ?? '').toLowerCase().includes(needle))
-      .map((row) => ({
-        id: row.id,
-        fullName: row.displayName ?? '',
-        vipCode: row.vipCode,
-        homePhone: row.homePhone,
-        bizPhone: row.bizPhone,
-        homeAddress: row.homeAddress,
-      }))
+    const page = await unwrap(await api.client.GET('/api/v1/customers', {
+      params: { query: { pageSize: 50, ...(search ? { search } : {}), ...(cursor ? { cursor } : {}) } },
+    })) as { items?: CustomerSummary[]; nextCursor?: string | null }
+    results.value = mapRows(page.items ?? [], onlyPhones)
+    nextCursor.value = page.nextCursor ?? null
     selectedId.value = null
   } catch {
     error.value = 'The customer lookup failed.'
+    results.value = []
+    nextCursor.value = null
   } finally {
     busy.value = false
   }
 }
 
-async function searchByName(): Promise<void> {
-  const needle = nameQuery.value.trim().toLowerCase()
+function searchByPhone(): void {
+  const needle = phoneQuery.value.trim()
   if (!needle) return
-  busy.value = true
-  error.value = null
-  try {
-    const rows = await fetchCustomers(needle)
-    results.value = rows
-      .filter((row) => (row.displayName ?? '').toLowerCase().includes(needle))
-      .map((row) => ({
-        id: row.id,
-        fullName: row.displayName ?? '',
-        vipCode: row.vipCode,
-        homePhone: row.homePhone,
-        bizPhone: row.bizPhone,
-        homeAddress: row.homeAddress,
-      }))
-    selectedId.value = null
-  } catch {
-    error.value = 'The customer lookup failed.'
-  } finally {
-    busy.value = false
-  }
+  mode.value = 'phone'
+  cursors.splice(0, cursors.length, null)
+  pageIndex.value = 0
+  void fetchPage(needle, null, true)
+}
+
+function searchByName(): void {
+  const needle = nameQuery.value.trim()
+  if (!needle) return
+  mode.value = 'name'
+  cursors.splice(0, cursors.length, null)
+  pageIndex.value = 0
+  void fetchPage(needle, null, false)
+}
+
+function nextPage(): void {
+  if (!nextCursor.value) return
+  cursors[pageIndex.value + 1] = nextCursor.value
+  pageIndex.value += 1
+  const query = mode.value === 'phone' ? phoneQuery.value.trim() : nameQuery.value.trim()
+  void fetchPage(query, nextCursor.value, mode.value === 'phone')
+}
+
+function previousPage(): void {
+  if (pageIndex.value === 0) return
+  pageIndex.value -= 1
+  const query = mode.value === 'phone' ? phoneQuery.value.trim() : nameQuery.value.trim()
+  void fetchPage(query, cursors[pageIndex.value] ?? null, mode.value === 'phone')
 }
 
 function copy(): void {
@@ -163,7 +176,7 @@ function add(): void {
           <v-btn variant="outlined" data-testid="customer-lookup-add" @click="add">Add</v-btn>
         </div>
 
-        <v-table density="compact" height="320" fixed-header data-testid="customer-lookup-results">
+        <v-table density="compact" height="300" fixed-header data-testid="customer-lookup-results">
           <thead>
             <tr>
               <th style="width: 44px" />
@@ -198,11 +211,18 @@ function add(): void {
               <td>{{ row.homeAddress ?? '' }}</td>
               <td>{{ row.vipCode ?? '' }}</td>
             </tr>
-            <tr v-if="results.length === 0">
+            <tr v-if="results.length === 0 && !busy">
               <td colspan="6" class="text-medium-emphasis">No matching customers.</td>
             </tr>
           </tbody>
         </v-table>
+        <div class="d-flex align-center justify-end ga-2 mt-2">
+          <v-btn size="small" variant="text" :disabled="pageIndex === 0 || busy"
+            data-testid="customer-lookup-prev" @click="previousPage">Previous</v-btn>
+          <span class="text-caption">Page {{ pageIndex + 1 }}</span>
+          <v-btn size="small" variant="text" :disabled="!nextCursor || busy"
+            data-testid="customer-lookup-next" @click="nextPage">Next</v-btn>
+        </div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />

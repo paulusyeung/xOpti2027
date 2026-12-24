@@ -21,6 +21,10 @@ const results = ref<CatalogueSku[]>([])
 const selectedSku = ref<string | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
+const cursors: Array<string | null> = [null]
+const pageIndex = ref(0)
+const nextCursor = ref<string | null>(null)
+const fallbackMode = ref(false)
 
 const criteriaLabels = computed(() => {
   switch (group.value) {
@@ -39,16 +43,19 @@ const groupCategory: Record<Group, string | null> = {
 }
 
 watch(() => props.modelValue, (open) => {
-  if (open) {
-    group.value = 'Frame'
-    supplier.value = ''
-    brand.value = ''
-    criteria.value = ['', '', '', '']
-    results.value = []
-    selectedSku.value = null
-    error.value = null
-    drag.reset()
-  }
+  if (!open) return
+  group.value = 'Frame'
+  supplier.value = ''
+  brand.value = ''
+  criteria.value = ['', '', '', '']
+  results.value = []
+  selectedSku.value = null
+  error.value = null
+  cursors.splice(0, cursors.length, null)
+  pageIndex.value = 0
+  nextCursor.value = null
+  fallbackMode.value = false
+  drag.reset()
 })
 
 function close(): void {
@@ -67,38 +74,46 @@ function add(): void {
   emit('add')
 }
 
-async function search(): Promise<void> {
+function matchesCriteria(row: CatalogueSku): boolean {
+  const wantedCategory = groupCategory[group.value]
+  if (wantedCategory && row.categoryName
+    && row.categoryName.toLowerCase() !== wantedCategory.toLowerCase()) return false
+  const supplierTerm = supplier.value.trim().toLowerCase()
+  if (supplierTerm && !((row.supplierCode ?? '').toLowerCase().includes(supplierTerm)
+    || (row.supplierName ?? '').toLowerCase().includes(supplierTerm))) return false
+  const brandTerm = brand.value.trim().toLowerCase()
+  if (brandTerm && !((row.brandCode ?? '').toLowerCase().includes(brandTerm)
+    || (row.brandDescription ?? '').toLowerCase().includes(brandTerm))) return false
+  const terms = criteria.value.map((value) => value.trim().toLowerCase()).filter(Boolean)
+  const haystack = [
+    row.model, row.color, row.size, row.cylinder, row.sphere, row.baseCurve,
+  ].filter((value) => value !== null && value !== undefined).map(String).join(' ').toLowerCase()
+  return terms.every((term) => haystack.includes(term))
+}
+
+function searchTerm(): string {
+  const terms = [supplier.value.trim(), brand.value.trim(), ...criteria.value.map((v) => v.trim())]
+    .filter(Boolean)
+  return terms[0] ?? ''
+}
+
+async function fetchPage(cursor: string | null): Promise<void> {
   busy.value = true
   error.value = null
   try {
     const page = await unwrap(await api.client.GET('/api/v1/admin/skus', {
-      params: { query: { pageSize: 100 } },
+      params: { query: { pageSize: 50, ...(searchTerm() ? { search: searchTerm() } : {}), ...(cursor ? { cursor } : {}) } },
     }))
     const rows = Array.isArray(page) ? page : (page as { items?: CatalogueSku[] }).items ?? []
-    const wantedCategory = groupCategory[group.value]
-    const terms = criteria.value.map((value) => value.trim().toLowerCase()).filter(Boolean)
-    const supplierTerm = supplier.value.trim().toLowerCase()
-    const brandTerm = brand.value.trim().toLowerCase()
-
-    results.value = rows.filter((row) => {
-      if (wantedCategory && row.categoryName && row.categoryName.toLowerCase() !== wantedCategory.toLowerCase()) {
-        return false
-      }
-      if (supplierTerm && !((row.supplierCode ?? '').toLowerCase().includes(supplierTerm)
-        || (row.supplierName ?? '').toLowerCase().includes(supplierTerm))) return false
-      if (brandTerm && !((row.brandCode ?? '').toLowerCase().includes(brandTerm)
-        || (row.brandDescription ?? '').toLowerCase().includes(brandTerm))) return false
-      const haystack = [
-        row.model, row.color, row.size, row.cylinder, row.sphere, row.baseCurve,
-      ].filter((value) => value !== null && value !== undefined).map(String).join(' ').toLowerCase()
-      return terms.every((term) => haystack.includes(term))
-    })
+    results.value = rows.filter(matchesCriteria)
+    nextCursor.value = (page as { nextCursor?: string | null }).nextCursor ?? null
+    fallbackMode.value = false
     selectedSku.value = null
   } catch {
     // A POS-only user may not hold inventory:adjust; fall back to the lean sales lookup.
     try {
       const items = await unwrap(await api.client.GET('/api/v1/sales/items', {
-        params: { query: { limit: 50 } },
+        params: { query: { search: searchTerm() || undefined, limit: 50 } },
       })) as Array<{ sku: string; name: string | null; retailPrice: number | null; taxCode: string | null; qtyOnHand: number }>
       results.value = items.map((item) => ({
         sku: item.sku,
@@ -106,14 +121,37 @@ async function search(): Promise<void> {
         qtyOnHand: item.qtyOnHand,
         retailPrice: item.retailPrice,
         taxCode: item.taxCode,
-      }))
+      })).filter(matchesCriteria)
+      nextCursor.value = null
+      fallbackMode.value = true
       selectedSku.value = null
     } catch {
       error.value = 'The SKU lookup failed.'
+      results.value = []
+      nextCursor.value = null
     }
   } finally {
     busy.value = false
   }
+}
+
+function search(): void {
+  cursors.splice(0, cursors.length, null)
+  pageIndex.value = 0
+  void fetchPage(null)
+}
+
+function nextPage(): void {
+  if (!nextCursor.value) return
+  cursors[pageIndex.value + 1] = nextCursor.value
+  pageIndex.value += 1
+  void fetchPage(nextCursor.value)
+}
+
+function previousPage(): void {
+  if (pageIndex.value === 0) return
+  pageIndex.value -= 1
+  void fetchPage(cursors[pageIndex.value] ?? null)
 }
 </script>
 
@@ -182,7 +220,8 @@ async function search(): Promise<void> {
           </v-col>
         </v-row>
 
-        <v-table density="compact" height="300" fixed-header data-testid="sku-lookup-results">
+        <v-table density="compact" height="280" fixed-header :loading="busy"
+          data-testid="sku-lookup-results">
           <thead>
             <tr>
               <th style="width: 44px" />
@@ -235,11 +274,18 @@ async function search(): Promise<void> {
               <td class="text-right">{{ row.leastSellingPrice ?? '' }}</td>
               <td class="text-right">{{ row.qtyOnHand ?? 0 }}</td>
             </tr>
-            <tr v-if="results.length === 0">
+            <tr v-if="results.length === 0 && !busy">
               <td colspan="15" class="text-medium-emphasis">No matching SKUs.</td>
             </tr>
           </tbody>
         </v-table>
+        <div class="d-flex align-center justify-end ga-2 mt-2">
+          <v-btn size="small" variant="text" :disabled="pageIndex === 0 || busy"
+            data-testid="sku-lookup-prev" @click="previousPage">Previous</v-btn>
+          <span class="text-caption">Page {{ pageIndex + 1 }}</span>
+          <v-btn size="small" variant="text" :disabled="!nextCursor || busy"
+            data-testid="sku-lookup-next" @click="nextPage">Next</v-btn>
+        </div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
