@@ -13744,6 +13744,13 @@
           },
           "reason": {
             "type": "string"
+          },
+          "deliverOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -14318,6 +14325,16 @@
           },
           "reason": {
             "type": "string"
+          },
+          "fields": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderEntryFieldsRequest"
+              }
+            ]
           }
         }
       },
@@ -20133,6 +20150,69 @@
           }
         }
       },
+      "OrderEntryFieldsRequest": {
+        "required": [
+          "orderedOn",
+          "deliverOn",
+          "particulars",
+          "reference",
+          "mail",
+          "msd",
+          "redo",
+          "warranty",
+          "tenders"
+        ],
+        "type": "object",
+        "properties": {
+          "orderedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "deliverOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "particulars": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mail": {
+            "type": "boolean"
+          },
+          "msd": {
+            "type": "boolean"
+          },
+          "redo": {
+            "type": "boolean"
+          },
+          "warranty": {
+            "type": "boolean"
+          },
+          "tenders": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OrderTenderRequest"
+            }
+          }
+        }
+      },
       "OrderLineRequest": {
         "required": [
           "sku",
@@ -20653,6 +20733,51 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "OrderTenderRequest": {
+        "required": [
+          "method",
+          "tenderAmount",
+          "exchangeRate",
+          "localAmount",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "tenderAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "exchangeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "localAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -23242,6 +23367,10 @@
             "items": {
               "$ref": "#/components/schemas/RefundableTenderDto"
             }
+          },
+          "isOrder": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -24578,6 +24707,35 @@
             "items": {
               "$ref": "#/components/schemas/SalesDocumentPaymentDto"
             }
+          },
+          "secondDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "particulars": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mail": {
+            "type": "boolean",
+            "default": false
+          },
+          "msd": {
+            "type": "boolean",
+            "default": false
+          },
+          "redo": {
+            "type": "boolean",
+            "default": false
+          },
+          "warranty": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -24696,6 +24854,15 @@
               "null",
               "string"
             ]
+          },
+          "exchangeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 1
           }
         }
       },
@@ -29210,6 +29377,16 @@
           },
           "reason": {
             "type": "string"
+          },
+          "fields": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderEntryFieldsRequest"
+              }
+            ]
           }
         }
       },

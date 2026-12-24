@@ -157,17 +157,22 @@ public sealed class EfSalesDocumentStore(XOptiDbContext context) : ISalesDocumen
             .OrderBy(row => row.PaymentLineNo)
             .Select(row => new SalesDocumentPaymentDto(row.PaymentLineNo, row.Type,
                 row.AmountTender.Amount, row.TotalThisPay.Amount,
-                row.AuthorizationCode ?? (row.CardNumber == null ? null : "CARD-REF")))
+                row.AuthorizationCode ?? (row.CardNumber == null ? null : "CARD-REF"),
+                row.ExchangeRate))
             .ToListAsync(ct);
 
         var paid = payments.Sum(row => row.AppliedAmount);
+        var extra = await context.TxSOrderExtras.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.TxNumber == header.TxNumber, ct);
         return new SalesDocumentDto(header.TxNumber, header.TxType.ToLegacyCode(), Kind(header.TxType),
             header.ControlNumber, header.DateOfEntry, header.CustomerId, customerName,
-            header.Status, StatusLabel(header.Status), header.RefNumber,
+            header.Status, StatusLabel(header.TxType, header.Status), header.RefNumber,
             header.TotalSale.Amount, header.TaxA.Amount, header.TaxB.Amount,
             header.GrossSale.Amount, header.Change.Amount, header.TotalAmount.Amount,
             header.TotalQty, paid,
-            decimal.Round(header.TotalAmount.Amount - paid, 2), lines, payments);
+            decimal.Round(header.TotalAmount.Amount - paid, 2), lines, payments,
+            header.SecondDate, header.Particulars, extra?.Mail ?? false, extra?.Msd ?? false,
+            extra?.Redo ?? false, extra?.Warranty ?? false);
     }
 
     private static string Kind(TransactionType type) => type switch
@@ -178,12 +183,18 @@ public sealed class EfSalesDocumentStore(XOptiDbContext context) : ISalesDocumen
         _ => "Other",
     };
 
-    private static string StatusLabel(string? status) => status?.Trim() switch
-    {
-        "0" => "Open",
-        "1" => "Refunded",
-        "2" => "Voided",
-        "3" => "Completed",
-        _ => status ?? "Unknown",
-    };
+    private static string StatusLabel(TransactionType type, string? status) =>
+        (type, status?.Trim()) switch
+        {
+            (TransactionType.SalesOrder, "0") => "Draft",
+            (TransactionType.SalesOrder, "1") => "Confirmed",
+            (TransactionType.SalesOrder, "2") => "Cancelled",
+            (TransactionType.SalesOrder, "3") => "Invoiced",
+            (TransactionType.RetailInvoice, "1") => "Refunded",
+            (TransactionType.RetailRefund, "0") => "Posted",
+            (_, "0") => "Open",
+            (_, "2") => "Voided",
+            (_, "3") => "Completed",
+            _ => status ?? "Unknown",
+        };
 }

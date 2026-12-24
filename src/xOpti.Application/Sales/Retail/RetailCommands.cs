@@ -31,7 +31,7 @@ public sealed record RefundableInvoiceDto(
     string TxNumber, int CustomerId, string? CustomerName, DateTimeOffset DateOfEntry,
     decimal TotalSale, decimal TaxA, decimal TaxB, decimal TotalAmount,
     decimal RefundedTaxA, decimal RefundedTaxB, IReadOnlyList<RefundableLineDto> Lines,
-    IReadOnlyList<RefundableTenderDto> Tenders);
+    IReadOnlyList<RefundableTenderDto> Tenders, bool IsOrder = false);
 
 public sealed record RetailInvoicePosting(
     string TxNumber, string ControlNumber, int CustomerId, string StaffCode,
@@ -50,7 +50,7 @@ public sealed record RefundPosting(
     IReadOnlyList<PricedLine> ReplacementLines, IReadOnlyList<RetailTenderInput> RefundTenders,
     IReadOnlyList<RetailTenderInput> SaleTenders, decimal TotalSale, decimal TaxA, decimal TaxB,
     decimal GrossSale, decimal Change, int TotalQty, bool FullyRefunded, long? SessionId,
-    DateTimeOffset DateOfEntry);
+    DateTimeOffset DateOfEntry, bool OriginalIsOrder);
 
 public interface IRetailSaleStore
 {
@@ -300,7 +300,7 @@ public sealed class PostRetailRefundHandler(
                 invoice.CustomerId, request.StaffCode, refundLines, replacements.Lines,
                 request.RefundTenders, request.SaleTenders, totalSale, taxA, taxB,
                 gross, change, replacements.TotalQty - totalRefundQty, fullyRefunded,
-                request.SessionId, clock.UtcNow);
+                request.SessionId, clock.UtcNow, invoice.IsOrder);
             await store.PostRefundAsync(posting, token);
 
             await audit.RecordAsync(new AuditRecord("retail.refund", "TxHeader", rsNumber.Value,
@@ -327,6 +327,37 @@ public sealed class PostRetailRefundHandler(
         IReadOnlyList<RetailTenderInput> saleTenders, string? idempotencyKey,
         IRetailSaleStore store, IPaymentTerminal terminal, CancellationToken ct)
     {
+        if (invoice.IsOrder)
+        {
+            var refundablePaid = decimal.Round(
+                invoice.Tenders.Sum(tender => tender.RefundableAmount), 4);
+            if (decimalsum(refundTenders) != refundablePaid || saleTenders.Count != 0)
+                throw Validation("RefundTenders", "order-deposit-mismatch",
+                    $"Order refund tenders must equal the recorded deposits {refundablePaid:0.00}.");
+            var orderRemaining = invoice.Tenders.ToDictionary(
+                tender => tender.PaymentLineNo, tender => tender.RefundableAmount);
+            foreach (var tender in refundTenders)
+            {
+                if (tender.OriginalPaymentLineNo is null)
+                    throw Validation("RefundTenders", "original-payment-required",
+                        "Each refund tender must reference the original payment line.");
+                var original = invoice.Tenders.SingleOrDefault(row =>
+                    row.PaymentLineNo == tender.OriginalPaymentLineNo.Value);
+                if (original is null
+                    || !string.Equals(original.Type, tender.Method, StringComparison.OrdinalIgnoreCase))
+                    throw Validation("RefundTenders", "method-mismatch",
+                        "The refund tender must match an original order payment.");
+                var available = orderRemaining.GetValueOrDefault(original.PaymentLineNo);
+                if (tender.Amount > available)
+                    throw Validation("RefundTenders", "over-refund",
+                        $"Only {available:0.00} remains refundable on payment line {original.PaymentLineNo}.");
+                orderRemaining[original.PaymentLineNo] = available - tender.Amount;
+            }
+            await PostRetailInvoiceHandler.AuthorizeTendersAsync(
+                refundTenders, idempotencyKey, store, terminal, ct);
+            return 0m;
+        }
+
         if (net == 0)
         {
             if (refundTenders.Count > 0 || saleTenders.Count > 0)

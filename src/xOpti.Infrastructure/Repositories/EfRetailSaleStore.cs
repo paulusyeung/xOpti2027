@@ -97,7 +97,9 @@ public sealed class EfRetailSaleStore(
         string invoiceNumber, CancellationToken ct)
     {
         var header = await context.TxHeaders.AsNoTracking().SingleOrDefaultAsync(row =>
-            row.TxNumber == invoiceNumber && row.TxType == TransactionType.RetailInvoice, ct);
+            row.TxNumber == invoiceNumber
+            && (row.TxType == TransactionType.RetailInvoice
+                || (row.TxType == TransactionType.SalesOrder && row.Status == "1")), ct);
         if (header is null) return null;
 
         var customerName = await context.Customers.AsNoTracking()
@@ -152,7 +154,7 @@ public sealed class EfRetailSaleStore(
         return new RefundableInvoiceDto(header.TxNumber, header.CustomerId, customerName,
             header.DateOfEntry, header.TotalSale.Amount, header.TaxA.Amount, header.TaxB.Amount,
             header.TotalAmount.Amount, links.Sum(row => row.TaxA), links.Sum(row => row.TaxB),
-            lines, tenders);
+            lines, tenders, header.TxType == TransactionType.SalesOrder);
     }
 
     public async Task PostRefundAsync(RefundPosting posting, CancellationToken ct)
@@ -259,7 +261,7 @@ public sealed class EfRetailSaleStore(
         {
             var original = await context.TxHeaders.SingleAsync(
                 row => row.TxNumber == posting.OriginalTxNumber, ct);
-            original.Status = "1";
+            original.Status = posting.OriginalIsOrder ? "2" : "1";
         }
         await LinkSessionAsync(posting.SessionId, posting.TxNumber, "RS", now, ct);
         await context.SaveChangesAsync(ct);

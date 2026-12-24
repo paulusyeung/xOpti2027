@@ -51,6 +51,7 @@ interface SalesDocumentPayment {
   amountTender: number
   appliedAmount: number
   reference: string | null
+  exchangeRate?: number
 }
 
 interface SalesDocument {
@@ -63,6 +64,12 @@ interface SalesDocument {
   customerName: string | null
   refNumber: string | null
   dateOfEntry?: string
+  secondDate?: string | null
+  particulars?: string | null
+  mail?: boolean
+  msd?: boolean
+  redo?: boolean
+  warranty?: boolean
   totalSale: number
   taxA: number
   taxB: number
@@ -240,7 +247,7 @@ watch(tenders, (rows) => {
 
 const canEditHeader = computed(() => mode.value === 'add' || mode.value === 'change' || mode.value === 'bill')
 const canEditDetails = computed(() => mode.value === 'add' || mode.value === 'change' || mode.value === 'bill' || mode.value === 'void')
-const canEditTender = computed(() => mode.value === 'add' || mode.value === 'change' || mode.value === 'bill' || mode.value === 'void')
+const canEditTender = computed(() => mode.value === 'add' || mode.value === 'bill')
 const validation = computed(() => ({
   customer: !customer.value ? 'Select a customer.' : null,
   lines: lines.value.map((line) => ({
@@ -635,9 +642,13 @@ function applyDocument(document: SalesDocument): void {
     fullName: document.customerName ?? '',
   }
   orderedOn.value = (document.dateOfEntry ?? todayIso()).slice(0, 10)
-  deliverOn.value = (document.dateOfEntry ?? todayIso()).slice(0, 10)
-  particular.value = ''
+  deliverOn.value = (document.secondDate ?? document.dateOfEntry ?? todayIso()).slice(0, 10)
+  particular.value = document.particulars ?? ''
   originalOrderNumber.value = document.refNumber ?? ''
+  service.mail = Boolean(document.mail)
+  service.msd = Boolean(document.msd)
+  service.redo = Boolean(document.redo)
+  service.warranty = Boolean(document.warranty)
   lines.value = document.lines.map((line) => {
     const unitPrice = Number(line.unitAmount)
     const markdown = Number(line.discountAmount)
@@ -654,10 +665,12 @@ function applyDocument(document: SalesDocument): void {
   tenders.value = (document.payments ?? [])
     .filter((payment) => Number(payment.amountTender) > 0)
     .map((payment) => ({
-      type: payment.type,
+      type: paymentMethods.value.find((method) =>
+        method.code.slice(0, 1).toUpperCase() === payment.type.slice(0, 1).toUpperCase(),
+      )?.nameLong ?? payment.type,
       cardNumber: '',
       tender: Number(payment.amountTender),
-      exchange: 1,
+      exchange: Number(payment.exchangeRate || 1),
       localCurrency: Number(payment.appliedAmount || payment.amountTender),
       approvalNumber: payment.reference ?? '',
     }))
@@ -757,8 +770,30 @@ async function saveOrder(): Promise<void> {
   const body = {
     customerId: customer.value.id,
     staffCode: staffCode.value || '0001',
-    depositAmount: totals.value.deposit,
+    // Tender lines are written atomically with the order; do not also send their
+    // aggregate here or the deposit would be posted twice.
+    depositAmount: 0,
     reason: particular.value.trim().length >= 3 ? particular.value.trim() : 'pos order entry',
+    fields: {
+      orderedOn: orderedOn.value,
+      deliverOn: deliverOn.value,
+      particulars: particular.value,
+      reference: originalOrderNumber.value,
+      mail: service.mail,
+      msd: service.msd,
+      redo: service.redo,
+      warranty: service.warranty,
+      tenders: mode.value === 'add'
+        ? tenders.value.filter((row) => row.localCurrency > 0).map((row) => ({
+          method: paymentMethods.value.find((method) => method.nameLong === row.type)?.code
+            ?? row.type.slice(0, 2).toUpperCase(),
+          tenderAmount: Number(row.tender),
+          exchangeRate: Number(row.exchange),
+          localAmount: Number(row.localCurrency),
+          reference: (row.approvalNumber || '').slice(0, 10) || null,
+        }))
+        : [],
+    },
     lines: lines.value.map((line) => ({
       sku: line.sku,
       quantity: Number(line.qty),
@@ -781,9 +816,6 @@ async function saveOrder(): Promise<void> {
     editingTxNumber.value = document.txNumber
     orderNumber.value = document.txNumber.replace(/^SA/i, '')
     orderStatus.value = document.status
-    if (tenders.value.length > 0) {
-      await saveDeposits(document.txNumber)
-    }
     await saveOpticalDetails(document.txNumber)
     setMode('lookup')
     captureSnapshot()
@@ -792,22 +824,6 @@ async function saveOrder(): Promise<void> {
     handleError(caught)
   } finally {
     busy.value = false
-  }
-}
-
-async function saveDeposits(txNumber: string): Promise<void> {
-  for (const row of tenders.value) {
-    if (row.localCurrency <= 0) continue
-    await unwrap(await api.client.POST('/api/v1/sales/orders/{txNumber}/deposits', {
-      params: { path: { txNumber } },
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
-      body: {
-        amount: row.localCurrency,
-        method: row.type.slice(0, 2).toUpperCase(),
-        reference: (row.approvalNumber || row.cardNumber || '').slice(0, 10) || null,
-        reason: 'order tender',
-      },
-    }))
   }
 }
 
@@ -897,15 +913,63 @@ async function confirmVoid(): Promise<void> {
   busy.value = true
   error.value = null
   try {
-    await unwrap(await api.client.POST('/api/v1/sales/orders/{txNumber}/cancel', {
-      params: { path: { txNumber: editingTxNumber.value } },
-      body: { reason: voidReason.value.length >= 3 ? voidReason.value : 'void sale order' },
-    }))
+    let refundNumber: string | null = null
+    const completedOrder = orderStatus.value === '3'
+    const confirmedOrder = orderStatus.value === '1'
+    if (completedOrder || confirmedOrder) {
+      const sourceNumber = completedOrder
+        ? originalOrderNumber.value
+        : editingTxNumber.value
+      if (!sourceNumber) throw new Error('The order has no refundable source document.')
+      const refundable = await unwrap(await api.client.GET(
+        '/api/v1/sales/invoices/{txNumber}/refundable',
+        { params: { path: { txNumber: sourceNumber } } },
+      ))
+      const lines = refundable.lines
+        .filter((line) => Number(line.refundableQuantity) > 0)
+        .map((line) => ({
+          originalRowNo: line.rowNo,
+          quantity: Number(line.refundableQuantity),
+          restock: completedOrder,
+        }))
+      if (lines.length === 0) throw new Error('This invoice has no remaining refundable items.')
+      const refund = await unwrap(await api.client.POST('/api/v1/sales/refunds', {
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: {
+          originalTxNumber: sourceNumber,
+          staffCode: staffCode.value || '0001',
+          lines,
+          replacements: [],
+          refundTenders: refundable.tenders
+            .filter((tender) => Number(tender.refundableAmount) > 0)
+            .map((tender) => ({
+              method: tender.type,
+              amount: Number(tender.refundableAmount),
+              reference: tender.reference,
+              originalPaymentLineNo: tender.paymentLineNo,
+            })),
+          saleTenders: [],
+          sessionId: null,
+          reason: voidReason.value.length >= 3 ? voidReason.value : 'void sale order',
+        },
+      }))
+      refundNumber = refund.txNumber
+    }
+    if (!confirmedOrder) {
+      await unwrap(await api.client.POST('/api/v1/sales/orders/{txNumber}/cancel', {
+        params: { path: { txNumber: editingTxNumber.value } },
+        body: { reason: voidReason.value.length >= 3 ? voidReason.value : 'void sale order' },
+      }))
+    }
     orderStatus.value = '2'
     setMode('void')
     captureSnapshot()
     voidOpen.value = false
-    notice.value = `${editingTxNumber.value} voided.`
+    notice.value = refundNumber
+      ? confirmedOrder
+        ? `${editingTxNumber.value} voided; deposit refund ${refundNumber} posted.`
+        : `${editingTxNumber.value} voided; refund ${refundNumber} posted.`
+      : `${editingTxNumber.value} voided.`
   } catch (caught) {
     handleError(caught)
   } finally {
@@ -933,21 +997,23 @@ function handlePrint(): void {
     error.value = validation.value.tender
     return
   }
-  if (mode.value === 'bill' && tenders.value.length > 0) {
+  if (mode.value === 'bill') {
     billPrintOpen.value = true
     return
   }
   void executePrint()
 }
 
-async function executePrint(): Promise<void> {
+async function executePrint(shouldPrint = true): Promise<void> {
   billPrintOpen.value = false
   const txNumber = editingTxNumber.value
   if (!txNumber) return
+  let printNumber = txNumber
+  const billMode = mode.value === 'bill'
   busy.value = true
   error.value = null
   try {
-    if (mode.value === 'bill' && tenders.value.length > 0) {
+    if (billMode) {
       const converted = await unwrap(await api.client.POST('/api/v1/sales/orders/{txNumber}/convert', {
         params: { path: { txNumber } },
         headers: { 'Idempotency-Key': crypto.randomUUID() },
@@ -955,28 +1021,49 @@ async function executePrint(): Promise<void> {
           tenders: tenders.value
             .filter((row) => row.localCurrency > 0)
             .map((row) => ({
-              method: row.type.slice(0, 2).toUpperCase(),
+              method: paymentMethods.value.find((method) => method.nameLong === row.type)?.code
+                ?? row.type.slice(0, 2).toUpperCase(),
               amount: row.localCurrency,
-              reference: row.approvalNumber || row.cardNumber || null,
+              tenderAmount: Number(row.tender),
+              exchangeRate: Number(row.exchange),
+              reference: row.approvalNumber || null,
             })),
           sessionId: null,
           reason: 'bill sale order',
+          deliverOn: deliverOn.value,
         },
       }))
-      notice.value = `Billed as ${(converted as SalesDocument).txNumber}.`
+      printNumber = (converted as SalesDocument).txNumber
+      originalOrderNumber.value = printNumber
     }
-    const response = await api.request('/api/v1/special-reports/order/print', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ orderNumber: txNumber, reason: 'order print' }),
-    })
-    if (!response.ok) throw new Error('The order report could not be generated.')
-    await response.blob()
-    openPdfPreview(`/api/v1/special-reports/order/preview?orderNumber=${encodeURIComponent(txNumber)}`)
-    if (mode.value === 'bill') orderStatus.value = '3'
+    if (shouldPrint) {
+      const reportPath = billMode
+        ? '/api/v1/special-reports/invoice/print'
+        : '/api/v1/special-reports/order/print'
+      const printBody = billMode
+        ? { invoiceNumber: printNumber, reason: 'order invoice print' }
+        : { orderNumber: printNumber, reason: 'order print' }
+      const response = await api.request(reportPath, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(printBody),
+      })
+      if (!response.ok) throw new Error('The document report could not be generated.')
+      await response.blob()
+      const previewPath = billMode
+        ? `/api/v1/special-reports/invoice/preview?invoiceNumber=${encodeURIComponent(printNumber)}`
+        : `/api/v1/special-reports/order/preview?orderNumber=${encodeURIComponent(printNumber)}`
+      openPdfPreview(previewPath)
+    }
+    if (billMode) {
+      orderStatus.value = '3'
+      originalOrderNumber.value = printNumber
+    }
     setMode('lookup')
     captureSnapshot()
-    notice.value = `Printed ${txNumber}.`
+    notice.value = billMode
+      ? shouldPrint ? `Billed and printed invoice ${printNumber}.` : `Billed as ${printNumber}.`
+      : `Printed ${printNumber}.`
   } catch (caught) {
     handleError(caught)
   } finally {
@@ -1452,7 +1539,11 @@ onMounted(async () => {
             (Gross Sale {{ totals.gross.toFixed(2) }})?
           </p>
           <p class="text-caption text-medium-emphasis mb-3">
-            This cancels the order. You will need to enter a refund tender before saving.
+            {{ orderStatus === '3'
+              ? 'This fully refunds the linked invoice and restocks its remaining items before voiding the order.'
+              : orderStatus === '1'
+                ? 'This refunds the recorded order deposits and cancels the confirmed order.'
+              : 'This cancels the open order.' }}
           </p>
           <v-text-field v-model="voidReason" label="Reason" density="compact" hide-details
             data-testid="order-void-reason" />
@@ -1471,7 +1562,7 @@ onMounted(async () => {
         <v-card-title>Confirm Billing &amp; Print</v-card-title>
         <v-card-text>
           <p class="text-body-2 mb-2">
-            Convert {{ editingTxNumber }} into an invoice and print the order report?
+            Convert {{ editingTxNumber }} into an invoice?
           </p>
           <div class="d-flex justify-space-between text-body-2">
             <span>Balance to collect</span><span>{{ totals.balance.toFixed(2) }}</span>
@@ -1487,6 +1578,8 @@ onMounted(async () => {
           <v-spacer />
           <v-btn data-testid="order-bill-print-cancel"
             @click="billPrintOpen = false">Cancel</v-btn>
+          <v-btn :loading="busy" data-testid="order-bill-save-only"
+            @click="executePrint(false)">Save Invoice</v-btn>
           <v-btn color="primary" :loading="busy" data-testid="order-bill-print-confirm-ok"
             @click="executePrint">Confirm &amp; Print</v-btn>
         </v-card-actions>

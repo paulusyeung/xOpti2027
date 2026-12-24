@@ -125,9 +125,9 @@ public sealed class EfOrderStore(
             .Select(row => (double?)row.PaymentLineNo).MaxAsync(ct) ?? 0d;
         context.TxPayments.Add(new TxPayment
         {
-            TxNumber = txNumber, PaymentLineNo = nextLine + 1, Type = "D",
+            TxNumber = txNumber, PaymentLineNo = nextLine + 1, Type = PaymentType(method),
             AmountTender = Money.From(amount), EqAmount = Money.From(amount),
-            TotalThisPay = Money.From(amount), AuthorizationCode = reference,
+            TotalThisPay = Money.From(amount), AuthorizationCode = reference, ExchangeRate = 1d,
         });
         header.ThisPaid = Money.From(decimal.Round(paid + amount, 4));
         await context.SaveChangesAsync(ct);
@@ -141,6 +141,7 @@ public sealed class EfOrderStore(
         context.TxHeaders.Add(Header(posting, TransactionType.SalesOrder, "0"));
         AddLinesAndDeposit(posting, TransactionType.SalesOrder);
         AddSalePerson(posting);
+        SaveOrderExtra(posting);
         await context.SaveChangesAsync(ct);
     }
 
@@ -148,6 +149,10 @@ public sealed class EfOrderStore(
     {
         var header = await context.TxHeaders.SingleAsync(row => row.TxNumber == posting.TxNumber, ct);
         header.CustomerId = posting.CustomerId;
+        header.DateOfEntry = posting.DateOfEntry;
+        header.SecondDate = posting.SecondDate;
+        header.RefNumber = posting.Reference;
+        header.Particulars = posting.Particulars;
         header.TotalSale = Money.From(posting.TotalSale);
         header.TaxA = Money.From(posting.TaxA);
         header.TaxB = Money.From(posting.TaxB);
@@ -158,16 +163,29 @@ public sealed class EfOrderStore(
 
         var oldDetails = await context.TxDetails.Where(row => row.TxNumber == posting.TxNumber).ToListAsync(ct);
         context.TxDetails.RemoveRange(oldDetails);
-        var oldDeposits = await context.TxPayments.Where(row =>
-            row.TxNumber == posting.TxNumber && row.Type == "D").ToListAsync(ct);
-        context.TxPayments.RemoveRange(oldDeposits);
-        AddLinesAndDeposit(posting, TransactionType.SalesOrder);
+        AddLines(posting, TransactionType.SalesOrder);
+        var salesperson = await context.TxSalePersons.SingleOrDefaultAsync(
+            row => row.TxNumber == posting.TxNumber && row.SalesRowNo == 1, ct);
+        if (salesperson is not null) salesperson.StaffCode = posting.StaffCode;
+        SaveOrderExtra(posting);
         await context.SaveChangesAsync(ct);
     }
 
     public async Task CancelAsync(string txNumber, string reason, string? actor, CancellationToken ct)
     {
         var header = await context.TxHeaders.SingleAsync(row => row.TxNumber == txNumber, ct);
+        if (header.Status == "3")
+        {
+            var invoice = await context.TxHeaders.SingleOrDefaultAsync(
+                row => row.TxNumber == header.RefNumber
+                    && row.TxType == TransactionType.RetailInvoice, ct);
+            if (invoice?.Status != "1")
+                throw new xOpti.Application.Pipeline.ValidationFailedException(new[]
+                {
+                    new xOpti.Application.Pipeline.ValidationFieldError("TxNumber", "refund-required",
+                        "Refund the linked invoice before voiding this completed order."),
+                });
+        }
         header.Status = "2";
         await context.SaveChangesAsync(ct);
     }
@@ -200,18 +218,18 @@ public sealed class EfOrderStore(
 
     public async Task<ConversionOutcome?> ConvertAsync(
         string txNumber, IReadOnlyList<TenderInput> tenders, long? sessionId, string? actor,
-        CancellationToken ct)
+        DateOnly? deliverOn, CancellationToken ct)
     {
         var order = await context.TxHeaders.AsNoTracking().SingleOrDefaultAsync(row => row.TxNumber == txNumber, ct);
-        if (order is null || order.TxType != TransactionType.SalesOrder || order.Status != "0") return null;
+        if (order is null || order.TxType != TransactionType.SalesOrder
+            || order.Status is not ("0" or "1")) return null;
 
         var lines = await context.TxDetails.AsNoTracking().Where(row => row.TxNumber == txNumber)
             .OrderBy(row => row.RowNo).ToListAsync(ct);
-        var depositAmounts = await context.TxPayments.AsNoTracking()
-            .Where(row => row.TxNumber == txNumber && row.Type == "D")
-            .Select(row => row.AmountTender.Amount)
-            .ToListAsync(ct);
-        var deposit = depositAmounts.Sum();
+        var orderPayments = await context.TxPayments.AsNoTracking()
+            .Where(row => row.TxNumber == txNumber)
+            .OrderBy(row => row.PaymentLineNo).ToListAsync(ct);
+        var deposit = orderPayments.Sum(row => row.TotalThisPay.Amount);
         var tenderTotal = tenders.Sum(row => row.Amount);
         if (decimal.Round(deposit + tenderTotal, 4) < decimal.Round(order.TotalAmount.Amount, 4))
             return null;
@@ -233,15 +251,18 @@ public sealed class EfOrderStore(
         var invoiceNumber = await allocator.AllocateAsync(TransactionType.RetailInvoice, ct);
         var control = await NextControlNumberAsync(ct);
         var now = DateTimeOffset.UtcNow;
+        var invoiceDate = deliverOn is null ? now
+            : new DateTimeOffset(deliverOn.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
         context.TxHeaders.Add(new TxHeader
         {
             TxNumber = invoiceNumber.Value, ControlNumber = control, TxType = TransactionType.RetailInvoice,
-            DateOfEntry = now, DateOfCreation = now, CustomerId = order.CustomerId,
+            DateOfEntry = invoiceDate, DateOfCreation = now, SecondDate = order.DateOfEntry,
+            CustomerId = order.CustomerId,
             RefNumber = txNumber, Particulars = "Order conversion",
             TotalSale = order.TotalSale, TotalCost = order.TotalCost, TaxA = order.TaxA, TaxB = order.TaxB,
             GrossSale = order.GrossSale, TotalAmount = order.TotalAmount, TotalQty = order.TotalQty,
-            ThisPaid = Money.From(deposit + tenderTotal), Status = "0",
+            ThisPaid = Money.Zero, Status = "0",
         });
 
         var rowNo = 1;
@@ -249,12 +270,12 @@ public sealed class EfOrderStore(
         foreach (var line in lines)
         {
             var lineCost = await InventoryPosting.ConsumeAsync(
-                context, line.Sku, line.Qty, invoiceNumber.Value, now, branchCode, ct);
+                context, line.Sku, line.Qty, invoiceNumber.Value, invoiceDate, branchCode, ct);
             totalCost += lineCost;
             context.TxDetails.Add(new TxDetail
             {
                 ControlNumber = control, TxType = TransactionType.RetailInvoice, TxNumber = invoiceNumber.Value,
-                DateOfEntry = now, RowNo = rowNo++, Sku = line.Sku, Qty = line.Qty,
+                DateOfEntry = invoiceDate, RowNo = rowNo++, Sku = line.Sku, Qty = line.Qty,
                 UnitAmount = line.UnitAmount,
                 UnitCost = Money.From(line.Qty == 0 ? 0m : decimal.Round(lineCost / line.Qty, 4)),
                 MarkDownAmount = line.MarkDownAmount, Amount = line.Amount,
@@ -272,27 +293,46 @@ public sealed class EfOrderStore(
         }
 
         var paymentLine = 1;
-        if (deposit > 0)
+        foreach (var orderPayment in orderPayments)
         {
             context.TxPayments.Add(new TxPayment
             {
-                TxNumber = invoiceNumber.Value, PaymentLineNo = paymentLine++, Type = "D",
-                AmountTender = Money.From(deposit), TotalThisPay = Money.From(deposit),
+                TxNumber = invoiceNumber.Value, PaymentLineNo = paymentLine++, Type = orderPayment.Type,
+                CardNumber = orderPayment.CardNumber,
+                AuthorizationCode = orderPayment.AuthorizationCode,
+                AmountTender = orderPayment.AmountTender,
+                ExchangeRate = orderPayment.ExchangeRate,
+                EqAmount = orderPayment.EqAmount,
+                TotalThisPay = orderPayment.TotalThisPay,
             });
         }
+        var remainingBalance = decimal.Round(order.TotalAmount.Amount - deposit, 4);
+        var appliedTenders = 0m;
+        var change = 0m;
         foreach (var tender in tenders)
         {
+            var applied = Math.Min(remainingBalance, tender.Amount);
+            remainingBalance = decimal.Round(remainingBalance - applied, 4);
+            appliedTenders += applied;
+            change += tender.Amount - applied;
             context.TxPayments.Add(new TxPayment
             {
                 TxNumber = invoiceNumber.Value, PaymentLineNo = paymentLine++, Type = tender.Method[..1],
-                AmountTender = Money.From(tender.Amount), TotalThisPay = Money.From(tender.Amount),
+                AmountTender = Money.From(tender.TenderAmount ?? tender.Amount),
+                ExchangeRate = (double)tender.ExchangeRate,
+                EqAmount = Money.From(tender.Amount),
+                TotalThisPay = Money.From(applied),
                 AuthorizationCode = tender.Reference,
             });
         }
+        var invoiceHeader = context.TxHeaders.Local.Single(row => row.TxNumber == invoiceNumber.Value);
+        invoiceHeader.ThisPaid = Money.From(deposit + appliedTenders);
+        invoiceHeader.Change = Money.From(change);
 
         var orderHeader = await context.TxHeaders.SingleAsync(row => row.TxNumber == txNumber, ct);
         orderHeader.Status = "3";
         orderHeader.RefNumber = invoiceNumber.Value;
+        orderHeader.SecondDate = invoiceDate;
         await context.SaveChangesAsync(ct);
 
         return new ConversionOutcome(invoiceNumber.Value, lines.Sum(row => row.Qty), totalCost);
@@ -301,15 +341,51 @@ public sealed class EfOrderStore(
     private TxHeader Header(OrderPosting posting, TransactionType type, string status) => new()
     {
         TxNumber = posting.TxNumber, ControlNumber = posting.ControlNumber, TxType = type,
-        DateOfEntry = posting.DateOfEntry, DateOfCreation = posting.DateOfEntry,
-        CustomerId = posting.CustomerId, Particulars = "Sale order",
+        DateOfEntry = posting.DateOfEntry, DateOfCreation = posting.DateOfCreation,
+        SecondDate = posting.SecondDate, RefNumber = posting.Reference,
+        CustomerId = posting.CustomerId, Particulars = posting.Particulars,
         TotalSale = Money.From(posting.TotalSale), TaxA = Money.From(posting.TaxA),
         TaxB = Money.From(posting.TaxB), GrossSale = Money.From(posting.GrossSale),
         TotalAmount = Money.From(posting.GrossSale), TotalQty = posting.TotalQty,
-        ThisPaid = Money.From(posting.Paid), Status = status,
+        ThisPaid = Money.From(posting.Paid), Change = Money.From(posting.Change), Status = status,
     };
 
     private void AddLinesAndDeposit(OrderPosting posting, TransactionType type)
+    {
+        AddLines(posting, type);
+        var paymentLine = 1;
+        var remaining = posting.GrossSale;
+        if (posting.LegacyDeposit > 0)
+        {
+            context.TxPayments.Add(new TxPayment
+            {
+                TxNumber = posting.TxNumber, PaymentLineNo = paymentLine++, Type = "D",
+                AmountTender = Money.From(posting.LegacyDeposit),
+                EqAmount = Money.From(posting.LegacyDeposit),
+                TotalThisPay = Money.From(posting.LegacyDeposit),
+            });
+            remaining = decimal.Round(remaining - posting.LegacyDeposit, 4);
+        }
+
+        foreach (var tender in posting.Tenders)
+        {
+            var applied = Math.Min(remaining, tender.LocalAmount);
+            context.TxPayments.Add(new TxPayment
+            {
+                TxNumber = posting.TxNumber,
+                PaymentLineNo = paymentLine++,
+                Type = PaymentType(tender.Method),
+                AmountTender = Money.From(tender.TenderAmount),
+                ExchangeRate = (double)tender.ExchangeRate,
+                EqAmount = Money.From(tender.LocalAmount),
+                TotalThisPay = Money.From(applied),
+                AuthorizationCode = tender.Reference,
+            });
+            remaining = decimal.Round(remaining - applied, 4);
+        }
+    }
+
+    private void AddLines(OrderPosting posting, TransactionType type)
     {
         var rowNo = 1;
         foreach (var line in posting.Lines)
@@ -322,15 +398,27 @@ public sealed class EfOrderStore(
                 Amount = Money.From(line.Amount), TaxCode = line.TaxCode,
             });
         }
+    }
 
-        if (posting.Paid > 0)
+    private void SaveOrderExtra(OrderPosting posting)
+    {
+        var extra = context.TxSOrderExtras.Local.SingleOrDefault(row => row.TxNumber == posting.TxNumber);
+        extra ??= context.TxSOrderExtras.Find(posting.TxNumber);
+        if (extra is null)
         {
-            context.TxPayments.Add(new TxPayment
-            {
-                TxNumber = posting.TxNumber, PaymentLineNo = 1, Type = "D",
-                AmountTender = Money.From(posting.Paid), TotalThisPay = Money.From(posting.Paid),
-            });
+            extra = new TxSOrderExtra { TxNumber = posting.TxNumber };
+            context.TxSOrderExtras.Add(extra);
         }
+        extra.Mail = posting.Mail;
+        extra.Msd = posting.Msd;
+        extra.Redo = posting.Redo;
+        extra.Warranty = posting.Warranty;
+    }
+
+    private static string PaymentType(string method)
+    {
+        var value = method.Trim();
+        return value.Length > 0 ? value[..1].ToUpperInvariant() : "D";
     }
 
     private void AddSalePerson(OrderPosting posting) =>

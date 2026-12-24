@@ -83,7 +83,10 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
     const body = requestText
       ? JSON.parse(requestText)
       : init?.body ? JSON.parse(String(init.body)) : undefined
-    calls.push({ url, method, body, headers: request?.headers ?? init?.headers })
+    const call = { url, method, body, headers: request?.headers ?? init?.headers }
+    calls.push(call)
+    const customized = handler(call)
+    if (customized) return customized
     if (url.includes('/auth/csrf-token')) return json({ token: 'csrf' })
     if (url.includes('/api/v1/sales/order-entry/context')) return json({ taxARate: 5, taxBRate: 7 })
     if (url.includes('/api/v1/admin/staff/directory')) return json({ items: [{ code: '0001', fullName: 'Clerk One' }], nextCursor: null })
@@ -121,12 +124,13 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
         events: [],
       })
     }
-    if (url.includes('/api/v1/sales/orders/') && method === 'POST') return json(true)
+    if (url.includes('/api/v1/sales/orders/') && url.includes('/cancel') && method === 'POST') return json(true)
     if (url.includes('/api/v1/sales/orders') && method === 'GET') {
       return json({ items: [openOrder], nextCursor: null })
     }
     if (url.includes('/api/v1/special-reports/order/print')) return new Response(new Uint8Array([1, 2, 3]), { status: 200 })
-    return handler({ url, method, body }) ?? json({}, 404)
+    if (url.includes('/api/v1/special-reports/invoice/print')) return new Response(new Uint8Array([1, 2, 3]), { status: 200 })
+    return json({}, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
   return { fetchMock, calls }
@@ -267,12 +271,20 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     expect(wrapper.get('[data-testid="pos-line-0-amount"]').text()).toBe('90.00')
     expect(wrapper.get('[data-testid="order-total-gross"]').text()).toBe('100.80')
 
+    await wrapper.get('[data-testid="tender-add"]').trigger('click')
+    await wrapper.get('[data-testid="tender-line-0-tender"] input').setValue('20')
+    await flushPromises()
     await wrapper.get('[data-testid="pos-save"]').trigger('click')
     await flushPromises()
     expect(noticeText()).toContain('SA00001001')
     const posted = calls.find((call) => call.method === 'POST' && call.url.endsWith('/api/v1/sales/orders'))
     expect((posted?.body as { lines: Array<{ sku: string; quantity: number }> }).lines[0])
       .toMatchObject({ sku: '99000001', quantity: 2, taxCode: 'B', discountAmount: 5 })
+    expect(posted?.body).toMatchObject({
+      depositAmount: 0,
+      fields: { tenders: [{ method: 'CA', tenderAmount: 20, exchangeRate: 1, localAmount: 20 }] },
+    })
+    expect(calls.some((call) => call.method === 'POST' && call.url.includes('/deposits'))).toBe(false)
     wrapper.unmount()
   })
 
@@ -459,7 +471,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     vi.spyOn(window, 'open').mockReturnValue(preview)
     const { calls } = stubApi((call) =>
       call.method === 'POST' && call.url.endsWith('/convert')
-        ? json({ ...openOrder, txNumber: 'RC00001001' }, 201)
+        ? json({ ...openOrder, txNumber: 'RC00001001', kind: 'Invoice' }, 200)
         : undefined)
 
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
@@ -482,13 +494,173 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await flushPromises()
 
     expect(calls.some((call) => call.method === 'POST' && call.url.includes('/orders/SA00001001/convert'))).toBe(true)
+    expect(calls.some((call) => call.method === 'POST'
+      && call.url.includes('/special-reports/invoice/print'))).toBe(true)
     expect(window.open).toHaveBeenCalledWith(
-      '/api/v1/special-reports/order/preview?orderNumber=SA00001001', '_blank')
+      '/api/v1/special-reports/invoice/preview?invoiceNumber=RC00001001', '_blank')
     expect(wrapper.get('[data-testid="order-number"] input').element)
       .toHaveProperty('value', '00001001')
     expect(wrapper.get('[data-testid="order-line-0-sku"]').text())
       .toContain('99000001')
-    expect(noticeText()).toContain('Printed SA00001001')
+    expect(noticeText()).toContain('Billed and printed invoice RC00001001')
+    wrapper.unmount()
+  })
+
+  it('converts a fully prepaid confirmed order without requiring an extra tender', async () => {
+    const prepaid = {
+      ...openOrder,
+      status: '1',
+      statusLabel: 'Confirmed',
+      paid: 50.4,
+      balance: 0,
+      payments: [{
+        paymentLineNo: 1, type: 'C', amountTender: 50.4, appliedAmount: 50.4,
+        reference: 'AUTH1', exchangeRate: 1,
+      }],
+    }
+    const { calls } = stubApi((call) => {
+      if (call.method === 'GET' && call.url.includes('/api/v1/sales/documents/')) return json(prepaid)
+      if (call.method === 'POST' && call.url.endsWith('/convert')) {
+        return json({ ...prepaid, txNumber: 'RC00001002', kind: 'Invoice' })
+      }
+      return undefined
+    })
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+    await wrapper.get('[data-testid="order-bill"]').trigger('click')
+    await wrapper.get('[data-testid="order-print"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('order-bill-save-only') as HTMLElement).click()
+    await flushPromises()
+
+    const conversion = calls.find((call) => call.method === 'POST' && call.url.endsWith('/convert'))
+    expect(conversion?.body).toMatchObject({ tenders: [], deliverOn: expect.any(String) })
+    expect(calls.some((call) => call.url.includes('/special-reports/invoice/print'))).toBe(false)
+    expect(noticeText()).toContain('Billed as RC00001002')
+    wrapper.unmount()
+  })
+
+  it('voids a completed order by refunding and restocking the linked invoice', async () => {
+    const completed = {
+      ...openOrder,
+      status: '3',
+      statusLabel: 'Invoiced',
+      refNumber: 'RC00001003',
+    }
+    const refundableInvoice = {
+      txNumber: 'RC00001003',
+      customerId: 700001,
+      customerName: 'POS Customer',
+      dateOfEntry: '2026-12-23',
+      totalSale: 45,
+      taxA: 2.25,
+      taxB: 3.15,
+      totalAmount: 50.4,
+      refundedTaxA: 0,
+      refundedTaxB: 0,
+      lines: [{
+        rowNo: 1, sku: '99000001', originalQuantity: 1, refundedQuantity: 0,
+        refundableQuantity: 1, unitAmount: 50, discountAmount: 5, amount: 45,
+        taxA: 2.25, taxB: 3.15, taxCode: 'B',
+      }],
+      tenders: [{
+        paymentLineNo: 1, type: 'C', amount: 50.4, refundedAmount: 0,
+        refundableAmount: 50.4, reference: 'AUTH1',
+      }],
+    }
+    const { calls } = stubApi((call) => {
+      if (call.method === 'GET' && call.url.includes('/api/v1/sales/documents/')) return json(completed)
+      if (call.method === 'GET' && call.url.includes('/refundable')) return json(refundableInvoice)
+      if (call.method === 'POST' && call.url.endsWith('/api/v1/sales/refunds')) {
+        return json({ txNumber: 'RS00001001' }, 201)
+      }
+      return undefined
+    })
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+    await wrapper.get('[data-testid="order-void"]').trigger('click')
+    ;(dialogElement('order-void-confirm') as HTMLElement).click()
+    await flushPromises()
+
+    const refundCall = calls.find((call) =>
+      call.method === 'POST' && call.url.endsWith('/api/v1/sales/refunds'))
+    expect(refundCall?.body).toMatchObject({
+      originalTxNumber: 'RC00001003',
+      lines: [{ originalRowNo: 1, quantity: 1, restock: true }],
+      refundTenders: [{ method: 'C', amount: 50.4, originalPaymentLineNo: 1 }],
+    })
+    expect(calls.some((call) => call.method === 'POST'
+      && call.url.includes('/orders/SA00001001/cancel'))).toBe(true)
+    expect(noticeText()).toContain('refund RS00001001 posted')
+    wrapper.unmount()
+  })
+
+  it('refunds a confirmed order deposit without restocking inventory', async () => {
+    const confirmed = {
+      ...openOrder,
+      status: '1',
+      statusLabel: 'Confirmed',
+      refNumber: null,
+      paid: 5,
+      balance: 45.4,
+      payments: [{
+        paymentLineNo: 1, type: 'C', amountTender: 5, appliedAmount: 5,
+        reference: 'AUTH2', exchangeRate: 1,
+      }],
+    }
+    const refundableOrder = {
+      txNumber: 'SA00001001', customerId: 700001, customerName: 'POS Customer',
+      dateOfEntry: '2026-12-23', totalSale: 45, taxA: 2.25, taxB: 3.15,
+      totalAmount: 50.4, refundedTaxA: 0, refundedTaxB: 0,
+      lines: [{
+        rowNo: 1, sku: '99000001', originalQuantity: 1, refundedQuantity: 0,
+        refundableQuantity: 1, unitAmount: 50, discountAmount: 5, amount: 45,
+        taxA: 2.25, taxB: 3.15, taxCode: 'B',
+      }],
+      tenders: [{
+        paymentLineNo: 1, type: 'C', amount: 5, refundedAmount: 0,
+        refundableAmount: 5, reference: 'AUTH2',
+      }],
+    }
+    const { calls } = stubApi((call) => {
+      if (call.method === 'GET' && call.url.includes('/api/v1/sales/documents/')) return json(confirmed)
+      if (call.method === 'GET' && call.url.includes('/refundable')) return json(refundableOrder)
+      if (call.method === 'POST' && call.url.endsWith('/api/v1/sales/refunds')) {
+        return json({ txNumber: 'RS00001002' }, 201)
+      }
+      return undefined
+    })
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+    await wrapper.get('[data-testid="order-void"]').trigger('click')
+    ;(dialogElement('order-void-confirm') as HTMLElement).click()
+    await flushPromises()
+
+    const refundCall = calls.find((call) =>
+      call.method === 'POST' && call.url.endsWith('/api/v1/sales/refunds'))
+    expect(refundCall?.body).toMatchObject({
+      originalTxNumber: 'SA00001001',
+      lines: [{ originalRowNo: 1, quantity: 1, restock: false }],
+      refundTenders: [{ method: 'C', amount: 5, originalPaymentLineNo: 1 }],
+    })
+    expect(calls.some((call) => call.method === 'POST' && call.url.includes('/cancel'))).toBe(false)
+    expect(noticeText()).toContain('deposit refund RS00001002 posted')
     wrapper.unmount()
   })
 

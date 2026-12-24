@@ -18,7 +18,10 @@ public sealed record OrderLineInput(
 public sealed record OrderPosting(
     string TxNumber, string ControlNumber, int CustomerId, string StaffCode,
     IReadOnlyList<OrderComputedLine> Lines, decimal TotalSale, decimal TaxA, decimal TaxB,
-    decimal GrossSale, decimal Paid, int TotalQty, DateTimeOffset DateOfEntry);
+    decimal GrossSale, decimal Paid, decimal Change, int TotalQty, DateTimeOffset DateOfEntry,
+    DateTimeOffset DateOfCreation, DateTimeOffset? SecondDate, string Particulars,
+    string? Reference, bool Mail, bool Msd, bool Redo, bool Warranty,
+    IReadOnlyList<OrderTenderInput> Tenders, decimal LegacyDeposit);
 
 public sealed record OrderComputedLine(
     string Sku, int Quantity, decimal UnitAmount, decimal DiscountAmount,
@@ -30,6 +33,13 @@ public sealed record SalesItemLookupDto(
     string Sku, string? Name, decimal? RetailPrice, string? TaxCode, int QtyOnHand);
 
 public sealed record PosContextDto(double TaxARate, double TaxBRate);
+
+public sealed record OrderTenderInput(
+    string Method, decimal TenderAmount, decimal ExchangeRate, decimal LocalAmount, string? Reference);
+
+public sealed record OrderEntryFields(
+    DateOnly? OrderedOn, DateOnly? DeliverOn, string? Particulars, string? Reference,
+    bool Mail, bool Msd, bool Redo, bool Warranty, IReadOnlyList<OrderTenderInput>? Tenders);
 
 public interface IOrderStore
 {
@@ -54,17 +64,19 @@ public interface IOrderStore
         int? customerId, string? status, string? afterTxNumber, int limit, CancellationToken ct);
     Task<ConversionOutcome?> ConvertAsync(
         string txNumber, IReadOnlyList<TenderInput> tenders, long? sessionId, string? actor,
-        CancellationToken ct);
+        DateOnly? deliverOn, CancellationToken ct);
     Task<SalesDocumentDto?> GetInvoiceAsync(string invoiceNumber, CancellationToken ct);
 }
 
-public sealed record TenderInput(string Method, decimal Amount, string? Reference);
+public sealed record TenderInput(
+    string Method, decimal Amount, string? Reference, decimal? TenderAmount = null,
+    decimal ExchangeRate = 1m);
 
 public sealed record ConversionOutcome(string InvoiceNumber, int IssuedQuantity, decimal TotalCost);
 
 public sealed record CreateOrderCommand(
     int CustomerId, string StaffCode, IReadOnlyList<OrderLineInput> Lines,
-    decimal DepositAmount, string Reason, string? IdempotencyKey)
+    decimal DepositAmount, string Reason, string? IdempotencyKey, OrderEntryFields? Fields = null)
     : ICommand<SalesDocumentDto>, IRequiresIdempotencyKey, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
@@ -72,7 +84,7 @@ public sealed record CreateOrderCommand(
 
 public sealed record UpdateOrderCommand(
     string TxNumber, int CustomerId, string StaffCode, IReadOnlyList<OrderLineInput> Lines,
-    decimal DepositAmount, string Reason)
+    decimal DepositAmount, string Reason, OrderEntryFields? Fields = null)
     : ICommand<SalesDocumentDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
@@ -86,7 +98,7 @@ public sealed record CancelOrderCommand(string TxNumber, string Reason)
 
 public sealed record ConvertOrderCommand(
     string TxNumber, IReadOnlyList<TenderInput> Tenders, long? SessionId, string Reason,
-    string? IdempotencyKey)
+    string? IdempotencyKey, DateOnly? DeliverOn = null)
     : ICommand<SalesDocumentDto>, IRequiresIdempotencyKey, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesInvoicePost };
@@ -114,6 +126,14 @@ public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderC
         RuleForEach(x => x.Lines).SetValidator(new OrderLineValidator());
         RuleFor(x => x.DepositAmount).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleForEach(x => x.Fields!.Tenders!).ChildRules(tender =>
+        {
+            tender.RuleFor(row => row.Method).NotEmpty().MaximumLength(2);
+            tender.RuleFor(row => row.TenderAmount).GreaterThanOrEqualTo(0);
+            tender.RuleFor(row => row.ExchangeRate).GreaterThan(0);
+            tender.RuleFor(row => row.LocalAmount).GreaterThanOrEqualTo(0);
+            tender.RuleFor(row => row.Reference).MaximumLength(10);
+        }).When(x => x.Fields?.Tenders is not null);
     }
 }
 
@@ -127,6 +147,14 @@ public sealed class UpdateOrderCommandValidator : AbstractValidator<UpdateOrderC
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).SetValidator(new OrderLineValidator());
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleForEach(x => x.Fields!.Tenders!).ChildRules(tender =>
+        {
+            tender.RuleFor(row => row.Method).NotEmpty().MaximumLength(2);
+            tender.RuleFor(row => row.TenderAmount).GreaterThanOrEqualTo(0);
+            tender.RuleFor(row => row.ExchangeRate).GreaterThan(0);
+            tender.RuleFor(row => row.LocalAmount).GreaterThanOrEqualTo(0);
+            tender.RuleFor(row => row.Reference).MaximumLength(10);
+        }).When(x => x.Fields?.Tenders is not null);
     }
 }
 
@@ -150,6 +178,8 @@ public sealed class ConvertOrderCommandValidator : AbstractValidator<ConvertOrde
             tender.RuleFor(x => x.Method).NotEmpty().MaximumLength(2);
             tender.RuleFor(x => x.Amount).GreaterThan(0);
             tender.RuleFor(x => x.Reference).MaximumLength(10);
+            tender.RuleFor(x => x.TenderAmount).GreaterThan(0).When(x => x.TenderAmount is not null);
+            tender.RuleFor(x => x.ExchangeRate).GreaterThan(0);
         });
     }
 }
@@ -158,8 +188,8 @@ internal static class OrderPricing
 {
     public static (OrderPosting Posting, List<OrderComputedLine> Lines) Compute(
         string txNumber, string controlNumber, int customerId, string staffCode,
-        IReadOnlyList<OrderLineInput> lines, decimal deposit,
-        (double GstRate, double PstRate) rates, DateTimeOffset now)
+        IReadOnlyList<OrderLineInput> lines, decimal deposit, OrderEntryFields? fields,
+        (double GstRate, double PstRate) rates, DateTimeOffset now, decimal? paidOverride = null)
     {
         var priced = SalesPricing.Price(
             lines.Select(line => new PricingLineInput(line.Sku, line.Quantity,
@@ -170,15 +200,26 @@ internal static class OrderPricing
                 line.DiscountAmount, line.Amount, line.TaxCode, line.TaxA, line.TaxB))
             .ToList();
 
+        var tenders = fields?.Tenders ?? Array.Empty<OrderTenderInput>();
+        var requestedPaid = deposit + tenders.Sum(row => row.LocalAmount);
         if (deposit > priced.GrossSale)
             throw new ValidationFailedException(new[]
             {
                 new ValidationFieldError("DepositAmount", "over-total",
                     "The deposit cannot exceed the order total."),
             });
+        var paid = paidOverride ?? Math.Min(requestedPaid, priced.GrossSale);
+        var orderedOn = fields?.OrderedOn ?? DateOnly.FromDateTime(now.UtcDateTime);
+        var deliverOn = fields?.DeliverOn;
         var posting = new OrderPosting(txNumber, controlNumber, customerId, staffCode, computed,
-            priced.TotalSale, priced.TaxA, priced.TaxB, priced.GrossSale, deposit,
-            priced.TotalQty, now);
+            priced.TotalSale, priced.TaxA, priced.TaxB, priced.GrossSale, paid,
+            paidOverride is null ? Math.Max(0m, requestedPaid - priced.GrossSale) : 0m,
+            priced.TotalQty, new DateTimeOffset(orderedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            now, deliverOn is null ? null
+                : new DateTimeOffset(deliverOn.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            fields?.Particulars?.Trim() ?? "Sale order", fields?.Reference?.Trim(),
+            fields?.Mail ?? false, fields?.Msd ?? false, fields?.Redo ?? false,
+            fields?.Warranty ?? false, tenders, deposit);
         return (posting, computed);
     }
 }
@@ -196,7 +237,7 @@ public sealed class CreateOrderHandler(
             var txNumber = await allocator.AllocateAsync(TransactionType.SalesOrder, token);
             var control = await store.NextControlNumberAsync(token);
             var (posting, _) = OrderPricing.Compute(txNumber.Value, control, request.CustomerId,
-                request.StaffCode, lines, request.DepositAmount,
+                request.StaffCode, lines, request.DepositAmount, request.Fields,
                 await store.TaxRatesAsync(token), clock.UtcNow);
             await store.CreateAsync(posting, token);
             await audit.RecordAsync(new AuditRecord("order.create", "TxHeader", txNumber.Value,
@@ -250,19 +291,39 @@ public sealed class UpdateOrderHandler(
                 {
                     new ValidationFieldError("TxNumber", "not-found", "Sale order was not found."),
                 });
-            if (existing.Status != "0")
+            if (existing.Status is not ("0" or "1"))
                 throw new ValidationFailedException(new[]
                 {
-                    new ValidationFieldError("TxNumber", "not-editable", "Only open orders can be updated."),
+                    new ValidationFieldError("TxNumber", "not-editable",
+                        "Only open or confirmed orders can be updated."),
                 });
 
             var (lines, overrides) = await CreateOrderHandler.ValidateAndResolveAsync(
                 store, request.CustomerId, request.Lines, principal, policy, token);
+            var fields = request.Fields ?? new OrderEntryFields(
+                null, null, existing.Particulars, existing.RefNumber,
+                existing.Mail, existing.Msd, existing.Redo, existing.Warranty, null);
+            fields = fields with
+            {
+                OrderedOn = fields.OrderedOn
+                    ?? DateOnly.FromDateTime(existing.DateOfEntry.UtcDateTime),
+                DeliverOn = fields.DeliverOn
+                    ?? (existing.SecondDate is null
+                        ? null
+                        : DateOnly.FromDateTime(existing.SecondDate.Value.UtcDateTime)),
+            };
             // Detail rows share the header's composite key, so an edit keeps the
             // original entry timestamp instead of restamping the lines.
             var (posting, _) = OrderPricing.Compute(existing.TxNumber, existing.ControlNumber,
-                request.CustomerId, request.StaffCode, lines, request.DepositAmount,
-                await store.TaxRatesAsync(token), existing.DateOfEntry);
+                request.CustomerId, request.StaffCode, lines, 0m, fields,
+                await store.TaxRatesAsync(token), DateTimeOffset.UtcNow, existing.Paid);
+            if (posting.Paid > posting.GrossSale)
+                throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("Lines", "below-deposits",
+                        $"The revised order total {posting.GrossSale:0.00} is below its recorded deposits "
+                        + $"{existing.Paid:0.00}. Refund the deposit before reducing the order total."),
+                });
             await store.UpdateAsync(posting, token);
             await audit.RecordAsync(new AuditRecord("order.update", "TxHeader", existing.TxNumber,
                 JsonSerializer.Serialize(new { reason = request.Reason, total = posting.GrossSale })), token);
@@ -285,10 +346,11 @@ public sealed class CancelOrderHandler(
                 {
                     new ValidationFieldError("TxNumber", "not-found", "Sale order was not found."),
                 });
-            if (existing.Status != "0")
+            if (existing.Status is not ("0" or "3"))
                 throw new ValidationFailedException(new[]
                 {
-                    new ValidationFieldError("TxNumber", "not-cancellable", "Only open orders can be cancelled."),
+                    new ValidationFieldError("TxNumber", "not-cancellable",
+                        "Only open orders or refunded completed orders can be cancelled."),
                 });
 
             await store.CancelAsync(existing.TxNumber, request.Reason, principal.UserId, token);
@@ -319,10 +381,11 @@ public sealed class ConvertOrderHandler(
                     ?? throw new InvalidOperationException("Converted invoice was not found.");
             }
 
-            if (order.Status != "0")
+            if (order.Status is not ("0" or "1"))
                 throw new ValidationFailedException(new[]
                 {
-                    new ValidationFieldError("TxNumber", "not-convertible", "Only open orders can be invoiced."),
+                    new ValidationFieldError("TxNumber", "not-convertible",
+                        "Only open or confirmed orders can be invoiced."),
                 });
 
             var opticalIssues = await opticalStore.ConversionIssuesAsync(
@@ -336,16 +399,28 @@ public sealed class ConvertOrderHandler(
 
             // Only the outstanding balance is tendered; the deposit is already on
             // the order and is applied once during conversion.
-            var tenderTotal = decimal.Round(request.Tenders.Sum(row => row.Amount), 4);
-            if (tenderTotal != decimal.Round(order.Balance, 4))
+            var remaining = decimal.Round(order.Balance, 4);
+            foreach (var tender in request.Tenders)
+            {
+                var method = tender.Method.Trim();
+                if (method.Length > 0) method = method[..1].ToUpperInvariant();
+                if (tender.Amount > remaining && method != "C")
+                    throw new ValidationFailedException(new[]
+                    {
+                        new ValidationFieldError("Tenders", "over-tender",
+                            $"A non-cash tender cannot exceed the outstanding balance {order.Balance:0.00}."),
+                    });
+                remaining = decimal.Round(Math.Max(0m, remaining - tender.Amount), 4);
+            }
+            if (remaining > 0m)
                 throw new ValidationFailedException(new[]
                 {
                     new ValidationFieldError("Tenders", "balance-mismatch",
-                        $"Tenders must equal the outstanding balance {order.Balance:0.00}."),
+                        $"Tenders are short by {remaining:0.00}."),
                 });
 
             var outcome = await store.ConvertAsync(
-                request.TxNumber, request.Tenders, request.SessionId, null, token)
+                request.TxNumber, request.Tenders, request.SessionId, null, request.DeliverOn, token)
                 ?? throw new ValidationFailedException(new[]
                 {
                     new ValidationFieldError("TxNumber", "conversion-failed", "Order could not be converted."),

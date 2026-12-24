@@ -44,7 +44,7 @@ public sealed class SalesDocumentTests(ApiPostgresFixture fixture)
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("Order", body.RootElement.GetProperty("kind").GetString());
         Assert.Equal("Projection Customer", body.RootElement.GetProperty("customerName").GetString());
-        Assert.Equal("Open", body.RootElement.GetProperty("statusLabel").GetString());
+        Assert.Equal("Draft", body.RootElement.GetProperty("statusLabel").GetString());
         Assert.Equal(20m, body.RootElement.GetProperty("paid").GetDecimal());
         Assert.Equal(92m, body.RootElement.GetProperty("balance").GetDecimal());
         Assert.Equal("30110359", Assert.Single(body.RootElement.GetProperty("lines").EnumerateArray())

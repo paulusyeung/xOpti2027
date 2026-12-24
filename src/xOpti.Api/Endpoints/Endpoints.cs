@@ -3254,7 +3254,7 @@ public static class Endpoints
             var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
             var result = await dispatcher.DispatchAsync(new CreateOrderCommand(
                 request.CustomerId, request.StaffCode, request.Lines.Select(line => new OrderLineInput(line.Sku, line.Quantity, line.UnitAmount, line.TaxCode, line.DiscountAmount)).ToList(),
-                request.DepositAmount, request.Reason, key), cancellationToken);
+                request.DepositAmount, request.Reason, key, ToOrderEntryFields(request.Fields)), cancellationToken);
             return Results.Created($"/api/v1/sales/orders/{result.TxNumber}", result);
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
@@ -3267,7 +3267,7 @@ public static class Endpoints
         {
             var result = await dispatcher.DispatchAsync(new UpdateOrderCommand(
                 txNumber, request.CustomerId, request.StaffCode,
-                request.Lines.Select(line => new OrderLineInput(line.Sku, line.Quantity, line.UnitAmount, line.TaxCode, line.DiscountAmount)).ToList(), request.DepositAmount, request.Reason),
+                request.Lines.Select(line => new OrderLineInput(line.Sku, line.Quantity, line.UnitAmount, line.TaxCode, line.DiscountAmount)).ToList(), request.DepositAmount, request.Reason, ToOrderEntryFields(request.Fields)),
                 cancellationToken);
             return Results.Json(result);
         })
@@ -3339,8 +3339,9 @@ public static class Endpoints
         {
             var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
             var result = await dispatcher.DispatchAsync(new ConvertOrderCommand(
-                txNumber, request.Tenders.Select(row => new TenderInput(row.Method, row.Amount, row.Reference)).ToList(),
-                request.SessionId, request.Reason, key), cancellationToken);
+                txNumber, request.Tenders.Select(row => new TenderInput(
+                    row.Method, row.Amount, row.Reference, row.TenderAmount, row.ExchangeRate)).ToList(),
+                request.SessionId, request.Reason, key, request.DeliverOn), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
@@ -4045,6 +4046,14 @@ public static class Endpoints
         .AddEndpointFilter<IdempotencyKeyFilter>();
     }
 
+    private static OrderEntryFields? ToOrderEntryFields(OrderEntryFieldsRequest? fields) =>
+        fields is null ? null : new OrderEntryFields(
+            fields.OrderedOn, fields.DeliverOn, fields.Particulars, fields.Reference,
+            fields.Mail, fields.Msd, fields.Redo, fields.Warranty,
+            fields.Tenders?.Select(tender => new OrderTenderInput(
+                tender.Method, tender.TenderAmount, tender.ExchangeRate,
+                tender.LocalAmount, tender.Reference)).ToList());
+
     public static void MapXOptiHealth(this WebApplication app)
     {
         app.MapHealthChecks("/api/health/live", new HealthCheckOptions
@@ -4313,16 +4322,25 @@ public sealed record OrderLineRequest(
 
 public sealed record CreateOrderRequest(
     int CustomerId, string StaffCode, IReadOnlyList<OrderLineRequest> Lines,
-    decimal DepositAmount, string Reason);
+    decimal DepositAmount, string Reason, OrderEntryFieldsRequest? Fields = null);
 
 public sealed record UpdateOrderRequest(
     int CustomerId, string StaffCode, IReadOnlyList<OrderLineRequest> Lines,
-    decimal DepositAmount, string Reason);
+    decimal DepositAmount, string Reason, OrderEntryFieldsRequest? Fields = null);
+
+public sealed record OrderEntryFieldsRequest(
+    DateOnly? OrderedOn, DateOnly? DeliverOn, string? Particulars, string? Reference,
+    bool Mail, bool Msd, bool Redo, bool Warranty, IReadOnlyList<OrderTenderRequest>? Tenders);
+
+public sealed record OrderTenderRequest(
+    string Method, decimal TenderAmount, decimal ExchangeRate, decimal LocalAmount, string? Reference);
 
 public sealed record ConvertOrderRequest(
-    IReadOnlyList<TenderRequest> Tenders, long? SessionId, string Reason);
+    IReadOnlyList<TenderRequest> Tenders, long? SessionId, string Reason, DateOnly? DeliverOn = null);
 
-public sealed record TenderRequest(string Method, decimal Amount, string? Reference);
+public sealed record TenderRequest(
+    string Method, decimal Amount, string? Reference, decimal? TenderAmount = null,
+    decimal ExchangeRate = 1m);
 
 public sealed record IssueStockRequest(string Sku, string BranchCode, int Quantity, string Reason);
 

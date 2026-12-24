@@ -88,10 +88,26 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         {
             customerId,
             staffCode = "0007",
-            depositAmount = 20m,
+            depositAmount = 0m,
             reason = "order test",
             lines = new[] { new { sku = "99000001", quantity = 2, unitAmount = 50.0m,
                 taxCode = "B", discountAmount = 0m } },
+            fields = new
+            {
+                orderedOn = "2026-12-01",
+                deliverOn = "2026-12-31",
+                particulars = "customer order note",
+                reference = "REF-42",
+                mail = true,
+                msd = false,
+                redo = true,
+                warranty = false,
+                tenders = new[] { new
+                {
+                    method = "C", tenderAmount = 20m, exchangeRate = 1m,
+                    localAmount = 20m, reference = "AUTH1",
+                } },
+            },
         }, idempotencyKey: "ord-" + Guid.NewGuid().ToString("N"));
         var order = await ExpectAsync(create, HttpStatusCode.Created, factory);
 
@@ -113,9 +129,16 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         Assert.Equal("B", item.GetProperty("taxCode").GetString());
         var orderNumber = order.GetProperty("txNumber").GetString()!;
         Assert.Equal("Order", order.GetProperty("kind").GetString());
-        Assert.Equal("Open", order.GetProperty("statusLabel").GetString());
+        Assert.Equal("Draft", order.GetProperty("statusLabel").GetString());
         Assert.Equal(20m, order.GetProperty("paid").GetDecimal());
         Assert.Equal(92m, order.GetProperty("balance").GetDecimal());
+        Assert.Equal("2026-12-01", order.GetProperty("dateOfEntry").GetDateTimeOffset().ToString("yyyy-MM-dd"));
+        Assert.Equal("2026-12-31", order.GetProperty("secondDate").GetDateTimeOffset().ToString("yyyy-MM-dd"));
+        Assert.Equal("customer order note", order.GetProperty("particulars").GetString());
+        Assert.True(order.GetProperty("mail").GetBoolean());
+        Assert.True(order.GetProperty("redo").GetBoolean());
+        Assert.Equal("C", order.GetProperty("payments")[0].GetProperty("type").GetString());
+        Assert.Equal("AUTH1", order.GetProperty("payments")[0].GetProperty("reference").GetString());
 
         var invalid = await manager.PostAsync("/api/v1/sales/orders", new
         {
@@ -157,6 +180,14 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         }, idempotencyKey: "bad-deposit-" + Guid.NewGuid().ToString("N"));
         Assert.Equal(HttpStatusCode.BadRequest, overDeposit.StatusCode);
 
+        await using (var markAsLegacyConfirmed = fixture.NewContext())
+        {
+            var legacyHeader = await markAsLegacyConfirmed.TxHeaders.SingleAsync(
+                row => row.TxNumber == orderNumber);
+            legacyHeader.Status = "1";
+            await markAsLegacyConfirmed.SaveChangesAsync();
+        }
+
         var update = await manager.PutAsync($"/api/v1/sales/orders/{orderNumber}", new
         {
             customerId, staffCode = "0007", depositAmount = 20m, reason = "update order",
@@ -168,6 +199,7 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         var updatedLine = updated.GetProperty("lines").EnumerateArray().Single();
         Assert.Equal(5m, updatedLine.GetProperty("discountAmount").GetDecimal());
         Assert.Equal(45m, updatedLine.GetProperty("amount").GetDecimal());
+        Assert.Equal("Confirmed", updated.GetProperty("statusLabel").GetString());
 
         await using (var beforeInvoice = fixture.NewContext())
         {
@@ -186,7 +218,7 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         var convert = await manager.PostAsync($"/api/v1/sales/orders/{orderNumber}/convert", new
         {
             reason = "invoice order",
-            tenders = new[] { new { method = "C", amount = 30.4m, reference = (string?)null } },
+            tenders = new[] { new { method = "C", amount = 40m, reference = (string?)null } },
         }, idempotencyKey: convertKey);
         var invoice = await ExpectAsync(convert, HttpStatusCode.OK, factory);
         var invoiceNumber = invoice.GetProperty("txNumber").GetString()!;
@@ -195,9 +227,32 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
 
         var retry = await manager.PostAsync($"/api/v1/sales/orders/{orderNumber}/convert", new
         {
-            reason = "retry", tenders = new[] { new { method = "C", amount = 30.4m, reference = (string?)null } },
+            reason = "retry", tenders = new[] { new { method = "C", amount = 40m, reference = (string?)null } },
         }, idempotencyKey: convertKey);
         Assert.Equal(invoiceNumber, (await BodyAsync(retry)).GetProperty("txNumber").GetString());
+
+        var refund = await manager.PostAsync("/api/v1/sales/refunds", new
+        {
+            originalTxNumber = invoiceNumber,
+            staffCode = "0007",
+            lines = new[] { new { originalRowNo = 1, quantity = 1, restock = true } },
+            replacements = Array.Empty<object>(),
+            refundTenders = new[]
+            {
+                new { method = "C", amount = 20m, reference = "AUTH1", originalPaymentLineNo = 1d },
+                new { method = "C", amount = 30.4m, reference = (string?)null, originalPaymentLineNo = 2d },
+            },
+            saleTenders = Array.Empty<object>(),
+            sessionId = (long?)null,
+            reason = "void completed order",
+        }, idempotencyKey: "refund-" + Guid.NewGuid().ToString("N"));
+        var refundDocument = await ExpectAsync(refund, HttpStatusCode.Created, factory);
+        Assert.StartsWith("RS", refundDocument.GetProperty("txNumber").GetString());
+        var voidCompleted = await manager.PostAsync($"/api/v1/sales/orders/{orderNumber}/cancel", new
+        {
+            reason = "void completed order",
+        });
+        Assert.Equal(HttpStatusCode.OK, voidCompleted.StatusCode);
 
         var second = await manager.PostAsync("/api/v1/sales/orders", new
         {
@@ -212,11 +267,54 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         });
         Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
 
+        var third = await manager.PostAsync("/api/v1/sales/orders", new
+        {
+            customerId, staffCode = "0007", depositAmount = 0m, reason = "confirmed order refund",
+            lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 10.0m, taxCode = "N",
+                discountAmount = 0m } },
+            fields = new
+            {
+                tenders = new[] { new
+                {
+                    method = "C", tenderAmount = 2m, exchangeRate = 1m,
+                    localAmount = 2m, reference = "AUTH2",
+                } },
+            },
+        }, idempotencyKey: "confirmed-refund-" + Guid.NewGuid().ToString("N"));
+        var thirdNumber = (await BodyAsync(third)).GetProperty("txNumber").GetString()!;
+        await using (var markThirdAsConfirmed = fixture.NewContext())
+        {
+            var confirmedHeader = await markThirdAsConfirmed.TxHeaders.SingleAsync(
+                row => row.TxNumber == thirdNumber);
+            confirmedHeader.Status = "1";
+            await markThirdAsConfirmed.SaveChangesAsync();
+        }
+        var orderRefund = await manager.PostAsync("/api/v1/sales/refunds", new
+        {
+            originalTxNumber = thirdNumber,
+            staffCode = "0007",
+            lines = new[] { new { originalRowNo = 1, quantity = 1, restock = false } },
+            replacements = Array.Empty<object>(),
+            refundTenders = new[]
+            {
+                new { method = "C", amount = 2m, reference = "AUTH2", originalPaymentLineNo = 1d },
+            },
+            saleTenders = Array.Empty<object>(),
+            sessionId = (long?)null,
+            reason = "void confirmed order",
+        }, idempotencyKey: "confirmed-refund-post-" + Guid.NewGuid().ToString("N"));
+        var orderRefundDocument = await ExpectAsync(orderRefund, HttpStatusCode.Created, factory);
+        Assert.StartsWith("RS", orderRefundDocument.GetProperty("txNumber").GetString());
+        var directConfirmedCancel = await manager.PostAsync(
+            $"/api/v1/sales/orders/{thirdNumber}/cancel", new { reason = "skip refund" });
+        Assert.Equal(HttpStatusCode.BadRequest, directConfirmedCancel.StatusCode);
+
         await using var verify = fixture.NewContext();
         var orderHeader = await verify.TxHeaders.SingleAsync(row => row.TxNumber == orderNumber);
-        Assert.Equal("3", orderHeader.Status);
+        Assert.Equal("2", orderHeader.Status);
         Assert.Equal(invoiceNumber, orderHeader.RefNumber);
         Assert.Equal("2", (await verify.TxHeaders.SingleAsync(row => row.TxNumber == secondNumber)).Status);
+        Assert.Equal("2", (await verify.TxHeaders.SingleAsync(row => row.TxNumber == thirdNumber)).Status);
 
         var invoiceHeader = await verify.TxHeaders.SingleAsync(row => row.TxNumber == invoiceNumber);
         Assert.Equal(orderNumber, invoiceHeader.RefNumber);
@@ -226,9 +324,11 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         Assert.Equal(1, invoiceLine.Qty);
         var tenders = await verify.TxPayments.Where(row => row.TxNumber == invoiceNumber)
             .OrderBy(row => row.PaymentLineNo).ToListAsync();
-        Assert.Equal(new[] { "D", "C" }, tenders.Select(row => row.Type));
+        Assert.Equal(new[] { "C", "C" }, tenders.Select(row => row.Type));
         Assert.Equal(20m, tenders[0].AmountTender.Amount);
-        Assert.Equal(30.4m, tenders[1].AmountTender.Amount);
+        Assert.Equal(40m, tenders[1].AmountTender.Amount);
+        Assert.Equal(30.4m, tenders[1].TotalThisPay.Amount);
+        Assert.Equal(9.6m, invoiceHeader.Change.Amount);
 
         Assert.True(await verify.AuditLogs.AnyAsync(row =>
             row.Action == "order.create" && row.EntityId == orderNumber));
@@ -240,9 +340,9 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
             row.Action == "order.cancel" && row.EntityId == secondNumber));
 
         var inventory = await verify.InventoryItems.SingleAsync(row => row.Sku == "99000001");
-        Assert.Equal(9, inventory.QtyTotalOnHand);
-        var lot = await verify.LotRecords.SingleAsync(row => row.Sku == "99000001" && row.LotNo == "POSLOT");
-        Assert.Equal(9, lot.QtyOnHand);
+        Assert.Equal(10, inventory.QtyTotalOnHand);
+        Assert.Equal(10, await verify.LotRecords.Where(row => row.Sku == "99000001")
+            .SumAsync(row => row.QtyOnHand));
     }
 
     [Fact]

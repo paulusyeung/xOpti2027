@@ -11703,6 +11703,8 @@ export interface components {
             /** Format: int64 */
             sessionId: null | number | string;
             reason: string;
+            /** Format: date */
+            deliverOn?: null | string;
         };
         CostMarginPageDto: {
             items: components["schemas"]["CostMarginRowDto"][];
@@ -11821,6 +11823,7 @@ export interface components {
             /** Format: double */
             depositAmount: number | string;
             reason: string;
+            fields?: null | components["schemas"]["OrderEntryFieldsRequest"];
         };
         CreateSkuRequest: {
             sku: string;
@@ -13017,6 +13020,19 @@ export interface components {
             notes: null | string;
             reason: string;
         };
+        OrderEntryFieldsRequest: {
+            /** Format: date */
+            orderedOn: null | string;
+            /** Format: date */
+            deliverOn: null | string;
+            particulars: null | string;
+            reference: null | string;
+            mail: boolean;
+            msd: boolean;
+            redo: boolean;
+            warranty: boolean;
+            tenders: null | components["schemas"]["OrderTenderRequest"][];
+        };
         OrderLineRequest: {
             sku: string;
             /** Format: int32 */
@@ -13135,6 +13151,16 @@ export interface components {
             salesAmount: number | string;
             /** Format: double */
             salesDeposit: number | string;
+        };
+        OrderTenderRequest: {
+            method: string;
+            /** Format: double */
+            tenderAmount: number | string;
+            /** Format: double */
+            exchangeRate: number | string;
+            /** Format: double */
+            localAmount: number | string;
+            reference: null | string;
         };
         OutstandingOrdersDto: {
             /** Format: date */
@@ -13691,6 +13717,8 @@ export interface components {
             refundedTaxB: number | string;
             lines: components["schemas"]["RefundableLineDto"][];
             tenders: components["schemas"]["RefundableTenderDto"][];
+            /** @default false */
+            isOrder: boolean;
         };
         RefundableLineDto: {
             /** Format: int32 */
@@ -14003,6 +14031,17 @@ export interface components {
             balance: number | string;
             lines: components["schemas"]["SalesDocumentLineDto"][];
             payments: components["schemas"]["SalesDocumentPaymentDto"][];
+            /** Format: date-time */
+            secondDate?: null | string;
+            particulars?: null | string;
+            /** @default false */
+            mail: boolean;
+            /** @default false */
+            msd: boolean;
+            /** @default false */
+            redo: boolean;
+            /** @default false */
+            warranty: boolean;
         };
         SalesDocumentLineDto: {
             /** Format: int32 */
@@ -14029,6 +14068,11 @@ export interface components {
             /** Format: double */
             appliedAmount: number | string;
             reference: null | string;
+            /**
+             * Format: double
+             * @default 1
+             */
+            exchangeRate: number | string;
         };
         SalesItemLookupDto: {
             sku: string;
@@ -15011,6 +15055,7 @@ export interface components {
             /** Format: double */
             depositAmount: number | string;
             reason: string;
+            fields?: null | components["schemas"]["OrderEntryFieldsRequest"];
         };
         UpdatePreferencesRequest: {
             productName: string;

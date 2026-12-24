@@ -11,7 +11,8 @@ public sealed record SalesDocumentLineDto(
     decimal Amount, string? TaxCode);
 
 public sealed record SalesDocumentPaymentDto(
-    double PaymentLineNo, string Type, decimal AmountTender, decimal AppliedAmount, string? Reference);
+    double PaymentLineNo, string Type, decimal AmountTender, decimal AppliedAmount, string? Reference,
+    double ExchangeRate = 1d);
 
 public sealed record SalesDocumentDto(
     string TxNumber, string TxType, string Kind, string ControlNumber, DateTimeOffset DateOfEntry,
@@ -19,7 +20,9 @@ public sealed record SalesDocumentDto(
     decimal TotalSale, decimal TaxA, decimal TaxB, decimal GrossSale, decimal Change, decimal TotalAmount,
     int TotalQty, decimal Paid, decimal Balance,
     IReadOnlyList<SalesDocumentLineDto> Lines,
-    IReadOnlyList<SalesDocumentPaymentDto> Payments);
+    IReadOnlyList<SalesDocumentPaymentDto> Payments,
+    DateTimeOffset? SecondDate = null, string? Particulars = null,
+    bool Mail = false, bool Msd = false, bool Redo = false, bool Warranty = false);
 
 public interface ISalesDocumentStore
 {
