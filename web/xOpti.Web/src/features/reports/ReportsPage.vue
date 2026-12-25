@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface ParameterDefinition { name: string; type: string; required: boolean }
 interface ReportEntry {
@@ -179,10 +180,8 @@ onMounted(async () => {
         @click="printIndex">Print index</v-btn>
     </div>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-3 no-print"
-      data-testid="report-error">{{ error }}</v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-3 no-print"
-      data-testid="report-notice">{{ notice }}</v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="report-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="report-notice" @dismiss="notice = null" />
 
     <v-row class="no-print">
       <v-col cols="12" md="5">

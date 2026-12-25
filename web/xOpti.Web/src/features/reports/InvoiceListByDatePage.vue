@@ -10,6 +10,7 @@ import {
   invoiceListByDateReportById,
 } from './salesReports'
 import type { InventoryReportDefinition } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface InvoiceRow {
   rowKind: string
@@ -250,12 +251,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="invoice-list-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="invoice-list-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="invoice-list-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="invoice-list-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="invoice-list-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="invoice-list-filters">
       <v-card-item>

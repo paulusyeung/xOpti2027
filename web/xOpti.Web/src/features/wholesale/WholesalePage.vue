@@ -4,6 +4,7 @@ import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import { PermissionNames } from '@/security/permissions'
 import { useSessionStore } from '@/stores/session'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface WholesaleAccount {
   customerId: number
@@ -252,12 +253,8 @@ loadPriceLists()
 <template>
   <div data-testid="wholesale-page">
     <h1 class="text-h5 mb-4">Wholesale</h1>
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="wholesale-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="wholesale-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="wholesale-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="wholesale-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-title>Account and terms</v-card-title>

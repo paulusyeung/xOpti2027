@@ -5,6 +5,7 @@ import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import { PermissionNames } from '@/security/permissions'
 import { useSessionStore } from '@/stores/session'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface EyeValues {
   sphere: number | null; cylinder: number | null; axis: number | null
@@ -215,8 +216,8 @@ onMounted(() => {
 <template>
   <div data-testid="prescription-page">
     <h1 class="text-h5 mb-4">Prescriptions</h1>
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="rx-error">{{ error }}</v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="rx-notice">{{ notice }}</v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="rx-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="rx-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-text>

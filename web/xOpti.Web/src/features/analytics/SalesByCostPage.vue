@@ -5,6 +5,7 @@ import { appErrorFromResponse } from '@/api/problems'
 import { getRuntimeConfig } from '@/runtime/config'
 import type { WptDataRow } from 'webpivottable'
 import WptPivotView from './WptPivotView.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface SalesByCostRow {
   department: string
@@ -252,9 +253,7 @@ onMounted(() => {
 
 <template>
   <div data-testid="sales-by-cost-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="sales-by-cost-error">
-      {{ errorMessage }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="sales-by-cost-error" @dismiss="errorMessage = null" />
     <v-alert v-if="truncated" type="warning" variant="tonal" class="mb-4" data-testid="sales-by-cost-truncated">
       The result reached the {{ rowCap }} row cap. Narrow the date range to see the full period.
     </v-alert>

@@ -5,6 +5,7 @@ import { AppError } from '@/api/problems'
 import { PermissionNames } from '@/security/permissions'
 import { useSessionStore } from '@/stores/session'
 import type { CashJournal, CashSession, CashSessionDetail } from './types'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 const session = useSessionStore()
 const branchCode = ref('01')
@@ -243,12 +244,8 @@ onMounted(async () => {
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="cash-forbidden">
       You do not have permission for this cash operation.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="cash-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="cash-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="cash-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="cash-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-text>

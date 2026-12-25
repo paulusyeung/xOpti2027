@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface CatalogueRow {
   sku: string
@@ -292,12 +293,8 @@ onMounted(() => load())
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="catalogue-forbidden">
       You do not have permission to administer the catalogue.
     </v-alert>
-    <v-alert v-else-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="catalogue-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="catalogue-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-else-if="errorMessage" :message="errorMessage" tone="error" test-id="catalogue-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="catalogue-notice" @dismiss="notice = null" />
 
     <div v-if="loading" class="d-flex justify-center pa-8" data-testid="catalogue-loading">
       <v-progress-circular indeterminate />

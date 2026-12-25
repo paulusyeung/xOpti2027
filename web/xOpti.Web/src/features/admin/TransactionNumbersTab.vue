@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError, appErrorFromResponse } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface Counter {
   prefix: string
@@ -91,11 +92,6 @@ function sortIcon(key: SortKey): string {
 }
 
 async function save(row: EditableCounter): Promise<void> {
-  if (reason.value.trim().length < 3) {
-    errorMessage.value = 'Enter a reason of at least 3 characters.'
-    return
-  }
-
   savingPrefix.value = row.prefix
   errorMessage.value = null
   notice.value = null
@@ -110,7 +106,7 @@ async function save(row: EditableCounter): Promise<void> {
           description: row.draftDescription,
           value: row.draftValue || null,
           remarks: row.draftRemarks || null,
-          reason: reason.value.trim(),
+          reason: reason.value.trim() || 'Updated from the Transaction Numbers tab',
         }),
       },
     )
@@ -131,22 +127,19 @@ function message(caught: unknown, fallback: string): string {
   if (caught instanceof AppError) return caught.userMessage
   return caught instanceof Error ? caught.message : fallback
 }
+
 </script>
 
 <template>
   <div data-testid="transaction-numbers-tab">
-    <v-alert type="info" variant="tonal" class="mb-4">
+    <p class="text-caption text-medium-emphasis mb-4">
       Transaction prefixes are fixed because they identify transaction families. Next numbers can
       only move forward to avoid reusing document numbers. Changes are audited.
-    </v-alert>
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4"
-      data-testid="transaction-numbers-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4"
-      data-testid="transaction-numbers-notice">
-      {{ notice }}
-    </v-alert>
+    </p>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error"
+      test-id="transaction-numbers-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-else-if="notice" :message="notice" tone="success"
+      test-id="transaction-numbers-notice" @dismiss="notice = null" />
 
     <v-table density="comfortable" class="transaction-number-table" data-testid="transaction-number-grid">
       <thead>
@@ -275,7 +268,7 @@ function message(caught: unknown, fallback: string): string {
       <v-col cols="12" sm="8" md="6">
         <v-text-field
           v-model="reason"
-          label="Reason for change"
+          label="Reason for change (optional)"
           variant="outlined"
           density="compact"
           hide-details="auto"

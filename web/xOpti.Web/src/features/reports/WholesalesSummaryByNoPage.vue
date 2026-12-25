@@ -10,6 +10,7 @@ import {
   wholesalesSummaryByNoReportById,
 } from './wholesaleReports'
 import type { InventoryReportDefinition } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface InvoiceRow {
   rowKind: string
@@ -318,12 +319,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div data-testid="wholesales-summary-by-no-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="wholesales-summary-by-no-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="wholesales-summary-by-no-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="wholesales-summary-by-no-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="wholesales-summary-by-no-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="wholesales-summary-by-no-filters">
       <v-card-item>

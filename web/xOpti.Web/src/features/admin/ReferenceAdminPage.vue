@@ -6,6 +6,7 @@ import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
 import { DEFAULT_REFERENCE_PAGE, referencePageByPath } from '@/router/referencePages'
 import ReferenceRecordDialog from './ReferenceRecordDialog.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface ReferenceItem {
   kind: string
@@ -327,12 +328,8 @@ onMounted(() => load())
     <v-alert v-if="forbidden" type="error" variant="tonal" class="mb-4" data-testid="reference-forbidden">
       You do not have permission to administer reference data.
     </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="reference-notice">
-      {{ notice }}
-    </v-alert>
-    <v-alert v-else-if="errorMessage && !dialogOpen" type="error" variant="tonal" class="mb-4" data-testid="reference-error">
-      {{ errorMessage }}
-    </v-alert>
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="reference-notice" @dismiss="notice = null" />
+    <AppChatBubble v-else-if="errorMessage && !dialogOpen" :message="errorMessage" tone="error" test-id="reference-error" @dismiss="errorMessage = null" />
 
     <DataGridPanel
       v-if="!forbidden"

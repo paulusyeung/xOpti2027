@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 const modes = ['Adjust', 'Transfer'] as const
 const mode = ref<(typeof modes)[number]>('Adjust')
@@ -108,12 +109,8 @@ async function confirm(): Promise<void> {
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="stock-ops-forbidden">
       You do not have permission to adjust or transfer stock.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="stock-ops-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="result" type="success" variant="tonal" class="mb-4" data-testid="stock-ops-result">
-      {{ result }}
-    </v-alert>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="stock-ops-error" @dismiss="error = null" />
+    <AppChatBubble v-if="result" :message="result" tone="success" test-id="stock-ops-result" @dismiss="result = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-text>

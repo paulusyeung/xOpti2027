@@ -9,6 +9,7 @@ import {
   receiptsReportById,
 } from './salesReports'
 import type { InventoryReportDefinition } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface ReceiptRow {
   rowKind: string
@@ -279,12 +280,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="receipts-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="receipts-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="receipts-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="receipts-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="receipts-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="receipts-filters">
       <v-card-item>

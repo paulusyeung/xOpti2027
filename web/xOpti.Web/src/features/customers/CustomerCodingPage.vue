@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface CustomerRow {
   id: number
@@ -344,12 +345,8 @@ function eyeValue(version: Record<string, unknown> | null, side: 'right' | 'left
 
 <template>
   <div data-testid="customer-coding-page">
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="customer-coding-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="customer-coding-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="customer-coding-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="customer-coding-notice" @dismiss="notice = null" />
 
     <DataGridPanel
       view-id="customer-coding"

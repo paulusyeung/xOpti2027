@@ -10,6 +10,7 @@ import {
   inventoryReportById,
   type InventoryReportDefinition,
 } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface RejectedRow {
   rowKind: string
@@ -233,12 +234,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="stock-rejected-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="stock-rejected-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="stock-rejected-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="stock-rejected-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="stock-rejected-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="stock-rejected-filters">
       <v-card-item>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError, appErrorFromResponse } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 import { buildMenuAccessTree, type MenuAccessNode } from '@/router/nav'
 import PreferencesTab from './PreferencesTab.vue'
 import TransactionNumbersTab from './TransactionNumbersTab.vue'
@@ -317,6 +318,7 @@ function friendlyError(caught: unknown, fallback: string): string {
   if (caught instanceof AppError) return caught.userMessage
   return caught instanceof Error ? caught.message : fallback
 }
+
 </script>
 
 <template>
@@ -331,19 +333,10 @@ function friendlyError(caught: unknown, fallback: string): string {
     <v-window v-model="tab" class="pt-4">
       <v-window-item value="rbac">
         <div data-testid="security-rbac-page">
-          <v-alert type="info" variant="tonal" class="mb-4">
-            Menu access is controlled by staff-specific settings first, then by the
-            staff member’s Job Title. If neither has a saved policy, all menu items are allowed.
-            API permissions continue to enforce server-side authorization.
-          </v-alert>
-          <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4"
-            data-testid="security-error">
-            {{ errorMessage }}
-          </v-alert>
-          <v-alert v-if="savedMessage" type="success" variant="tonal" class="mb-4"
-            data-testid="security-notice">
-            {{ savedMessage }}
-          </v-alert>
+          <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error"
+            test-id="security-error" @dismiss="errorMessage = null" />
+          <AppChatBubble v-else-if="savedMessage" :message="savedMessage" tone="success"
+            test-id="security-notice" @dismiss="savedMessage = null" />
 
           <v-row>
             <v-col cols="12" md="4">
@@ -376,9 +369,10 @@ function friendlyError(caught: unknown, fallback: string): string {
                     type="warning" variant="tonal" density="compact" data-testid="security-no-staff">
                     No staff are assigned to this job title.
                   </v-alert>
-                  <p class="text-caption text-medium-emphasis mb-0">
-                    Staff members are grouped by their Job Title code. A staff-specific policy overrides
-                    the job-title policy.
+                  <p class="text-caption text-medium-emphasis mb-0"
+                    data-testid="security-access-guidance">
+                    Staff-specific access overrides Job Title access. If neither has a saved policy,
+                    all menu items are allowed; API permissions still apply.
                   </p>
                 </v-card-text>
               </v-card>

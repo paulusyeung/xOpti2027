@@ -10,6 +10,7 @@ import {
   ordersByOrderNoReportById,
 } from './salesReports'
 import type { InventoryReportDefinition } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface OrderRow {
   rowKind: string
@@ -286,12 +287,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div data-testid="orders-by-order-no-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="orders-by-order-no-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="orders-by-order-no-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="orders-by-order-no-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="orders-by-order-no-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="orders-by-order-no-filters">
       <v-card-item>

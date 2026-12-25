@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface PlanRule { id: number; categoryCode: string | null; sku: string | null; coveragePercent: number | string }
 interface Plan { id: number; planCode: string; version: number; name: string; payerName: string; rules: PlanRule[] }
@@ -213,8 +214,8 @@ onMounted(async () => {
 <template>
   <div data-testid="claims-page">
     <h1 class="text-h5 mb-4">Insurance claims</h1>
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="claims-error">{{ error }}</v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="claims-notice">{{ notice }}</v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="claims-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="claims-notice" @dismiss="notice = null" />
 
     <v-row>
       <v-col cols="12" md="4">

@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface PlannerOrder {
   orderNumber: string
@@ -205,9 +206,7 @@ onMounted(() => {
 
 <template>
   <div data-testid="order-planner-page">
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="order-planner-error">
-      {{ error }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="order-planner-error" @dismiss="error = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-text>

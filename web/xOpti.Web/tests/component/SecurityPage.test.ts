@@ -72,6 +72,9 @@ describe('SecurityPage', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="security-rbac-page"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="security-access-guidance"]').text())
+      .toContain('Staff-specific access overrides Job Title access')
+    expect(wrapper.find('[data-testid="security-rbac-page"] .v-alert').exists()).toBe(false)
     expect(wrapper.find('[data-testid="security-tab-rbac"]').text()).toContain('RBAC')
     expect(wrapper.find('[data-testid="security-tab-transaction-numbers"]').text())
       .toContain('Transaction Numbers')

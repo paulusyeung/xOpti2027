@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface Row {
   sku: string
@@ -121,9 +122,7 @@ onMounted(() => load())
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="inventory-forbidden">
       You do not have permission to view inventory.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="inventory-error">
-      {{ error }}
-    </v-alert>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="inventory-error" @dismiss="error = null" />
 
     <div class="d-flex ga-4 align-center mb-2">
       <v-checkbox v-model="exceptionsOnly" label="Exceptions only (zero or negative on hand)"

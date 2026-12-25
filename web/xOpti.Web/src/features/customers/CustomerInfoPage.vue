@@ -4,6 +4,7 @@ import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
 import CustomerInfoDialog from './CustomerInfoDialog.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface CustomerRow {
   id: number
@@ -90,9 +91,7 @@ void load()
 
 <template>
   <div data-testid="customer-info-page">
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="customer-info-error">
-      {{ error }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="customer-info-error" @dismiss="error = null" />
 
     <DataGridPanel
       view-id="customer-info"

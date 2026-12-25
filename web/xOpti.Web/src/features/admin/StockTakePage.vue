@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { appErrorFromResponse, AppError } from '@/api/problems'
 import { useDialogDrag } from '@/composables/useDialogDrag'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface Worksheet {
   id: number
@@ -722,12 +723,8 @@ onMounted(() => {
     <v-alert v-if="forbidden" type="error" variant="tonal" class="mb-4" data-testid="stock-take-forbidden">
       You do not have permission to run stock takes.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="stock-take-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" type="info" variant="tonal" class="mb-4" data-testid="stock-take-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="stock-take-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="info" test-id="stock-take-notice" @dismiss="notice = null" />
 
     <!-- Import panel (legacy pnlImportMenu) -->
     <v-card v-if="mode === 'import'" variant="outlined" class="mb-4" data-testid="stock-take-import-menu">

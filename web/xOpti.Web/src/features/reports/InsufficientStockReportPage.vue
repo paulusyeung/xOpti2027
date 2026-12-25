@@ -9,6 +9,7 @@ import {
   inventoryReportById,
   type InventoryReportDefinition,
 } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface InsufficientStockRow {
   sku: string
@@ -306,12 +307,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="inventory-report-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="inventory-report-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="inventory-report-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="inventory-report-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="inventory-report-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="inventory-report-filters">
       <v-card-item>

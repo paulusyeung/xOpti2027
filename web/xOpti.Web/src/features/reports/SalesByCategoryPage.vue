@@ -9,6 +9,7 @@ import {
   inventoryReportById,
   type InventoryReportDefinition,
 } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface CategoryRow {
   rowKind: string
@@ -116,12 +117,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="sales-category-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="sales-category-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="sales-category-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="sales-category-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="sales-category-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="sales-category-filters">
       <v-card-item>

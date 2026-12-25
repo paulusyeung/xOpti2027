@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface SupplierRow {
   supplierCode: string
@@ -175,9 +176,7 @@ function show(value: unknown): string {
 
 <template>
   <div data-testid="supplier-info-page">
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="supplier-info-error">
-      {{ error }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="supplier-info-error" @dismiss="error = null" />
 
     <DataGridPanel
       view-id="supplier-info"

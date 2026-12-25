@@ -4,6 +4,7 @@ import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import { PermissionNames } from '@/security/permissions'
 import { useSessionStore } from '@/stores/session'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface CustomerSummary {
   id: number
@@ -252,12 +253,8 @@ onMounted(async () => {
         @click="mergeOpen = !mergeOpen; createOpen = false">Merge</v-btn>
     </div>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="customer-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="customer-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="customer-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="customer-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-text>

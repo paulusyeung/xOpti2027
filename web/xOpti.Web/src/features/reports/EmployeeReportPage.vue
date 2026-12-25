@@ -4,6 +4,7 @@ import { api } from '@/api/client'
 import DataGridPanel from '@/components/grid/DataGridPanel.vue'
 import StaffInfoDialog from '@/features/admin/StaffInfoDialog.vue'
 import { EMPLOYEE_REPORT_COLUMNS } from './employeeReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface EmployeeReportRow {
   code: string
@@ -163,12 +164,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="employee-report-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="employee-report-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="employee-report-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="employee-report-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="employee-report-notice" @dismiss="notice = null" />
 
     <DataGridPanel
       view-id="employee-report"

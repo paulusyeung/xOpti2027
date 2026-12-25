@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 import PreferencesTab from '@/features/admin/PreferencesTab.vue'
 import TransactionNumbersTab from '@/features/admin/TransactionNumbersTab.vue'
 import { PermissionNames } from '@/security/permissions'
@@ -116,6 +117,7 @@ describe('Security settings tabs', () => {
       wrapper.get('[data-testid="preference-product-name"] input').element.getAttribute('value'),
     ).toBe('Opti'))
 
+    expect(wrapper.find('[data-testid="preference-tab"] .v-alert').exists()).toBe(false)
     await wrapper.get('.v-expansion-panel-title').trigger('click')
     await flushPromises()
     expect(wrapper.get('input[readonly]').element).toBeTruthy()
@@ -140,7 +142,16 @@ describe('Security settings tabs', () => {
       userCountryCode: 'CA',
       reason: 'Updated from the Preference tab',
     })
-    expect(wrapper.get('[data-testid="preference-notice"]').text()).toContain('saved')
+    const bubble = wrapper.findComponent(AppChatBubble)
+    expect(bubble.exists()).toBe(true)
+    expect(bubble.props('message')).toBe('Preference settings were saved.')
+    expect(bubble.props('tone')).toBe('success')
+    const feedback = wrapper.findComponent({ name: 'VSnackbar' })
+    expect(feedback.exists()).toBe(true)
+    expect(feedback.props('modelValue')).toBe(true)
+    expect(feedback.props('location')).toBe('top right')
+    expect(feedback.props('variant')).toBe('elevated')
+    expect(feedback.props('timeout')).toBe(3500)
     wrapper.unmount()
   })
 
@@ -187,6 +198,7 @@ describe('Security settings tabs', () => {
       pinia: piniaWithSettingsPermission(),
     })
     await vi.waitFor(() => expect(wrapper.find('[data-testid="transaction-number-row-RC"]').exists()).toBe(true))
+    expect(wrapper.find('[data-testid="transaction-numbers-tab"] .v-alert').exists()).toBe(false)
     await wrapper.get('[data-testid="transaction-number-sort-nextNumber"]').trigger('click')
     expect(wrapper.findAll('tbody tr[data-testid^="transaction-number-row-"]')
       .map((row) => row.attributes('data-testid')))
@@ -196,8 +208,6 @@ describe('Security settings tabs', () => {
     await wrapper.get('input[aria-label="RC description"]').setValue('Retail invoices')
     await wrapper.get('input[aria-label="RC value"]').setValue('+')
     await wrapper.get('input[aria-label="RC remarks"]').setValue('new note')
-    await wrapper.get('[data-testid="transaction-number-reason"] input')
-      .setValue('advance invoice sequence')
     await wrapper.get('[data-testid="transaction-number-save"]').trigger('click')
     await flushPromises()
 
@@ -206,7 +216,7 @@ describe('Security settings tabs', () => {
       description: 'Retail invoices',
       value: '+',
       remarks: 'new note',
-      reason: 'advance invoice sequence',
+      reason: 'Updated from the Transaction Numbers tab',
     })
     expect(wrapper.find('[data-testid="transaction-number-add"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="transaction-number-delete"]').exists()).toBe(false)

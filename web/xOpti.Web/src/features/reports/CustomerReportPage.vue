@@ -9,6 +9,7 @@ import {
   customerReportById,
   type CustomerReportDefinition,
 } from './customerReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface CustomerReportRow {
   customerId: number
@@ -253,12 +254,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="customer-report-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="customer-report-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="customer-report-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="customer-report-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="customer-report-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="customer-report-filters">
       <v-card-item>

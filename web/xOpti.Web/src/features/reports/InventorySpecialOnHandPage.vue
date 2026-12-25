@@ -9,6 +9,7 @@ import {
   inventoryReportById,
   type InventoryReportDefinition,
 } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface ClassColumn { code: string; name: string }
 
@@ -196,12 +197,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="special-on-hand-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="special-on-hand-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="special-on-hand-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="special-on-hand-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="special-on-hand-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="special-on-hand-filters">
       <v-card-item>

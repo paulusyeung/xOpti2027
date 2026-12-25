@@ -10,6 +10,7 @@ import {
   outstandingOrdersReportById,
 } from './salesReports'
 import type { InventoryReportDefinition } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface OrderRow {
   rowKind: string
@@ -236,12 +237,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="outstanding-orders-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="outstanding-orders-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="outstanding-orders-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="outstanding-orders-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="outstanding-orders-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="outstanding-orders-filters">
       <v-card-item>

@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface Activity {
   supplierCode: string; from: string; to: string
@@ -55,9 +56,7 @@ async function open(txNumber: string, reprint = false): Promise<void> {
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="supplier-forbidden">
       You do not have permission to view supplier activity.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="supplier-error">
-      {{ error }}
-    </v-alert>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="supplier-error" @dismiss="error = null" />
 
     <div class="d-flex flex-wrap ga-3 mb-4">
       <v-text-field v-model="filters.supplier" label="Supplier code" data-testid="supplier-code"

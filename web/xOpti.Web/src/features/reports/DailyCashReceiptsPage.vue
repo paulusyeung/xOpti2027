@@ -9,6 +9,7 @@ import {
   dailyCashReceiptsReportById,
 } from './salesReports'
 import type { InventoryReportDefinition } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface CashRow {
   rowKind: string
@@ -216,12 +217,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="daily-cash-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="daily-cash-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="daily-cash-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="daily-cash-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="daily-cash-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="daily-cash-filters">
       <v-card-item>

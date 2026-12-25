@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface Line {
   sku: string
@@ -118,9 +119,7 @@ function reprint(): void {
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="purchasing-forbidden">
       You do not have permission to post purchasing documents.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="purchasing-error">
-      {{ error }}
-    </v-alert>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="purchasing-error" @dismiss="error = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-text>

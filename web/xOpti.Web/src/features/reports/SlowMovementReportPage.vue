@@ -10,6 +10,7 @@ import {
   inventoryReportById,
   type InventoryReportDefinition,
 } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface SlowRow {
   sku: string
@@ -209,12 +210,8 @@ watch(filters, () => {
 
 <template>
   <div data-testid="slow-movement-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="slow-movement-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="slow-movement-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="slow-movement-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="slow-movement-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="slow-movement-filters">
       <v-card-item>

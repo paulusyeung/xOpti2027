@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface StaffRow {
   id: string
@@ -347,12 +348,8 @@ onMounted(load)
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="staff-forbidden">
       You do not have permission to administer staff accounts.
     </v-alert>
-    <v-alert v-else-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="staff-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="staff-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-else-if="errorMessage" :message="errorMessage" tone="error" test-id="staff-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="staff-notice" @dismiss="notice = null" />
     <v-alert v-if="resetToken" type="info" variant="tonal" class="mb-4" data-testid="staff-reset-token">
       Reset token: <code>{{ resetToken }}</code>
     </v-alert>

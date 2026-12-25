@@ -6,6 +6,7 @@ import { api } from '@/api/client'
 import { appErrorFromResponse, AppError } from '@/api/problems'
 import { ANALYTICS_DATA_URL } from './config'
 import { mountPivot, type PivotHandle } from './pivot-host'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 // Light/dark WebPivotTable themes, following the JB2026 JobStatsView
 // handling: preset 'default' with a light palette, preset 'dark'
@@ -184,7 +185,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div data-testid="wpt-view">
-    <v-alert v-if="error" type="error" variant="tonal" data-testid="wpt-error">{{ error }}</v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="wpt-error" @dismiss="error = null" />
     <v-progress-linear v-if="loading && !error" indeterminate color="primary" data-testid="wpt-loading" />
     <div ref="host" data-testid="wpt-host" :style="{ height: props.height }" />
   </div>

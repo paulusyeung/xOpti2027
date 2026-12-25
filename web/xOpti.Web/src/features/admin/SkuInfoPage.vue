@@ -4,6 +4,7 @@ import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
 import SkuInfoDialog from './SkuInfoDialog.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface SkuRow {
   sku: string
@@ -104,9 +105,7 @@ function openEdit(row: SkuRow): void {
 
 <template>
   <div data-testid="sku-info-page">
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="sku-info-error">
-      {{ error }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="sku-info-error" @dismiss="error = null" />
 
     <DataGridPanel
       view-id="sku-info"

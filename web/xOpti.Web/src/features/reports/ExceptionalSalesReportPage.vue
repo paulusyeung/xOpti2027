@@ -10,6 +10,7 @@ import {
   exceptionalSalesReportById,
 } from './salesReports'
 import type { InventoryReportDefinition } from './inventoryReports'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface ExceptionalRow {
   rowKind: string
@@ -270,12 +271,8 @@ onMounted(() => {
 
 <template>
   <div data-testid="exceptional-sales-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="exceptional-sales-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="exceptional-sales-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="exceptional-sales-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="exceptional-sales-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="exceptional-sales-filters">
       <v-card-item>

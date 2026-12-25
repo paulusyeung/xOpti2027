@@ -6,6 +6,7 @@ import { getRuntimeConfig } from '@/runtime/config'
 import { pivotFixtureRows } from '@analytics-fixtures'
 import type { WptDataRow } from 'webpivottable'
 import WptPivotView from './WptPivotView.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface AnalyticsField { key: string; label: string; type: string; sensitive: boolean }
 interface AnalyticsView { key: string; name: string; fields: AnalyticsField[] }
@@ -160,10 +161,8 @@ onMounted(async () => {
   <div data-testid="analytics-page">
     <h1 class="text-h5 mb-4">Analytics</h1>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-3"
-      data-testid="analytics-error">{{ error }}</v-alert>
-    <v-alert v-if="notice" type="info" variant="tonal" class="mb-3"
-      data-testid="analytics-notice">{{ notice }}</v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="analytics-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="info" test-id="analytics-notice" @dismiss="notice = null" />
     <v-alert v-if="feed?.stale" type="warning" variant="tonal" class="mb-3"
       data-testid="analytics-stale">
       The read model is stale as of {{ feed.asOf }}. Refresh reporting before relying on this view.

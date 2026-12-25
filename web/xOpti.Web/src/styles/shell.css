@@ -138,6 +138,28 @@
   flex-wrap: wrap;
 }
 
+.app-chat-bubble.v-overlay {
+  top: 84px;
+}
+
+.app-chat-bubble .v-snackbar__wrapper {
+  position: relative;
+  overflow: visible;
+  border-radius: 12px;
+  border-top-right-radius: 0;
+}
+
+.app-chat-bubble .v-snackbar__wrapper::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  background-color: inherit;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
 @media (max-width: 760px) {
   .app-frame {
     padding: 1rem;
@@ -154,5 +176,9 @@
 
   .topbar-actions {
     justify-content: space-between;
+  }
+
+  .app-chat-bubble.v-overlay {
+    top: 156px;
   }
 }

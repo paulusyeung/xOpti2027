@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError, appErrorFromResponse } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface Preferences {
   serialNumber: string
@@ -194,6 +195,7 @@ function message(caught: unknown, fallback: string): string {
   if (caught instanceof AppError) return caught.userMessage
   return caught instanceof Error ? caught.message : fallback
 }
+
 function dateOnly(value: string | null | undefined): string {
   return value ? value.slice(0, 10) : ''
 }
@@ -206,17 +208,13 @@ function systemCountryName(): string {
 
 <template>
   <div data-testid="preference-tab">
-    <v-alert type="info" variant="tonal" density="compact" class="mb-2">
+    <p class="text-caption text-medium-emphasis mb-2">
       Edit the existing preference record. System identifiers and generated counters are read-only.
-    </v-alert>
-    <v-alert v-if="errorMessage" type="error" variant="tonal" density="compact" class="mb-2"
-      data-testid="preference-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" density="compact" class="mb-2"
-      data-testid="preference-notice">
-      {{ notice }}
-    </v-alert>
+    </p>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error"
+      test-id="preference-error" @dismiss="errorMessage = null" />
+    <AppChatBubble v-else-if="notice" :message="notice" tone="success"
+      test-id="preference-notice" @dismiss="notice = null" />
     <v-card variant="outlined">
       <v-card-text class="pa-3">
         <v-expansion-panels variant="accordion" class="mb-2">

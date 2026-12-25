@@ -7,6 +7,7 @@ import PaymentPanel, { type TenderRow } from './PaymentPanel.vue'
 import { requestDocumentPrint } from './print'
 import { normalizeTaxCode, round2, taxFor, tenderOutcome, type TaxRates } from './pricing'
 import type { CashSession, PaymentMethod, PosDocument, PosItem, RefundableInvoice } from './types'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface RefundSelection {
   rowNo: number
@@ -338,12 +339,8 @@ onMounted(async () => {
     <v-alert v-if="forbidden" type="error" variant="tonal" data-testid="pos-refund-forbidden">
       You do not have permission to post refunds.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4" data-testid="pos-refund-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="pos-refund-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="pos-refund-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="pos-refund-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4">
       <v-card-text>

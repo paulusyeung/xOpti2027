@@ -5,6 +5,7 @@ import { appErrorFromResponse } from '@/api/problems'
 import { getRuntimeConfig } from '@/runtime/config'
 import type { WptDataRow } from 'webpivottable'
 import WptPivotView from './WptPivotView.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface OrderInProgressRow {
   customer: string
@@ -225,9 +226,7 @@ onMounted(() => {
 
 <template>
   <div data-testid="order-in-progress-page">
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4" data-testid="order-in-progress-error">
-      {{ errorMessage }}
-    </v-alert>
+    <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error" test-id="order-in-progress-error" @dismiss="errorMessage = null" />
     <v-alert v-if="truncated" type="warning" variant="tonal" class="mb-4" data-testid="order-in-progress-truncated">
       The result reached the {{ rowCap }} row cap. Narrow the date range to see the full period.
     </v-alert>

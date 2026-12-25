@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface InventoryRow {
   sku: string
@@ -355,12 +356,8 @@ async function retire(): Promise<void> {
 
 <template>
   <div data-testid="inventory-coding-page">
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" data-testid="inventory-coding-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" data-testid="inventory-coding-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="inventory-coding-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="inventory-coding-notice" @dismiss="notice = null" />
 
     <DataGridPanel
       view-id="inventory-coding"

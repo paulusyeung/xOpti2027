@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { api } from '@/api/client'
 import { appErrorFromResponse } from '@/api/problems'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface DailyClosingReport {
   id: string
@@ -95,15 +96,10 @@ onBeforeUnmount(revokeReports)
 
 <template>
   <div data-testid="daily-closing-page">
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4"
-      data-testid="daily-closing-error">
-      {{ error }}
-    </v-alert>
-    <v-alert v-if="notice" :type="reports.some((report) => report.error) ? 'warning' : 'success'"
-      variant="tonal" class="mb-4"
-      data-testid="daily-closing-notice">
-      {{ notice }}
-    </v-alert>
+    <AppChatBubble v-if="error" :message="error" tone="error" test-id="daily-closing-error" @dismiss="error = null" />
+    <AppChatBubble v-if="notice" :message="notice"
+      :tone="reports.some((report) => report.error) ? 'warning' : 'success'"
+      test-id="daily-closing-notice" @dismiss="notice = null" />
 
     <v-card variant="outlined" class="mb-4" data-testid="daily-closing-controls">
       <v-card-item>

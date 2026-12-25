@@ -34,6 +34,7 @@ import type {
   OrderTotals,
   TenderLine,
 } from './orderEntry/types'
+import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface SalesDocumentLine {
   rowNo: number
@@ -1173,13 +1174,9 @@ onMounted(async () => {
     <v-alert v-if="forbidden" type="error" variant="tonal" class="mt-3" data-testid="pos-forbidden">
       You do not have permission to take sale orders.
     </v-alert>
-    <v-alert v-else-if="error" type="error" variant="tonal" class="mt-3" data-testid="pos-error">
-      {{ error }}
-    </v-alert>
-    <v-snackbar v-model="noticeOpen" :timeout="4000" color="success" variant="tonal"
-      location="bottom" class="order-notice-snackbar" data-testid="pos-notice">
-      {{ notice }}
-    </v-snackbar>
+    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="pos-error" @dismiss="error = null" />
+    <AppChatBubble v-if="noticeOpen && notice" :message="notice" tone="success"
+      test-id="pos-notice" @dismiss="noticeOpen = false" />
 
     <!-- Header -->
     <v-card variant="outlined" class="mt-3 pa-3">
@@ -1687,8 +1684,4 @@ onMounted(async () => {
   border-radius: 3px;
 }
 
-:deep(.order-notice-snackbar .v-snackbar__content) {
-  text-align: center;
-  width: 100%;
-}
 </style>
