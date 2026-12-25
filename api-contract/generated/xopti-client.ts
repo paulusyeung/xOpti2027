@@ -593,6 +593,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/preferences/transaction-numbers/{prefix}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    prefix: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateTransactionNumberRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounterDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/{sku}/valuation": {
         parameters: {
             query?: never;
@@ -11755,6 +11796,7 @@ export interface components {
             nextNumber: number | string;
             description: string;
             value: null | string;
+            remarks: null | string;
         };
         CountRowError: {
             /** Format: int32 */
@@ -13412,6 +13454,29 @@ export interface components {
             userPostalCode?: null | string;
             userCountryCode?: null | string;
             userCountryName?: null | string;
+            /** Format: int32 */
+            numberOfUser?: number | string;
+            branchNumber?: string;
+            /** Format: date-time */
+            dateOfInstallation?: null | string;
+            userContactPerson?: null | string;
+            /** Format: int32 */
+            ownerCityCode?: null | number | string;
+            ownerCityName?: null | string;
+            ownerProvince?: null | string;
+            ownerPostalCode?: null | string;
+            ownerCountry?: null | string;
+            ownerCountryName?: null | string;
+            ownerContactPerson?: null | string;
+            countryCode?: null | string;
+            /** Format: date-time */
+            fiscalPeriod?: null | string;
+            /** Format: date-time */
+            currentMonth?: null | string;
+            /** Format: int32 */
+            nextInvtSku?: number | string;
+            /** Format: int32 */
+            nextSalesOrderNumber?: number | string;
         };
         PreferenceSettingsDto: {
             preferences: components["schemas"]["PreferencesDto"];
@@ -15081,6 +15146,21 @@ export interface components {
             userProvince?: null | string;
             userPostalCode?: null | string;
             userCountryCode?: null | string;
+            userContactPerson?: null | string;
+            /** Format: int32 */
+            ownerCityCode?: null | number | string;
+            ownerProvince?: null | string;
+            ownerPostalCode?: null | string;
+            ownerCountry?: null | string;
+            ownerContactPerson?: null | string;
+        };
+        UpdateTransactionNumberRequest: {
+            /** Format: int32 */
+            nextNumber: number | string;
+            description: string;
+            value: null | string;
+            remarks: null | string;
+            reason: string;
         };
         UpdateSkuRequest: {
             name: string;

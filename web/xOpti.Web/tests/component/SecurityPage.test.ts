@@ -72,6 +72,10 @@ describe('SecurityPage', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="security-rbac-page"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="security-tab-rbac"]').text()).toContain('RBAC')
+    expect(wrapper.find('[data-testid="security-tab-transaction-numbers"]').text())
+      .toContain('Transaction Numbers')
+    expect(wrapper.find('[data-testid="security-tab-preference"]').text()).toContain('Preference')
     expect(calls.some((url) => url.includes('/admin/staff/options'))).toBe(true)
     expect(calls.some((url) => url.includes('/admin/staff/directory'))).toBe(true)
 

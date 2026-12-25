@@ -24,6 +24,12 @@ public sealed class EfPreferencesStore(XOptiDbContext context) : IPreferencesSto
                 .Select(entry => new { entry.CityName, entry.CountryCode })
                 .FirstOrDefaultAsync(ct)
             : null;
+        var ownerCity = row.OwnerCityCode is { } ownerCode
+            ? await context.Cities.AsNoTracking()
+                .Where(entry => entry.Code == ownerCode)
+                .Select(entry => new { entry.CityName, entry.CountryCode })
+                .FirstOrDefaultAsync(ct)
+            : null;
         var countryCode = string.IsNullOrWhiteSpace(row.UserCountryCode)
             ? city?.CountryCode
             : row.UserCountryCode;
@@ -34,7 +40,18 @@ public sealed class EfPreferencesStore(XOptiDbContext context) : IPreferencesSto
                 .Select(entry => (string?)entry.CountryName)
                 .FirstOrDefaultAsync(ct);
 
-        return Map(row, city?.CityName, countryCode, countryName);
+        var ownerCountryCode = string.IsNullOrWhiteSpace(row.OwnerCountry)
+            ? ownerCity?.CountryCode
+            : row.OwnerCountry;
+        var ownerCountryName = string.IsNullOrWhiteSpace(ownerCountryCode)
+            ? null
+            : await context.Countries.AsNoTracking()
+                .Where(entry => entry.CountryCode == ownerCountryCode)
+                .Select(entry => (string?)entry.CountryName)
+                .FirstOrDefaultAsync(ct);
+
+        return Map(row, city?.CityName, countryCode, countryName,
+            ownerCity?.CityName, ownerCountryCode, ownerCountryName);
     }
 
     public async Task UpdateAsync(PreferencesDto preferences, CancellationToken ct)
@@ -65,10 +82,16 @@ public sealed class EfPreferencesStore(XOptiDbContext context) : IPreferencesSto
         row.UserCountryCode = preferences.UserCountryCode;
         row.UserPhone = preferences.UserPhone;
         row.UserFax = preferences.UserFax;
+        row.UserContactPerson = preferences.UserContactPerson;
         row.OwnerName = preferences.OwnerName;
         row.OwnerAddress = preferences.OwnerAddress;
+        row.OwnerCityCode = preferences.OwnerCityCode;
+        row.OwnerProvince = preferences.OwnerProvince;
+        row.OwnerPostalCode = preferences.OwnerPostalCode;
+        row.OwnerCountry = preferences.OwnerCountry;
         row.OwnerPhone = preferences.OwnerPhone;
         row.OwnerFax = preferences.OwnerFax;
+        row.OwnerContactPerson = preferences.OwnerContactPerson;
         row.GstNumber = preferences.GstNumber ?? string.Empty;
         row.PstNumber = preferences.PstNumber ?? string.Empty;
         row.TaxARate = preferences.TaxARate;
@@ -79,15 +102,42 @@ public sealed class EfPreferencesStore(XOptiDbContext context) : IPreferencesSto
     public async Task<IReadOnlyList<CounterDto>> GetCountersAsync(CancellationToken ct) =>
         await context.PrefTxNumbers.AsNoTracking()
             .OrderBy(row => row.TxPrefix)
-            .Select(row => new CounterDto(row.TxPrefix, row.TxNextNumber, row.Description, row.Value))
+            .Select(row => new CounterDto(
+                row.TxPrefix, row.TxNextNumber, row.Description, row.Value, row.Remarks))
             .ToListAsync(ct);
 
+    public async Task<CounterDto?> UpdateCounterAsync(
+        string prefix, int nextNumber, string description, string? value, string? remarks,
+        CancellationToken ct)
+    {
+        var updated = await context.PrefTxNumbers
+            .Where(row => row.TxPrefix == prefix && row.TxNextNumber <= nextNumber)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(row => row.TxNextNumber, nextNumber)
+                .SetProperty(row => row.Description, description)
+                .SetProperty(row => row.Value, value)
+                .SetProperty(row => row.Remarks, remarks), ct);
+
+        if (updated == 0) return null;
+
+        return await context.PrefTxNumbers.AsNoTracking()
+            .Where(row => row.TxPrefix == prefix)
+            .Select(row => new CounterDto(
+                row.TxPrefix, row.TxNextNumber, row.Description, row.Value, row.Remarks))
+            .SingleOrDefaultAsync(ct);
+    }
+
     private static PreferencesDto Map(
-        Preference row, string? cityName, string? countryCode, string? countryName) => new(
+        Preference row, string? cityName, string? countryCode, string? countryName,
+        string? ownerCityName, string? ownerCountryCode, string? ownerCountryName) => new(
         row.SerialNumber, row.Platform, row.ProductName, row.UserName, row.UserAddress,
         row.OwnerName, row.OwnerAddress, row.GstNumber, row.PstNumber,
         row.TaxARate, row.TaxBRate, row.NextInvoiceNumber, row.NextInvtControlNumber,
         row.UserPhone, row.UserFax, row.OwnerPhone, row.OwnerFax,
         row.UserCityCode, cityName, row.UserProvince, row.UserPostalCode,
-        countryCode, countryName);
+        countryCode, countryName, row.NumberOfUser, row.BranchNumber,
+        row.DateOfInstallation, row.UserContactPerson, row.OwnerCityCode, ownerCityName,
+        row.OwnerProvince, row.OwnerPostalCode, ownerCountryCode, ownerCountryName,
+        row.OwnerContactPerson, row.CountryCode, row.FiscalPeriod, row.CurrentMonth,
+        row.NextInvtSku, row.NextSalesOrderNumber);
 }

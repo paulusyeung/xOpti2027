@@ -166,6 +166,8 @@ public class Preference
 
     public string ProductName { get; set; } = string.Empty;
 
+    public DateTime? DateOfInstallation { get; set; }
+
     public string UserName { get; set; } = string.Empty;
 
     public string? UserAddress { get; set; }
@@ -182,13 +184,25 @@ public class Preference
 
     public string? UserFax { get; set; }
 
+    public string? UserContactPerson { get; set; }
+
     public string OwnerName { get; set; } = string.Empty;
 
     public string? OwnerAddress { get; set; }
 
+    public int? OwnerCityCode { get; set; }
+
+    public string? OwnerProvince { get; set; }
+
+    public string? OwnerPostalCode { get; set; }
+
+    public string? OwnerCountry { get; set; }
+
     public string? OwnerPhone { get; set; }
 
     public string? OwnerFax { get; set; }
+
+    public string? OwnerContactPerson { get; set; }
 
     public string? GstNumber { get; set; }
 
@@ -197,6 +211,12 @@ public class Preference
     public double TaxARate { get; set; }
 
     public double TaxBRate { get; set; }
+
+    public string? CountryCode { get; set; }
+
+    public DateTime? FiscalPeriod { get; set; }
+
+    public DateTime? CurrentMonth { get; set; }
 
     public int NextInvoiceNumber { get; set; }
 
@@ -220,4 +240,6 @@ public class PrefTxNumber
     public string Description { get; set; } = string.Empty;
 
     public string? Value { get; set; }
+
+    public string? Remarks { get; set; }
 }

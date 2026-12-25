@@ -501,6 +501,45 @@
         }
       }
     },
+    "/api/v1/admin/preferences/transaction-numbers/{prefix}": {
+      "put": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTransactionNumberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/{sku}/valuation": {
       "get": {
         "tags": [
@@ -13977,7 +14016,8 @@
           "prefix",
           "nextNumber",
           "description",
-          "value"
+          "value",
+          "remarks"
         ],
         "type": "object",
         "properties": {
@@ -13996,6 +14036,12 @@
             "type": "string"
           },
           "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "remarks": {
             "type": [
               "null",
               "string"
@@ -21950,6 +21996,111 @@
               "null",
               "string"
             ]
+          },
+          "numberOfUser": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "branchNumber": {
+            "type": "string"
+          },
+          "dateOfInstallation": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "userContactPerson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerCityCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ownerCityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerProvince": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerPostalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerCountry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerCountryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerContactPerson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fiscalPeriod": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "currentMonth": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextInvtSku": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nextSalesOrderNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -29511,6 +29662,83 @@
               "null",
               "string"
             ]
+          },
+          "userContactPerson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerCityCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ownerProvince": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerPostalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerCountry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerContactPerson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UpdateTransactionNumberRequest": {
+        "required": [
+          "nextNumber",
+          "description",
+          "value",
+          "remarks",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "nextNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "description": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "remarks": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },

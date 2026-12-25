@@ -394,12 +394,27 @@ public static class Endpoints
                 request.TaxARate, request.TaxBRate, request.Reason,
                 request.UserPhone, request.UserFax, request.OwnerPhone, request.OwnerFax,
                 request.UserCityCode, request.UserProvince,
-                request.UserPostalCode, request.UserCountryCode),
+                request.UserPostalCode, request.UserCountryCode,
+                request.UserContactPerson, request.OwnerCityCode, request.OwnerProvince,
+                request.OwnerPostalCode, request.OwnerCountry, request.OwnerContactPerson),
                 cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<PreferencesDto>();
+
+        v1.MapPut("/admin/preferences/transaction-numbers/{prefix}", async (
+            string prefix, UpdateTransactionNumberRequest request,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new UpdateTransactionNumberCommand(
+                prefix, request.NextNumber, request.Description, request.Value,
+                request.Remarks, request.Reason),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<CounterDto>();
 
         v1.MapGet("/inventory/{sku}/valuation", async (
             string sku, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -4538,7 +4553,13 @@ public sealed record UpdatePreferencesRequest(
     string? UserPhone = null, string? UserFax = null,
     string? OwnerPhone = null, string? OwnerFax = null,
     int? UserCityCode = null, string? UserProvince = null,
-    string? UserPostalCode = null, string? UserCountryCode = null);
+    string? UserPostalCode = null, string? UserCountryCode = null,
+    string? UserContactPerson = null, int? OwnerCityCode = null,
+    string? OwnerProvince = null, string? OwnerPostalCode = null,
+    string? OwnerCountry = null, string? OwnerContactPerson = null);
+
+public sealed record UpdateTransactionNumberRequest(
+    int NextNumber, string Description, string? Value, string? Remarks, string Reason);
 
 public sealed record SetPricesRequest(
     decimal? RetailPrice, decimal? LeastSellingPrice, decimal? RetailMarkdownAmount,

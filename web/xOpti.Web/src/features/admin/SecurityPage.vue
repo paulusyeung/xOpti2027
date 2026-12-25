@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { AppError, appErrorFromResponse } from '@/api/problems'
 import { buildMenuAccessTree, type MenuAccessNode } from '@/router/nav'
+import PreferencesTab from './PreferencesTab.vue'
+import TransactionNumbersTab from './TransactionNumbersTab.vue'
 
 interface JobTitleOption {
   code: string
@@ -31,6 +33,7 @@ interface MenuAccessPolicy {
 type EditMode = 'job-title' | 'staff'
 
 const treeItems = buildMenuAccessTree()
+const tab = ref<'rbac' | 'transaction-numbers' | 'preference'>('rbac')
 const loading = ref(true)
 const loadingPolicy = ref(false)
 const saving = ref(false)
@@ -317,108 +320,131 @@ function friendlyError(caught: unknown, fallback: string): string {
 </script>
 
 <template>
-  <div data-testid="security-rbac-page">
-    <v-alert type="info" variant="tonal" class="mb-4">
-      Menu access is controlled by staff-specific settings first, then by the
-      staff member’s Job Title. If neither has a saved policy, all menu items are allowed.
-      API permissions continue to enforce server-side authorization.
-    </v-alert>
-    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4"
-      data-testid="security-error">
-      {{ errorMessage }}
-    </v-alert>
-    <v-alert v-if="savedMessage" type="success" variant="tonal" class="mb-4"
-      data-testid="security-notice">
-      {{ savedMessage }}
-    </v-alert>
+  <section class="security-settings" data-testid="security-settings-page">
+    <v-tabs v-model="tab" color="primary" aria-label="Security preference sections">
+      <v-tab value="rbac" data-testid="security-tab-rbac">RBAC</v-tab>
+      <v-tab value="transaction-numbers" data-testid="security-tab-transaction-numbers">
+        Transaction Numbers
+      </v-tab>
+      <v-tab value="preference" data-testid="security-tab-preference">Preference</v-tab>
+    </v-tabs>
+    <v-window v-model="tab" class="pt-4">
+      <v-window-item value="rbac">
+        <div data-testid="security-rbac-page">
+          <v-alert type="info" variant="tonal" class="mb-4">
+            Menu access is controlled by staff-specific settings first, then by the
+            staff member’s Job Title. If neither has a saved policy, all menu items are allowed.
+            API permissions continue to enforce server-side authorization.
+          </v-alert>
+          <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4"
+            data-testid="security-error">
+            {{ errorMessage }}
+          </v-alert>
+          <v-alert v-if="savedMessage" type="success" variant="tonal" class="mb-4"
+            data-testid="security-notice">
+            {{ savedMessage }}
+          </v-alert>
 
-    <v-row>
-      <v-col cols="12" md="4">
-        <v-card variant="outlined" data-testid="security-selectors">
-          <v-card-title>Assign menu access</v-card-title>
-          <v-card-text class="d-flex flex-column ga-4">
-            <div class="d-flex align-center ga-2">
-              <v-select v-model="selectedJobTitle" :items="jobTitles" item-title="name"
-                item-value="code" label="Job Title (Role)" density="compact"
-                variant="outlined" hide-details clearable :loading="loading"
-                data-testid="security-job-title" />
-              <v-btn icon="mdi-pencil" variant="tonal" color="primary"
-                :disabled="!selectedJobTitle || loading" :loading="loadingPolicy && mode === 'job-title'"
-                aria-label="Edit job-title access" data-testid="security-edit-job-title"
-                @click="editJobTitleAccess" />
-            </div>
+          <v-row>
+            <v-col cols="12" md="4">
+              <v-card variant="outlined" data-testid="security-selectors">
+                <v-card-title>Assign menu access</v-card-title>
+                <v-card-text class="d-flex flex-column ga-4">
+                  <div class="d-flex align-center ga-2">
+                    <v-select v-model="selectedJobTitle" :items="jobTitles" item-title="name"
+                      item-value="code" label="Job Title (Role)" density="compact"
+                      variant="outlined" hide-details clearable :loading="loading"
+                      data-testid="security-job-title" />
+                    <v-btn icon="mdi-pencil" variant="tonal" color="primary"
+                      :disabled="!selectedJobTitle || loading" :loading="loadingPolicy && mode === 'job-title'"
+                      aria-label="Edit job-title access" data-testid="security-edit-job-title"
+                      @click="editJobTitleAccess" />
+                  </div>
 
-            <div class="d-flex align-center ga-2">
-              <v-autocomplete v-model="selectedStaffCode" :items="staffForJobTitle"
-                item-title="label" item-value="code" label="Staff override"
-                density="compact" variant="outlined" hide-details clearable
-                :disabled="!selectedJobTitle" :loading="loading"
-                data-testid="security-staff" />
-              <v-btn icon="mdi-pencil" variant="tonal" color="primary"
-                :disabled="!selectedStaffCode || loading" :loading="loadingPolicy && mode === 'staff'"
-                aria-label="Edit staff access" data-testid="security-edit-staff"
-                @click="editStaffAccess" />
-            </div>
-            <v-alert v-if="selectedJobTitle && staffForJobTitle.length === 0"
-              type="warning" variant="tonal" density="compact" data-testid="security-no-staff">
-              No staff are assigned to this job title.
-            </v-alert>
-            <p class="text-caption text-medium-emphasis mb-0">
-              Staff members are grouped by their Job Title code. A staff-specific policy overrides
-              the job-title policy.
-            </p>
-          </v-card-text>
-        </v-card>
-      </v-col>
+                  <div class="d-flex align-center ga-2">
+                    <v-autocomplete v-model="selectedStaffCode" :items="staffForJobTitle"
+                      item-title="label" item-value="code" label="Staff override"
+                      density="compact" variant="outlined" hide-details clearable
+                      :disabled="!selectedJobTitle" :loading="loading"
+                      data-testid="security-staff" />
+                    <v-btn icon="mdi-pencil" variant="tonal" color="primary"
+                      :disabled="!selectedStaffCode || loading" :loading="loadingPolicy && mode === 'staff'"
+                      aria-label="Edit staff access" data-testid="security-edit-staff"
+                      @click="editStaffAccess" />
+                  </div>
+                  <v-alert v-if="selectedJobTitle && staffForJobTitle.length === 0"
+                    type="warning" variant="tonal" density="compact" data-testid="security-no-staff">
+                    No staff are assigned to this job title.
+                  </v-alert>
+                  <p class="text-caption text-medium-emphasis mb-0">
+                    Staff members are grouped by their Job Title code. A staff-specific policy overrides
+                    the job-title policy.
+                  </p>
+                </v-card-text>
+              </v-card>
+            </v-col>
 
-      <v-col cols="12" md="8">
-        <v-card variant="outlined" class="security-editor" data-testid="security-editor">
-          <v-card-text class="d-flex flex-column ga-3">
-            <div class="d-flex align-center flex-wrap ga-2">
-              <div>
-                <div class="text-subtitle-1 font-weight-medium">Menu access</div>
-                <div v-if="mode" class="text-caption text-medium-emphasis">
-                  {{ editingLabel }} · {{ sourceLabel }}
-                </div>
-              </div>
-              <v-spacer />
-              <v-btn variant="tonal" :disabled="!mode" data-testid="security-toggle-all"
-                @click="toggleAll">
-                {{ allSelected ? 'Deselect all' : 'Select all' }}
-              </v-btn>
-              <v-btn prepend-icon="mdi-refresh" variant="tonal" :disabled="!mode || loadingPolicy"
-                data-testid="security-reset" @click="resetEditor">
-                Reset
-              </v-btn>
-              <v-btn v-if="mode && policyConfigured" variant="tonal" color="warning"
-                :loading="clearing" :disabled="saving" data-testid="security-clear-policy"
-                @click="clearPolicy">
-                {{ mode === 'staff' ? 'Use Job Title' : 'Use Default' }}
-              </v-btn>
-              <v-btn color="primary" :loading="saving" :disabled="!mode || loadingPolicy"
-                data-testid="security-save" @click="save">
-                Save
-              </v-btn>
-            </div>
+            <v-col cols="12" md="8">
+              <v-card variant="outlined" class="security-editor" data-testid="security-editor">
+                <v-card-text class="d-flex flex-column ga-3">
+                  <div class="d-flex align-center flex-wrap ga-2">
+                    <div>
+                      <div class="text-subtitle-1 font-weight-medium">Menu access</div>
+                      <div v-if="mode" class="text-caption text-medium-emphasis">
+                        {{ editingLabel }} · {{ sourceLabel }}
+                      </div>
+                    </div>
+                    <v-spacer />
+                    <v-btn variant="tonal" :disabled="!mode" data-testid="security-toggle-all"
+                      @click="toggleAll">
+                      {{ allSelected ? 'Deselect all' : 'Select all' }}
+                    </v-btn>
+                    <v-btn prepend-icon="mdi-refresh" variant="tonal" :disabled="!mode || loadingPolicy"
+                      data-testid="security-reset" @click="resetEditor">
+                      Reset
+                    </v-btn>
+                    <v-btn v-if="mode && policyConfigured" variant="tonal" color="warning"
+                      :loading="clearing" :disabled="saving" data-testid="security-clear-policy"
+                      @click="clearPolicy">
+                      {{ mode === 'staff' ? 'Use Job Title' : 'Use Default' }}
+                    </v-btn>
+                    <v-btn color="primary" :loading="saving" :disabled="!mode || loadingPolicy"
+                      data-testid="security-save" @click="save">
+                      Save
+                    </v-btn>
+                  </div>
 
-            <div v-if="mode" class="security-tree" data-testid="security-menu-tree">
-              <v-treeview v-model="selectedIds" :items="treeItems" item-title="title"
-                item-value="id" selectable select-strategy="classic" open-all density="compact" />
-            </div>
-            <div v-else class="security-empty">
-              <v-icon icon="mdi-shield-key-outline" size="42" class="mb-2" />
-              <p class="text-body-2 text-medium-emphasis mb-0">
-                Select a Job Title or a staff member, then select the pencil button to edit access.
-              </p>
-            </div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
-  </div>
+                  <div v-if="mode" class="security-tree" data-testid="security-menu-tree">
+                    <v-treeview v-model="selectedIds" :items="treeItems" item-title="title"
+                      item-value="id" selectable select-strategy="classic" open-all density="compact" />
+                  </div>
+                  <div v-else class="security-empty">
+                    <v-icon icon="mdi-shield-key-outline" size="42" class="mb-2" />
+                    <p class="text-body-2 text-medium-emphasis mb-0">
+                      Select a Job Title or a staff member, then select the pencil button to edit access.
+                    </p>
+                  </div>
+                </v-card-text>
+              </v-card>
+            </v-col>
+          </v-row>
+        </div>
+      </v-window-item>
+      <v-window-item value="transaction-numbers">
+        <TransactionNumbersTab />
+      </v-window-item>
+      <v-window-item value="preference">
+        <PreferencesTab />
+      </v-window-item>
+    </v-window>
+  </section>
 </template>
 
 <style scoped>
+.security-settings {
+  width: 100%;
+}
+
 .security-editor {
   min-height: 360px;
 }

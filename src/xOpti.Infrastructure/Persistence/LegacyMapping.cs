@@ -282,6 +282,7 @@ public static class LegacyMapping
             e.Property(x => x.SerialNumber).HasColumnName("serial_number");
             e.Property(x => x.Platform).HasColumnName("platform");
             e.Property(x => x.ProductName).HasColumnName("product_name");
+            e.Property(x => x.DateOfInstallation).HasColumnName("date_of_installation");
             e.Property(x => x.UserName).HasColumnName("user_name");
             e.Property(x => x.OwnerName).HasColumnName("owner_name");
             e.Property(x => x.UserAddress).HasColumnName("user_address");
@@ -291,13 +292,22 @@ public static class LegacyMapping
             e.Property(x => x.UserCountryCode).HasColumnName("user_country");
             e.Property(x => x.UserPhone).HasColumnName("user_phone");
             e.Property(x => x.UserFax).HasColumnName("user_fax");
+            e.Property(x => x.UserContactPerson).HasColumnName("user_contact_person");
             e.Property(x => x.OwnerAddress).HasColumnName("owner_address");
+            e.Property(x => x.OwnerCityCode).HasColumnName("owner_city");
+            e.Property(x => x.OwnerProvince).HasColumnName("owner_province");
+            e.Property(x => x.OwnerPostalCode).HasColumnName("owner_postal_code");
+            e.Property(x => x.OwnerCountry).HasColumnName("owner_country");
             e.Property(x => x.OwnerPhone).HasColumnName("owner_phone");
             e.Property(x => x.OwnerFax).HasColumnName("owner_fax");
+            e.Property(x => x.OwnerContactPerson).HasColumnName("owner_contact_person");
             e.Property(x => x.GstNumber).HasColumnName("gst_number");
             e.Property(x => x.PstNumber).HasColumnName("pst_number");
             e.Property(x => x.TaxARate).HasColumnName("tax_a_rate");
             e.Property(x => x.TaxBRate).HasColumnName("tax_b_rate");
+            e.Property(x => x.CountryCode).HasColumnName("country_code");
+            e.Property(x => x.FiscalPeriod).HasColumnName("fiscal_period");
+            e.Property(x => x.CurrentMonth).HasColumnName("current_month");
             e.Property(x => x.NextInvtControlNumber).HasColumnName("next_invt_control_number");
             e.Property(x => x.NumberOfUser).HasColumnName("number_of_user");
             e.Property(x => x.BranchNumber).HasColumnName("branch_number");
@@ -314,6 +324,7 @@ public static class LegacyMapping
             e.Property(x => x.TxNextNumber).HasColumnName("tx_next_number");
             e.Property(x => x.Description).HasColumnName("description");
             e.Property(x => x.Value).HasColumnName("value");
+            e.Property(x => x.Remarks).HasColumnName("remarks");
         });
 
         mb.Entity<Identity.LegacyStaffRow>(e =>

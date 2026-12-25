@@ -80,6 +80,12 @@ public sealed class PreferencesAndImportTests(ApiPostgresFixture fixture)
             userProvince = "BC",
             userPostalCode = "V6E 1B2",
             userCountryCode = "CA",
+            userContactPerson = "Business contact",
+            ownerCityCode = 999,
+            ownerProvince = "BC",
+            ownerPostalCode = "V6E 1B2",
+            ownerCountry = "CA",
+            ownerContactPerson = "Owner contact",
             taxARate = 6.0,
             taxBRate = 8.0,
             reason = "rate change",
@@ -90,6 +96,11 @@ public sealed class PreferencesAndImportTests(ApiPostgresFixture fixture)
         Assert.Equal("(604) 111-2222", updated.GetProperty("userPhone").GetString());
         Assert.Equal("(604) 333-4444", updated.GetProperty("userFax").GetString());
         Assert.Equal(999, updated.GetProperty("userCityCode").GetInt32());
+        Assert.Equal("Business contact", updated.GetProperty("userContactPerson").GetString());
+        Assert.Equal(999, updated.GetProperty("ownerCityCode").GetInt32());
+        Assert.Equal("BC", updated.GetProperty("ownerProvince").GetString());
+        Assert.Equal("CA", updated.GetProperty("ownerCountry").GetString());
+        Assert.Equal("Owner contact", updated.GetProperty("ownerContactPerson").GetString());
 
         var reread = (await BodyAsync(await manager.GetAsync("/api/v1/admin/preferences")))
             .GetProperty("preferences");
@@ -103,6 +114,55 @@ public sealed class PreferencesAndImportTests(ApiPostgresFixture fixture)
                 row.Action == "preference.update" && row.Details!.Contains("rate change")));
             Assert.Equal(13, await context.PrefTxNumbers.CountAsync());
         }
+    }
+
+    [Fact]
+    public async Task TransactionNumber_UpdateEditsExistingFamily_AuditsAndCannotMoveBackwards()
+    {
+        await SeedAsync();
+        using var manager = await ManagerAsync();
+        int nextNumber;
+        await using (var counterContext = fixture.NewContext())
+        {
+            nextNumber = (await counterContext.PrefTxNumbers.SingleAsync(row => row.TxPrefix == "RC"))
+                .TxNextNumber + 25;
+        }
+
+        var update = await manager.PutAsync("/api/v1/admin/preferences/transaction-numbers/RC", new
+        {
+            nextNumber,
+            description = "Retail invoice",
+            value = "+ve",
+            remarks = "invoice flow",
+            reason = "align invoice sequence",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var body = await BodyAsync(update);
+        Assert.Equal("RC", body.GetProperty("prefix").GetString());
+        Assert.Equal(nextNumber, body.GetProperty("nextNumber").GetInt32());
+        Assert.Equal("Retail invoice", body.GetProperty("description").GetString());
+        Assert.Equal("invoice flow", body.GetProperty("remarks").GetString());
+
+        var backwards = await manager.PutAsync("/api/v1/admin/preferences/transaction-numbers/RC", new
+        {
+            nextNumber = nextNumber - 1,
+            description = "Retail invoice",
+            value = "+ve",
+            remarks = "invoice flow",
+            reason = "try lower sequence",
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, backwards.StatusCode);
+
+        await using var context = fixture.NewContext();
+        var counter = await context.PrefTxNumbers.SingleAsync(row => row.TxPrefix == "RC");
+        Assert.Equal(nextNumber, counter.TxNextNumber);
+        Assert.Equal("Retail invoice", counter.Description);
+        Assert.Equal("invoice flow", counter.Remarks);
+        Assert.True(await context.AuditLogs.AnyAsync(row =>
+            row.Action == "transaction-number.update"
+            && row.EntityId == "RC"
+            && row.Details!.Contains("align invoice sequence")));
     }
 
     [Fact]

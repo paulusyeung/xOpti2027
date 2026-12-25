@@ -2741,6 +2741,10 @@ namespace xOpti.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("value");
 
+                    b.Property<string>("Remarks")
+                        .HasColumnType("text")
+                        .HasColumnName("remarks");
+
                     b.HasKey("TxPrefix")
                         .HasName("pk_pref_tx_number");
 
@@ -2752,6 +2756,22 @@ namespace xOpti.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("xOpti.Infrastructure.Persistence.Entities.Preference", b =>
                 {
+                    b.Property<string>("CountryCode")
+                        .HasColumnType("text")
+                        .HasColumnName("country_code");
+
+                    b.Property<DateTime?>("CurrentMonth")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("current_month");
+
+                    b.Property<DateTime?>("DateOfInstallation")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("date_of_installation");
+
+                    b.Property<DateTime?>("FiscalPeriod")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fiscal_period");
+
                     b.Property<string>("SerialNumber")
                         .HasColumnType("text")
                         .HasColumnName("serial_number");
@@ -2789,10 +2809,38 @@ namespace xOpti.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("owner_address");
 
+                    b.Property<int?>("OwnerCityCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("owner_city");
+
+                    b.Property<string>("OwnerContactPerson")
+                        .HasColumnType("text")
+                        .HasColumnName("owner_contact_person");
+
+                    b.Property<string>("OwnerCountry")
+                        .HasColumnType("text")
+                        .HasColumnName("owner_country");
+
+                    b.Property<string>("OwnerFax")
+                        .HasColumnType("text")
+                        .HasColumnName("owner_fax");
+
                     b.Property<string>("OwnerName")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("owner_name");
+
+                    b.Property<string>("OwnerPhone")
+                        .HasColumnType("text")
+                        .HasColumnName("owner_phone");
+
+                    b.Property<string>("OwnerPostalCode")
+                        .HasColumnType("text")
+                        .HasColumnName("owner_postal_code");
+
+                    b.Property<string>("OwnerProvince")
+                        .HasColumnType("text")
+                        .HasColumnName("owner_province");
 
                     b.Property<string>("Platform")
                         .IsRequired()
@@ -2820,10 +2868,38 @@ namespace xOpti.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("user_address");
 
+                    b.Property<int?>("UserCityCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_city");
+
+                    b.Property<string>("UserContactPerson")
+                        .HasColumnType("text")
+                        .HasColumnName("user_contact_person");
+
+                    b.Property<string>("UserCountryCode")
+                        .HasColumnType("text")
+                        .HasColumnName("user_country");
+
+                    b.Property<string>("UserFax")
+                        .HasColumnType("text")
+                        .HasColumnName("user_fax");
+
                     b.Property<string>("UserName")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("user_name");
+
+                    b.Property<string>("UserPhone")
+                        .HasColumnType("text")
+                        .HasColumnName("user_phone");
+
+                    b.Property<string>("UserPostalCode")
+                        .HasColumnType("text")
+                        .HasColumnName("user_postal_code");
+
+                    b.Property<string>("UserProvince")
+                        .HasColumnType("text")
+                        .HasColumnName("user_province");
 
                     b.HasKey("SerialNumber")
                         .HasName("pk_preference");
