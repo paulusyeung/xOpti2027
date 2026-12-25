@@ -77,6 +77,18 @@ builder.Services
         // authentication handlers; return problem documents instead.
         options.Events = new CookieAuthenticationEvents
         {
+            OnSigningIn = context =>
+            {
+                if (context.Properties.IsPersistent)
+                {
+                    // Remember-me cookies have a fixed 10-hour lifetime. Default
+                    // session cookies retain the standard sliding idle timeout.
+                    context.Properties.ExpiresUtc = DateTimeOffset.UtcNow.AddHours(10);
+                    context.Properties.AllowRefresh = false;
+                }
+
+                return Task.CompletedTask;
+            },
             // Reject a cookie when the security stamp changed (role, branch,
             // disable, force-reset) or the account was disabled. This makes
             // administrative changes take effect on the next request.

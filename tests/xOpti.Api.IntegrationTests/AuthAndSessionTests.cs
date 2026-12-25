@@ -37,6 +37,7 @@ public sealed class AuthAndSessionTests(ApiPostgresFixture _fixture)
         Assert.NotNull(outcome.RawSessionCookie);
         Assert.Contains("httponly", outcome.RawSessionCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", outcome.RawSessionCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("expires=", outcome.RawSessionCookie, StringComparison.OrdinalIgnoreCase);
 
         // Subsequent authenticated call succeeds with the session cookie.
         var branches = await client.GetAsync("/api/v1/branches");
@@ -45,6 +46,33 @@ public sealed class AuthAndSessionTests(ApiPostgresFixture _fixture)
         // No secret material in the sign-in body.
         Assert.DoesNotContain("xopti.session", outcome.Body);
         Assert.DoesNotContain("Test#Passw0rd1!", outcome.Body);
+    }
+
+    [Fact]
+    public async Task KeepSignedIn_IssuesPersistentCookieWithTenHourExpiration()
+    {
+        var factory = new XOptiApiFactory(_fixture);
+        var client = new TestClient(factory);
+        await client.FetchCsrfTokenAsync();
+        var startedAt = DateTimeOffset.UtcNow;
+
+        var outcome = await client.SignInAsync(
+            "manager", "Test#Passw0rd1!", keepSignedIn: true);
+
+        Assert.Equal(HttpStatusCode.OK, outcome.Status);
+        Assert.NotNull(outcome.RawSessionCookie);
+        var expiresAttribute = outcome.RawSessionCookie!
+            .Split(';')
+            .Select(part => part.Trim())
+            .Single(part => part.StartsWith("expires=", StringComparison.OrdinalIgnoreCase));
+        var expiresAt = DateTimeOffset.Parse(
+            expiresAttribute["expires=".Length..],
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.InRange(
+            expiresAt,
+            startedAt.AddHours(10).AddMinutes(-1),
+            startedAt.AddHours(10).AddMinutes(1));
     }
 
     [Fact]

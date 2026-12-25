@@ -13,6 +13,7 @@ const emit = defineEmits<{ 'signed-in': [outcome: SignInOutcome] }>()
 const session = useSessionStore()
 const username = ref(props.initialUsername)
 const password = ref('')
+const keepSignedIn = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
 const usernameError = ref<string[]>([])
@@ -31,7 +32,11 @@ async function submit(): Promise<void> {
   passwordError.value = []
   submitting.value = true
   try {
-    const outcome = await session.signIn(username.value.trim(), password.value)
+    const outcome = await session.signIn(
+      username.value.trim(),
+      password.value,
+      keepSignedIn.value,
+    )
     password.value = ''
     emit('signed-in', outcome)
   } catch (error) {
@@ -83,6 +88,15 @@ async function submit(): Promise<void> {
         :error-messages="passwordError"
         :disabled="submitting"
         required
+      />
+      <v-checkbox
+        v-model="keepSignedIn"
+        label="Keep me signed in for 10 hours"
+        density="compact"
+        hide-details
+        class="mb-3"
+        :disabled="submitting"
+        data-testid="sign-in-keep-signed-in"
       />
       <v-btn type="submit" color="primary" block :loading="submitting" data-testid="sign-in-submit">
         {{ submitLabel }}

@@ -112,6 +112,18 @@ describe('session store', () => {
     expect(session.identity?.menuAccess).toBeNull()
   })
 
+  it('sends the keep-signed-in choice to the authentication endpoint', async () => {
+    const session = useSessionStore()
+    await session.signIn('manager', 'pw-manager', true)
+
+    const signInCall = server.calls.find((call) => call.path === SIGN_IN)
+    expect(JSON.parse(signInCall?.body ?? '{}')).toMatchObject({
+      username: 'manager',
+      password: 'pw-manager',
+      keepSignedIn: true,
+    })
+  })
+
   it('does not store credentials or tokens in browser storage', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const session = useSessionStore()

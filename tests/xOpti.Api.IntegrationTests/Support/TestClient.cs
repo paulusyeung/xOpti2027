@@ -36,12 +36,16 @@ public sealed class TestClient : IDisposable
         CsrfToken = body.RootElement.GetProperty("token").GetString();
     }
 
-    public async Task<SignInOutcome> SignInAsync(string username, string password, bool withCsrf = true)
+    public async Task<SignInOutcome> SignInAsync(
+        string username,
+        string password,
+        bool withCsrf = true,
+        bool keepSignedIn = false)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/sign-in")
         {
             Content = new StringContent(
-                JsonSerializer.Serialize(new { username, password }),
+                JsonSerializer.Serialize(new { username, password, keepSignedIn }),
                 Encoding.UTF8,
                 "application/json"),
         };

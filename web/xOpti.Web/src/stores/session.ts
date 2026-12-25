@@ -77,9 +77,15 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  async function signIn(username: string, password: string): Promise<SignInOutcome> {
+  async function signIn(
+    username: string,
+    password: string,
+    keepSignedIn = false,
+  ): Promise<SignInOutcome> {
     const wasExpired = status.value === 'expired'
-    await unwrap(await api.client.POST('/api/v1/auth/sign-in', { body: { username, password } }))
+    await unwrap(await api.client.POST('/api/v1/auth/sign-in', {
+      body: { username, password, keepSignedIn },
+    }))
 
     // The antiforgery token is bound to the identity; fetch one for the new session.
     await api.csrf.refresh()

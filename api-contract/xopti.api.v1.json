@@ -25854,6 +25854,10 @@
               "null",
               "string"
             ]
+          },
+          "keepSignedIn": {
+            "default": false,
+            "type": "boolean"
           }
         }
       },

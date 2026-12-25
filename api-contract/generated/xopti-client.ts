@@ -14294,6 +14294,8 @@ export interface components {
         SignInRequest: {
             username: null | string;
             password: null | string;
+            /** @default false */
+            keepSignedIn: boolean;
         };
         SkuAvailabilityDto: {
             sku: string;

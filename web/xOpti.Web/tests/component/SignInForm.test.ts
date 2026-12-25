@@ -21,6 +21,25 @@ async function submit(wrapper: { find: (s: string) => { trigger: (e: string) => 
 }
 
 describe('SignInForm', () => {
+  it('keeps the ten-hour sign-in option unchecked and submits it only when selected', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const session = useSessionStore(pinia)
+    const signIn = vi.spyOn(session, 'signIn').mockResolvedValue('new')
+
+    const { wrapper } = await mountInApp(SignInForm, { pinia })
+    const rememberCheckbox = wrapper.find(
+      '[data-testid="sign-in-keep-signed-in"] input[type="checkbox"]',
+    )
+    expect((rememberCheckbox.element as HTMLInputElement).checked).toBe(false)
+
+    await rememberCheckbox.setValue(true)
+    await submit(wrapper, 'manager', 'secret')
+
+    expect(signIn).toHaveBeenCalledWith('manager', 'secret', true)
+    wrapper.unmount()
+  })
+
   it('shows the same message for an unknown user and a wrong password', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)

@@ -121,7 +121,8 @@ public static class Endpoints
                     }
                 }
 
-                await signInManager.SignInAsync(staffUser, isPersistent: false);
+                await signInManager.SignInAsync(
+                    staffUser, isPersistent: request.KeepSignedIn);
                 return Results.Ok(new
                 {
                     username = staffUser.UserName,
@@ -154,7 +155,10 @@ public static class Endpoints
             }
 
             var result = await signInManager.PasswordSignInAsync(
-                user, request.Password ?? string.Empty, isPersistent: false, lockoutOnFailure: true);
+                user,
+                request.Password ?? string.Empty,
+                isPersistent: request.KeepSignedIn,
+                lockoutOnFailure: true);
 
             if (result.Succeeded)
             {
@@ -4181,7 +4185,10 @@ public static class Endpoints
             key);
 }
 
-public sealed record SignInRequest(string? Username, string? Password);
+public sealed record SignInRequest(
+    string? Username,
+    string? Password,
+    bool KeepSignedIn = false);
 
 
 public sealed record CompleteResetRequest(string Username, string Token, string NewPassword);
