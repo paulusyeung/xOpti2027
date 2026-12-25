@@ -2,7 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw, type Router, type 
 import { getRuntimeConfig } from '@/runtime/config'
 import { useSessionStore } from '@/stores/session'
 import { useShellStore } from '@/stores/shell'
-import { isFeatureEnabled } from './nav'
+import { isFeatureEnabled, isMenuAccessAllowedForPath } from './nav'
 import { REFERENCE_PAGES, referencePath } from './referencePages'
 import { CUSTOMER_REPORTS, customerReportPath } from '@/features/reports/customerReports'
 import { INVENTORY_REPORTS, inventoryReportPath } from '@/features/reports/inventoryReports'
@@ -391,7 +391,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/admin/security',
     name: 'admin-security',
-    component: () => import('@/features/admin/SecurityPlaceholderPage.vue'),
+    component: () => import('@/features/admin/SecurityPage.vue'),
     meta: { permission: PermissionNames.MasterDataMaintain, title: 'Security' },
   },
   {
@@ -534,6 +534,10 @@ export function createAppRouter(history: RouterHistory = createWebHistory(import
     }
 
     if (to.meta.permission && !session.hasPermission(to.meta.permission)) {
+      return { path: '/forbidden' }
+    }
+
+    if (!isMenuAccessAllowedForPath(to.path, session.identity?.menuAccess)) {
       return { path: '/forbidden' }
     }
 

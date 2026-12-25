@@ -8,6 +8,20 @@ public static class PlatformMapping
 {
     public static void Configure(ModelBuilder mb)
     {
+        mb.Entity<MenuAccessPolicy>(e =>
+        {
+            e.ToTable("menu_access_policy", "platform",
+                table => table.HasCheckConstraint(
+                    "ck_menu_access_policy_subject_type",
+                    "subject_type IN ('staff', 'job-title')"));
+            e.HasKey(x => new { x.SubjectType, x.SubjectKey });
+            e.Property(x => x.SubjectType).HasMaxLength(16).IsRequired();
+            e.Property(x => x.SubjectKey).HasMaxLength(4).IsRequired();
+            e.Property(x => x.ValuesJson).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.UpdatedAt).IsRequired();
+            e.Property(x => x.UpdatedBy).HasMaxLength(64);
+        });
+
         mb.Entity<WholesaleDocument>(e =>
         {
             e.ToTable("wholesale_document", "platform");

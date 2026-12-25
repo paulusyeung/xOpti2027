@@ -7,7 +7,13 @@ import { useSessionStore } from '@/stores/session'
 import { useShellStore } from '@/stores/shell'
 import { useThemeStore } from '@/stores/theme'
 import { setRuntimeConfigForTests } from '@/runtime/config'
-import { isNavItemVisible, NAV_GROUPS, NAV_ITEMS, SHORTCUT_ITEMS } from '@/router/nav'
+import {
+  buildMenuAccessTree,
+  isNavItemVisible,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  SHORTCUT_ITEMS,
+} from '@/router/nav'
 import { mountInApp } from './support'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -52,7 +58,28 @@ describe('navigation visibility', () => {
     expect(isNavItemVisible(home, without, { analyticsEnabled: false, wptLicenseKey: null })).toBe(true)
   })
 
-  it('points Preference > Security at the RBAC placeholder', () => {
+  it('hides a menu item when its saved menu policy denies the route', () => {
+    const item = NAV_ITEMS.find((entry) => entry.to === '/admin/pos/cash')!
+    const denied = {
+      hasPermission: (permission: string) => permission === 'report:financial',
+      hasMenuAccess: (key: string) => key !== '/admin/pos/cash',
+    }
+    expect(isNavItemVisible(
+      item,
+      denied,
+      { analyticsEnabled: true, wptLicenseKey: 'k' },
+    )).toBe(false)
+  })
+
+  it('builds group and route-keyed leaves for the RBAC editor', () => {
+    const tree = buildMenuAccessTree()
+    expect(tree[0]).toEqual({ id: '/', title: 'Home' })
+    const pos = tree.find((group) => group.title === 'Point-of-Sale')!
+    expect(pos.id).toBe('group:point-of-sale')
+    expect(pos.children?.some((item) => item.id === '/admin/pos/cash')).toBe(true)
+  })
+
+  it('points Preference > Security at the RBAC editor', () => {
     const security = NAV_ITEMS.find((item) => item.title === 'Security')!
     expect(security.to).toBe('/admin/security')
   })

@@ -45,6 +45,12 @@ export interface NavGroup {
   items: readonly NavItem[]
 }
 
+export interface MenuAccessNode {
+  id: string
+  title: string
+  children?: MenuAccessNode[]
+}
+
 /** Builds a unique reference-screen URL so each legacy label highlights on its own. */
 function referenceLink(legacy: string): string {
   return referencePath(referencePageByLabel(legacy) ?? DEFAULT_REFERENCE_PAGE)
@@ -369,12 +375,21 @@ function slug(value: string): string {
  * are dropped when the signed-in user may not open any child.
  */
 export function buildNavTree(
-  session: { hasPermission(permission: string): boolean },
+  session: {
+    hasPermission(permission: string): boolean
+    hasMenuAccess?(menuKey: string): boolean
+  },
   config: RuntimeConfig,
 ): NavTreeNode[] {
-  const nodes: NavTreeNode[] = [
-    { title: HOME_ITEM.title, icon: HOME_ITEM.icon, to: HOME_ITEM.to, testId: 'nav-home' },
-  ]
+  const nodes: NavTreeNode[] = []
+  if (isNavItemVisible(HOME_ITEM, session, config)) {
+    nodes.push({
+      title: HOME_ITEM.title,
+      icon: HOME_ITEM.icon,
+      to: HOME_ITEM.to,
+      testId: 'nav-home',
+    })
+  }
 
   for (const group of NAV_GROUPS) {
     const children = group.items
@@ -398,7 +413,10 @@ export function buildNavTree(
 
 function toNode(
   item: NavItem,
-  session: { hasPermission(permission: string): boolean },
+  session: {
+    hasPermission(permission: string): boolean
+    hasMenuAccess?(menuKey: string): boolean
+  },
   config: RuntimeConfig,
 ): NavTreeNode | null {
   if (!isNavItemVisible(item, session, config)) {
@@ -444,11 +462,96 @@ export function isFeatureEnabled(feature: NavItem['feature'], config: RuntimeCon
 /** A nav entry is shown only when its user holds its permission and its feature is enabled. */
 export function isNavItemVisible(
   item: NavItem,
-  session: { hasPermission(permission: string): boolean },
+  session: {
+    hasPermission(permission: string): boolean
+    hasMenuAccess?(menuKey: string): boolean
+  },
   config: RuntimeConfig,
 ): boolean {
   if (!isFeatureEnabled(item.feature, config)) {
     return false
   }
-  return item.permission === undefined || session.hasPermission(item.permission)
+  if (item.permission !== undefined && !session.hasPermission(item.permission)) {
+    return false
+  }
+  if (!item.children?.length && item.to && session.hasMenuAccess
+    && !session.hasMenuAccess(item.to)) {
+    return false
+  }
+  return true
+}
+
+/** Stable group/leaf IDs used by the Security editor. Leaf IDs are route paths. */
+export function buildMenuAccessTree(): MenuAccessNode[] {
+  return [
+    { id: HOME_ITEM.to ?? '/', title: HOME_ITEM.title },
+    ...NAV_GROUPS.map((group) => ({
+      id: groupAccessId([group.title]),
+      title: group.title,
+      children: buildMenuAccessNodes(group.items, [group.title]),
+    })),
+  ]
+}
+
+/**
+ * A route is allowed when at least one matching menu entry is explicitly enabled.
+ * A configured policy denies missing keys; null means there is no policy.
+ * Menu groups derive their access from their leaves.
+ */
+export function isMenuAccessAllowedForPath(
+  path: string,
+  values: Record<string, boolean> | null | undefined,
+): boolean {
+  if (!values) return true
+
+  const matches: boolean[] = []
+  if (HOME_ITEM.to === path) {
+    matches.push(values[path] === true)
+  }
+  const visit = (items: readonly NavItem[]) => {
+    for (const item of items) {
+      if (item.to === path) {
+        if (item.children?.length) {
+          const descendantKeys = leafMenuKeys(item.children)
+          matches.push(descendantKeys.some((key) => values[key] === true))
+        } else {
+          matches.push(values[path] === true)
+        }
+      }
+      if (item.children?.length) visit(item.children)
+    }
+  }
+
+  for (const group of NAV_GROUPS) visit(group.items)
+  return matches.length === 0 || matches.some(Boolean)
+}
+
+function buildMenuAccessNodes(items: readonly NavItem[], parentPath: string[]): MenuAccessNode[] {
+  return items.map((item) => {
+    if (item.children?.length) {
+      const path = [...parentPath, item.title]
+      return {
+        id: groupAccessId(path),
+        title: item.title,
+        children: buildMenuAccessNodes(item.children, path),
+      }
+    }
+
+    return {
+      id: item.to ?? `menu:${[...parentPath, item.title].map(slug).join('/')}`,
+      title: item.title,
+    }
+  })
+}
+
+function groupAccessId(path: string[]): string {
+  return `group:${path.map(slug).join('/')}`
+}
+
+function leafMenuKeys(items: readonly NavItem[]): string[] {
+  return items.flatMap((item) =>
+    item.children?.length
+      ? leafMenuKeys(item.children)
+      : item.to ? [item.to] : [],
+  )
 }

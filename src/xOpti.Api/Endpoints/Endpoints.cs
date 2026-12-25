@@ -11,6 +11,7 @@ using xOpti.Application.Cash;
 using xOpti.Application.Claims;
 using xOpti.Application.Customers;
 using xOpti.Application.Common;
+using xOpti.Application.Identity;
 using xOpti.Application.Identity.ListBranches;
 using xOpti.Application.Identity.Staff;
 using xOpti.Application.Inventory.AdjustStock;
@@ -216,6 +217,31 @@ public static class Endpoints
         .RequireAuthorization()
         .Produces<CurrentUserResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status401Unauthorized);
+
+        auth.MapGet("/menu-access", async (
+            ClaimsPrincipal principal,
+            UserManager<xOpti.Infrastructure.Identity.XoptiUser> users,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var user = await users.GetUserAsync(principal);
+            if (user is null || string.IsNullOrWhiteSpace(user.UserName))
+            {
+                return Results.Problem(new ProblemDetails
+                {
+                    Type = Problems.Unauthenticated,
+                    Title = "Unauthorized",
+                    Status = StatusCodes.Status401Unauthorized,
+                    Detail = "No valid session.",
+                });
+            }
+
+            var result = await dispatcher.DispatchAsync(
+                new GetEffectiveMenuAccessQuery(user.UserName), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization()
+        .ExcludeFromDescription();
 
         static IResult InvalidCredentials() => Results.Problem(new ProblemDetails
         {
@@ -1812,6 +1838,50 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<PermissionCatalogueDto>();
+
+        v1.MapGet("/admin/security/menu-access/{subjectType}/{subjectKey}", async (
+            string subjectType,
+            string subjectKey,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetMenuAccessPolicyQuery(subjectType, subjectKey), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<MenuAccessPolicyDto>()
+        .ExcludeFromDescription();
+
+        v1.MapPut("/admin/security/menu-access/{subjectType}/{subjectKey}", async (
+            string subjectType,
+            string subjectKey,
+            MenuAccessPolicyRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new SaveMenuAccessPolicyCommand(
+                    subjectType, subjectKey, request.Values), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<MenuAccessPolicyDto>()
+        .ExcludeFromDescription();
+
+        v1.MapDelete("/admin/security/menu-access/{subjectType}/{subjectKey}", async (
+            string subjectType,
+            string subjectKey,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            await dispatcher.DispatchAsync(
+                new DeleteMenuAccessPolicyCommand(subjectType, subjectKey), cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces(StatusCodes.Status204NoContent)
+        .ExcludeFromDescription();
 
         v1.MapGet("/admin/staff", async (
             string? cursor,
@@ -4508,6 +4578,9 @@ public sealed record CurrentUserResponse(
     string? DisplayName,
     string? Branch,
     IReadOnlyList<string> Permissions);
+
+public sealed record MenuAccessPolicyRequest(
+    IReadOnlyDictionary<string, bool> Values);
 
 public sealed record RenameBranchRequest(string Name, string? ExpectedCurrentName = null);
 

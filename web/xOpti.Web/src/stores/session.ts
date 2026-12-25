@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { api, unwrap } from '@/api/client'
-import { AppError } from '@/api/problems'
+import { AppError, appErrorFromResponse } from '@/api/problems'
 import { purgeDrafts } from './drafts'
 
 /**
@@ -18,6 +18,8 @@ export interface SessionIdentity {
   username: string
   displayName: string | null
   permissions: string[]
+  /** null means no staff/job-title menu policy exists; all menu items remain visible. */
+  menuAccess?: Record<string, boolean> | null
 }
 
 /** How a successful sign-in relates to the previous session. */
@@ -36,9 +38,27 @@ export const useSessionStore = defineStore('session', () => {
     return permissionSet.value.has(permission)
   }
 
+  function hasMenuAccess(menuKey: string): boolean {
+    const values = identity.value?.menuAccess
+    return values === null || values === undefined || values[menuKey] === true
+  }
+
   async function loadIdentity(): Promise<SessionIdentity> {
     const me = await unwrap(await api.client.GET('/api/v1/auth/me'))
-    return { username: me.username, displayName: me.displayName ?? null, permissions: [...me.permissions] }
+    const accessResponse = await api.request('/api/v1/auth/menu-access')
+    if (!accessResponse.ok) {
+      throw await appErrorFromResponse(accessResponse, null)
+    }
+    const effective = await accessResponse.json() as {
+      values: Record<string, boolean> | null
+    }
+
+    return {
+      username: me.username,
+      displayName: me.displayName ?? null,
+      permissions: [...me.permissions],
+      menuAccess: effective.values,
+    }
   }
 
   /** Reads the current session on application start. Never throws. */
@@ -112,6 +132,7 @@ export const useSessionStore = defineStore('session', () => {
     lastUsername,
     isShellVisible,
     hasPermission,
+    hasMenuAccess,
     restore,
     signIn,
     expire,

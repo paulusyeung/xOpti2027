@@ -9,6 +9,7 @@ const ME = '/api/v1/auth/me'
 const SIGN_IN = '/api/v1/auth/sign-in'
 const SIGN_OUT = '/api/v1/auth/sign-out'
 const CSRF = '/api/v1/auth/csrf-token'
+const MENU_ACCESS = '/api/v1/auth/menu-access'
 
 interface Account {
   username: string
@@ -37,6 +38,11 @@ function fakeServer(accounts: Account[]) {
       if (expired) return problem(401, 'https://errors.xopti/session-expired')
       if (!current) return problem(401, 'https://errors.xopti/unauthenticated')
       return json(200, { username: current.username, displayName: null, permissions: current.permissions })
+    }
+    if (call.path === MENU_ACCESS) {
+      if (expired) return problem(401, 'https://errors.xopti/session-expired')
+      if (!current) return problem(401, 'https://errors.xopti/unauthenticated')
+      return json(200, { values: null, source: 'default', jobTitleCode: null })
     }
     if (call.path === SIGN_OUT) {
       current = null
@@ -103,6 +109,7 @@ describe('session store', () => {
     expect(outcome).toBe('new')
     expect(session.status).toBe('authenticated')
     expect(session.hasPermission('cost:view')).toBe(true)
+    expect(session.identity?.menuAccess).toBeNull()
   })
 
   it('does not store credentials or tokens in browser storage', async () => {

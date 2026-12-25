@@ -41,6 +41,8 @@ public class XOptiDbContext(DbContextOptions<XOptiDbContext> options)
 
     public DbSet<EntityRetirement> EntityRetirements => Set<EntityRetirement>();
 
+    public DbSet<MenuAccessPolicy> MenuAccessPolicies => Set<MenuAccessPolicy>();
+
     public DbSet<CashSession> CashSessions => Set<CashSession>();
 
     public DbSet<CashCount> CashCounts => Set<CashCount>();

@@ -9,12 +9,22 @@ import { setRuntimeConfigForTests } from '@/runtime/config'
 import { useSessionStore } from '@/stores/session'
 import { useShellStore } from '@/stores/shell'
 
-function setup(options: { status: 'anonymous' | 'authenticated' | 'expired'; permissions?: string[]; analytics?: boolean }) {
+function setup(options: {
+  status: 'anonymous' | 'authenticated' | 'expired'
+  permissions?: string[]
+  analytics?: boolean
+  menuAccess?: Record<string, boolean> | null
+}) {
   setActivePinia(createPinia())
   const session = useSessionStore()
   session.status = options.status
   session.identity = options.status === 'authenticated'
-    ? { username: 'u', displayName: null, permissions: options.permissions ?? [] }
+    ? {
+        username: 'u',
+        displayName: null,
+        permissions: options.permissions ?? [],
+        menuAccess: options.menuAccess,
+      }
     : null
   setRuntimeConfigForTests({
     analyticsEnabled: options.analytics ?? false,
@@ -60,6 +70,36 @@ describe('route guards', () => {
     const { router } = setup({ status: 'authenticated', permissions: ['report:financial'], analytics: true })
     await router.push('/analytics')
     expect(router.currentRoute.value.path).toBe('/analytics')
+  })
+
+  it('blocks direct navigation to a menu item denied by RBAC', async () => {
+    const { router } = setup({
+      status: 'authenticated',
+      permissions: ['report:financial'],
+      menuAccess: { '/admin/pos/cash': false },
+    })
+    await router.push('/admin/pos/cash')
+    expect(router.currentRoute.value.path).toBe('/forbidden')
+  })
+
+  it('treats a configured policy with no allowed entries as deny-all for menu routes', async () => {
+    const { router } = setup({
+      status: 'authenticated',
+      permissions: ['report:financial'],
+      menuAccess: {},
+    })
+    await router.push('/admin/pos/cash')
+    expect(router.currentRoute.value.path).toBe('/forbidden')
+  })
+
+  it('applies menu policy to the Home route as well', async () => {
+    const { router } = setup({
+      status: 'authenticated',
+      permissions: [],
+      menuAccess: { '/': false },
+    })
+    await router.push('/')
+    expect(router.currentRoute.value.path).toBe('/forbidden')
   })
 
   it('shows unknown paths as not found', async () => {

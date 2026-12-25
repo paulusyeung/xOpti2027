@@ -53,3 +53,17 @@ public class EntityRetirement
 
     public DateTimeOffset RetiredAt { get; set; }
 }
+
+/// <summary>Staff or job-title menu access policy used by the SPA shell.</summary>
+public class MenuAccessPolicy
+{
+    public string SubjectType { get; set; } = string.Empty;
+
+    public string SubjectKey { get; set; } = string.Empty;
+
+    public string ValuesJson { get; set; } = "{}";
+
+    public DateTimeOffset UpdatedAt { get; set; }
+
+    public string? UpdatedBy { get; set; }
+}

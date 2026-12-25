@@ -1919,6 +1919,43 @@ namespace xOpti.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("xOpti.Infrastructure.Persistence.Entities.MenuAccessPolicy", b =>
+                {
+                    b.Property<string>("SubjectType")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("subject_type");
+
+                    b.Property<string>("SubjectKey")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("subject_key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("ValuesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("values_json");
+
+                    b.HasKey("SubjectType", "SubjectKey")
+                        .HasName("pk_menu_access_policy");
+
+                    b.ToTable("menu_access_policy", "platform", t =>
+                        {
+                            t.HasCheckConstraint(
+                                "ck_menu_access_policy_subject_type",
+                                "subject_type IN ('staff', 'job-title')");
+                        });
+                });
+
             modelBuilder.Entity("xOpti.Infrastructure.Persistence.Entities.EntityRetirement", b =>
                 {
                     b.Property<string>("EntityType")
