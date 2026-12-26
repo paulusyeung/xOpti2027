@@ -228,6 +228,7 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
             {
                 CustomerId = id, JointDate = input.JointDate,
             });
+        await ApplyMedicalAsync(id, input, ct);
         await context.SaveChangesAsync(ct);
         return id;
     }
@@ -249,6 +250,126 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         {
             account.JointDate = input.JointDate;
         }
+        await ApplyMedicalAsync(customerId, input, ct);
+        await context.SaveChangesAsync(ct);
+    }
+
+    private async Task ApplyMedicalAsync(int customerId, CustomerInput input, CancellationToken ct)
+    {
+        var medical = await context.CustomerMedicals.SingleOrDefaultAsync(
+            row => row.CustomerId == customerId, ct);
+        if (medical is null)
+        {
+            if (string.IsNullOrWhiteSpace(input.InsMaturityDate)) return;
+            medical = new CustomerMedical { CustomerId = customerId };
+            context.CustomerMedicals.Add(medical);
+        }
+        medical.InsMaturityDate = string.IsNullOrWhiteSpace(input.InsMaturityDate)
+            ? null
+            : DateTimeOffset.TryParse(input.InsMaturityDate,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed)
+                ? parsed
+                : throw Validation("InsMaturityDate", "invalid-date", "Insurance maturity date must be a valid date.");
+    }
+
+    public async Task<LegacyPrescriptionCodingDto> GetPrescriptionCodingAsync(
+        int customerId, CancellationToken ct)
+    {
+        var doctorNames = await context.Doctors.AsNoTracking()
+            .ToDictionaryAsync(row => row.Id, row => row.DoctorName, ct);
+        string? DoctorName(int id) => doctorNames.TryGetValue(id, out var name) ? name : null;
+
+        var contact = await context.CustomerPresContacts.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.CustomerId == customerId, ct);
+        var lens = await context.CustomerPresLenses.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.CustomerId == customerId, ct);
+
+        return new LegacyPrescriptionCodingDto(
+            contact is null ? null : new LegacyContactPrescriptionDto(
+                contact.IssuedOn, contact.IssuedByDr, DoctorName(contact.IssuedByDr),
+                contact.RightSphere, contact.RightCylinder, contact.RightAxis,
+                contact.RightKReadingV, contact.RightKReadingH, contact.RightPalp,
+                contact.RightCorn, contact.RightPupil,
+                contact.LeftSphere, contact.LeftCylinder, contact.LeftAxis,
+                contact.LeftKReadingV, contact.LeftKReadingH, contact.LeftPalp,
+                contact.LeftCorn, contact.LeftPupil,
+                contact.History, contact.Medical, contact.Allergy, contact.Reason,
+                contact.Evaluation, contact.Test),
+            lens is null ? null : new LegacyLensPrescriptionDto(
+                lens.IssuedOn, lens.IssuedByDr, DoctorName(lens.IssuedByDr),
+                lens.RightSphere, lens.RightCylinder, lens.RightAxis,
+                lens.RightPdDist, lens.RightPdNear, lens.RightPrism, lens.RightAdd, lens.RightPupil,
+                lens.LeftSphere, lens.LeftCylinder, lens.LeftAxis,
+                lens.LeftPdDist, lens.LeftPdNear, lens.LeftPrism, lens.LeftAdd, lens.LeftPupil));
+    }
+
+    public async Task SavePrescriptionCodingAsync(
+        int customerId, LegacyPrescriptionCodingInput input, CancellationToken ct)
+    {
+        if (!await context.Customers.AnyAsync(row => row.Id == customerId, ct))
+            throw Validation("CustomerId", "not-found", "Customer was not found.");
+
+        var contact = await context.CustomerPresContacts.SingleOrDefaultAsync(
+            row => row.CustomerId == customerId, ct);
+        if (contact is null)
+        {
+            contact = new CustomerPresContact { CustomerId = customerId };
+            context.CustomerPresContacts.Add(contact);
+        }
+        var c = input.Contact;
+        contact.IssuedOn = c.IssuedOn;
+        contact.IssuedByDr = c.IssuedByDr;
+        contact.RightSphere = c.RightPower;
+        contact.RightCylinder = c.RightCylinder;
+        contact.RightAxis = c.RightAxis;
+        contact.RightKReadingV = c.RightKReadingV;
+        contact.RightKReadingH = c.RightKReadingH;
+        contact.RightPalp = c.RightPalp;
+        contact.RightCorn = c.RightCorn;
+        contact.RightPupil = c.RightPupil;
+        contact.LeftSphere = c.LeftPower;
+        contact.LeftCylinder = c.LeftCylinder;
+        contact.LeftAxis = c.LeftAxis;
+        contact.LeftKReadingV = c.LeftKReadingV;
+        contact.LeftKReadingH = c.LeftKReadingH;
+        contact.LeftPalp = c.LeftPalp;
+        contact.LeftCorn = c.LeftCorn;
+        contact.LeftPupil = c.LeftPupil;
+        contact.History = c.History;
+        contact.Medical = c.Medical;
+        contact.Allergy = c.Allergy;
+        contact.Reason = c.Reason;
+        contact.Evaluation = c.Evaluation;
+        contact.Test = c.Test;
+
+        var lens = await context.CustomerPresLenses.SingleOrDefaultAsync(
+            row => row.CustomerId == customerId, ct);
+        if (lens is null)
+        {
+            lens = new CustomerPresLens { CustomerId = customerId };
+            context.CustomerPresLenses.Add(lens);
+        }
+        var l = input.Lens;
+        lens.IssuedOn = l.IssuedOn;
+        lens.IssuedByDr = l.IssuedByDr;
+        lens.RightSphere = l.RightSphere;
+        lens.RightCylinder = l.RightCylinder;
+        lens.RightAxis = l.RightAxis;
+        lens.RightPdDist = l.RightPdDist;
+        lens.RightPdNear = l.RightPdNear;
+        lens.RightPrism = l.RightPrism;
+        lens.RightAdd = l.RightAdd;
+        lens.RightPupil = l.RightPupil;
+        lens.LeftSphere = l.LeftSphere;
+        lens.LeftCylinder = l.LeftCylinder;
+        lens.LeftAxis = l.LeftAxis;
+        lens.LeftPdDist = l.LeftPdDist;
+        lens.LeftPdNear = l.LeftPdNear;
+        lens.LeftPrism = l.LeftPrism;
+        lens.LeftAdd = l.LeftAdd;
+        lens.LeftPupil = l.LeftPupil;
+
         await context.SaveChangesAsync(ct);
     }
 

@@ -350,7 +350,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/admin/coding/customers',
     name: 'customer-coding',
     component: () => import('@/features/customers/CustomerCodingPage.vue'),
-    meta: { permission: PermissionNames.SalesOrderCreate, title: 'Customer coding' },
+    meta: { permission: PermissionNames.SalesOrderCreate, title: 'Customer' },
   },
   {
     path: '/admin/pos',
@@ -429,7 +429,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/admin/coding/inventory',
     name: 'inventory-coding',
     component: () => import('@/features/admin/InventoryCodingPage.vue'),
-    meta: { permission: PermissionNames.InventoryAdjust, title: 'Inventory coding' },
+    meta: { permission: PermissionNames.InventoryAdjust, title: 'Inventory' },
   },
   {
     path: '/admin/inventory',
@@ -477,7 +477,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/admin/coding/suppliers',
     name: 'supplier-coding',
     component: () => import('@/features/admin/SupplierCodingPage.vue'),
-    meta: { permission: PermissionNames.MasterDataMaintain, title: 'Supplier coding' },
+    meta: { permission: PermissionNames.MasterDataMaintain, title: 'Supplier' },
   },
   {
     path: '/admin/supplier-activity',

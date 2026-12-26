@@ -7645,6 +7645,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/coding-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerCodingOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customerId}/prescription-coding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LegacyPrescriptionCodingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers/{customerId}/retire": {
         parameters: {
             query?: never;
@@ -12060,6 +12132,12 @@ export interface components {
             creditLimit: number | string;
             overCreditLimit: boolean;
         };
+        CustomerCodingOptionsDto: {
+            cities: components["schemas"]["LocationOptionDto"][];
+            provinces: components["schemas"]["LocationOptionDto"][];
+            countries: components["schemas"]["LocationOptionDto"][];
+            doctors: components["schemas"]["LocationOptionDto"][];
+        };
         CustomerDetailDto: {
             /** Format: int32 */
             id: number | string;
@@ -12164,6 +12242,7 @@ export interface components {
             remarks: null | string;
             /** Format: date-time */
             jointDate?: null | string;
+            insMaturityDate?: null | string;
         };
         CustomerLookupDto: {
             /** Format: int32 */
@@ -12289,6 +12368,7 @@ export interface components {
             input: components["schemas"]["CustomerInput"];
             confirmDuplicate: boolean;
             reason: string;
+            prescriptionCoding?: null | components["schemas"]["LegacyPrescriptionCodingInput"];
         };
         DailyCashReceiptsDto: {
             /** Format: date */
@@ -12839,6 +12919,180 @@ export interface components {
             deficitLotNo: null | string;
             consumptions: components["schemas"]["IssueConsumptionDto"][];
         };
+        LegacyContactPrescriptionDto: {
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDr: number | string;
+            prescriberName: null | string;
+            /** Format: double */
+            rightPower: number | string;
+            /** Format: double */
+            rightCylinder: number | string;
+            /** Format: int32 */
+            rightAxis: number | string;
+            /** Format: double */
+            rightKReadingV: number | string;
+            /** Format: double */
+            rightKReadingH: number | string;
+            /** Format: double */
+            rightPalp: number | string;
+            /** Format: double */
+            rightCorn: number | string;
+            /** Format: double */
+            rightPupil: number | string;
+            /** Format: double */
+            leftPower: number | string;
+            /** Format: double */
+            leftCylinder: number | string;
+            /** Format: int32 */
+            leftAxis: number | string;
+            /** Format: double */
+            leftKReadingV: number | string;
+            /** Format: double */
+            leftKReadingH: number | string;
+            /** Format: double */
+            leftPalp: number | string;
+            /** Format: double */
+            leftCorn: number | string;
+            /** Format: double */
+            leftPupil: number | string;
+            history: null | string;
+            medical: null | string;
+            allergy: null | string;
+            reason: null | string;
+            evaluation: null | string;
+            test: null | string;
+        };
+        LegacyContactPrescriptionInput: {
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDr: number | string;
+            /** Format: double */
+            rightPower: number | string;
+            /** Format: double */
+            rightCylinder: number | string;
+            /** Format: int32 */
+            rightAxis: number | string;
+            /** Format: double */
+            rightKReadingV: number | string;
+            /** Format: double */
+            rightKReadingH: number | string;
+            /** Format: double */
+            rightPalp: number | string;
+            /** Format: double */
+            rightCorn: number | string;
+            /** Format: double */
+            rightPupil: number | string;
+            /** Format: double */
+            leftPower: number | string;
+            /** Format: double */
+            leftCylinder: number | string;
+            /** Format: int32 */
+            leftAxis: number | string;
+            /** Format: double */
+            leftKReadingV: number | string;
+            /** Format: double */
+            leftKReadingH: number | string;
+            /** Format: double */
+            leftPalp: number | string;
+            /** Format: double */
+            leftCorn: number | string;
+            /** Format: double */
+            leftPupil: number | string;
+            history: null | string;
+            medical: null | string;
+            allergy: null | string;
+            reason: null | string;
+            evaluation: null | string;
+            test: null | string;
+        };
+        LegacyLensPrescriptionDto: {
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDr: number | string;
+            prescriberName: null | string;
+            /** Format: double */
+            rightSphere: number | string;
+            /** Format: double */
+            rightCylinder: number | string;
+            /** Format: int32 */
+            rightAxis: number | string;
+            /** Format: double */
+            rightPdDist: number | string;
+            /** Format: double */
+            rightPdNear: number | string;
+            /** Format: double */
+            rightPrism: number | string;
+            /** Format: double */
+            rightAdd: number | string;
+            /** Format: double */
+            rightPupil: number | string;
+            /** Format: double */
+            leftSphere: number | string;
+            /** Format: double */
+            leftCylinder: number | string;
+            /** Format: int32 */
+            leftAxis: number | string;
+            /** Format: double */
+            leftPdDist: number | string;
+            /** Format: double */
+            leftPdNear: number | string;
+            /** Format: double */
+            leftPrism: number | string;
+            /** Format: double */
+            leftAdd: number | string;
+            /** Format: double */
+            leftPupil: number | string;
+        };
+        LegacyLensPrescriptionInput: {
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDr: number | string;
+            /** Format: double */
+            rightSphere: number | string;
+            /** Format: double */
+            rightCylinder: number | string;
+            /** Format: int32 */
+            rightAxis: number | string;
+            /** Format: double */
+            rightPdDist: number | string;
+            /** Format: double */
+            rightPdNear: number | string;
+            /** Format: double */
+            rightPrism: number | string;
+            /** Format: double */
+            rightAdd: number | string;
+            /** Format: double */
+            rightPupil: number | string;
+            /** Format: double */
+            leftSphere: number | string;
+            /** Format: double */
+            leftCylinder: number | string;
+            /** Format: int32 */
+            leftAxis: number | string;
+            /** Format: double */
+            leftPdDist: number | string;
+            /** Format: double */
+            leftPdNear: number | string;
+            /** Format: double */
+            leftPrism: number | string;
+            /** Format: double */
+            leftAdd: number | string;
+            /** Format: double */
+            leftPupil: number | string;
+        };
+        LegacyPrescriptionCodingDto: {
+            contact: null | components["schemas"]["LegacyContactPrescriptionDto"];
+            lens: null | components["schemas"]["LegacyLensPrescriptionDto"];
+        };
+        LegacyPrescriptionCodingInput: {
+            contact: components["schemas"]["LegacyContactPrescriptionInput"];
+            lens: components["schemas"]["LegacyLensPrescriptionInput"];
+        };
         LegacyStaffDetailsDto: {
             code: string;
             fullName: null | string;
@@ -12935,6 +13189,12 @@ export interface components {
             /** Format: int32 */
             minLevel: number | string;
             role: string;
+        };
+        LocationOptionDto: {
+            key: string;
+            name: string;
+            parent?: null | string;
+            phoneCode?: null | string;
         };
         LotAvailabilityDto: {
             lotNo: string;

@@ -2983,12 +2983,33 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
         .Produces<CustomerViewDto>();
 
+        v1.MapGet("/customers/coding-options", async (
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetCustomerCodingOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<CustomerCodingOptionsDto>();
+
+        v1.MapGet("/customers/{customerId:int}/prescription-coding", async (
+            int customerId, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetCustomerPrescriptionCodingQuery(customerId), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<LegacyPrescriptionCodingDto>();
+
         v1.MapPost("/customers", async (
             CustomerWriteRequest request, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(new CreateCustomerCommand(
-                request.Input, request.ConfirmDuplicate, request.Reason), cancellationToken);
+                request.Input, request.ConfirmDuplicate, request.Reason, request.PrescriptionCoding),
+                cancellationToken);
             return Results.Created($"/api/v1/customers/{result.Customer.Id}", result);
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
@@ -2999,7 +3020,8 @@ public static class Endpoints
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(new UpdateCustomerCommand(
-                customerId, request.Input, request.ConfirmDuplicate, request.Reason),
+                customerId, request.Input, request.ConfirmDuplicate, request.Reason,
+                request.PrescriptionCoding),
                 cancellationToken);
             return Results.Json(result);
         })
@@ -4399,7 +4421,8 @@ public sealed record VerifyPrescriptionRequest(
 public sealed record MedicalNoteRequest(string Note, string Reason);
 
 public sealed record CustomerWriteRequest(
-    CustomerInput Input, bool ConfirmDuplicate, string Reason);
+    CustomerInput Input, bool ConfirmDuplicate, string Reason,
+    LegacyPrescriptionCodingInput? PrescriptionCoding = null);
 
 public sealed record RetireCustomerRequest(string Reason);
 

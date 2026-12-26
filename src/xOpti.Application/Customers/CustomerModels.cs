@@ -190,7 +190,51 @@ public sealed record CustomerInput(
     string? BizProvince, string? BizPostalCode, string? BizCountry, string? BizPhone,
     string? BizFax, decimal CreditLimit, string? PaymentTerms, double VipMarkDownPct,
     bool? SummaryFlag, bool? AccountingFlag, string? Remarks,
-    DateTimeOffset? JointDate = null);
+    DateTimeOffset? JointDate = null, string? InsMaturityDate = null);
+
+public sealed record LocationOptionDto(string Key, string Name, string? Parent = null, string? PhoneCode = null);
+
+public sealed record CustomerCodingOptionsDto(
+    IReadOnlyList<LocationOptionDto> Cities,
+    IReadOnlyList<LocationOptionDto> Provinces,
+    IReadOnlyList<LocationOptionDto> Countries,
+    IReadOnlyList<LocationOptionDto> Doctors);
+
+public sealed record LegacyContactPrescriptionInput(
+    DateTimeOffset? IssuedOn, int IssuedByDr,
+    double RightPower, double RightCylinder, int RightAxis,
+    double RightKReadingV, double RightKReadingH, double RightPalp, double RightCorn, double RightPupil,
+    double LeftPower, double LeftCylinder, int LeftAxis,
+    double LeftKReadingV, double LeftKReadingH, double LeftPalp, double LeftCorn, double LeftPupil,
+    string? History, string? Medical, string? Allergy, string? Reason, string? Evaluation, string? Test);
+
+public sealed record LegacyLensPrescriptionInput(
+    DateTimeOffset? IssuedOn, int IssuedByDr,
+    double RightSphere, double RightCylinder, int RightAxis,
+    double RightPdDist, double RightPdNear, double RightPrism, double RightAdd, double RightPupil,
+    double LeftSphere, double LeftCylinder, int LeftAxis,
+    double LeftPdDist, double LeftPdNear, double LeftPrism, double LeftAdd, double LeftPupil);
+
+public sealed record LegacyPrescriptionCodingInput(
+    LegacyContactPrescriptionInput Contact, LegacyLensPrescriptionInput Lens);
+
+public sealed record LegacyContactPrescriptionDto(
+    DateTimeOffset? IssuedOn, int IssuedByDr, string? PrescriberName,
+    double RightPower, double RightCylinder, int RightAxis,
+    double RightKReadingV, double RightKReadingH, double RightPalp, double RightCorn, double RightPupil,
+    double LeftPower, double LeftCylinder, int LeftAxis,
+    double LeftKReadingV, double LeftKReadingH, double LeftPalp, double LeftCorn, double LeftPupil,
+    string? History, string? Medical, string? Allergy, string? Reason, string? Evaluation, string? Test);
+
+public sealed record LegacyLensPrescriptionDto(
+    DateTimeOffset? IssuedOn, int IssuedByDr, string? PrescriberName,
+    double RightSphere, double RightCylinder, int RightAxis,
+    double RightPdDist, double RightPdNear, double RightPrism, double RightAdd, double RightPupil,
+    double LeftSphere, double LeftCylinder, int LeftAxis,
+    double LeftPdDist, double LeftPdNear, double LeftPrism, double LeftAdd, double LeftPupil);
+
+public sealed record LegacyPrescriptionCodingDto(
+    LegacyContactPrescriptionDto? Contact, LegacyLensPrescriptionDto? Lens);
 
 public interface ICustomerStore
 {
@@ -207,6 +251,8 @@ public interface ICustomerStore
         CustomerInput input, int? excludeCustomerId, CancellationToken ct);
     Task<int> CreateAsync(CustomerInput input, CancellationToken ct);
     Task UpdateAsync(int customerId, CustomerInput input, CancellationToken ct);
+    Task<LegacyPrescriptionCodingDto> GetPrescriptionCodingAsync(int customerId, CancellationToken ct);
+    Task SavePrescriptionCodingAsync(int customerId, LegacyPrescriptionCodingInput input, CancellationToken ct);
     Task MergeAsync(int sourceId, int targetId, string? phone, string? email, string? fullName,
         string reason, string? actor, CancellationToken ct);
 

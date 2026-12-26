@@ -4,18 +4,21 @@ using xOpti.Application.Authorization;
 using xOpti.Application.Common;
 using xOpti.Application.Pipeline;
 using xOpti.Application.Ports;
+using xOpti.Application.Reference;
 
 namespace xOpti.Application.Customers;
 
 public sealed record CreateCustomerCommand(
-    CustomerInput Input, bool ConfirmDuplicate, string Reason)
+    CustomerInput Input, bool ConfirmDuplicate, string Reason,
+    LegacyPrescriptionCodingInput? PrescriptionCoding = null)
     : ICommand<CustomerViewDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
 }
 
 public sealed record UpdateCustomerCommand(
-    int CustomerId, CustomerInput Input, bool ConfirmDuplicate, string Reason)
+    int CustomerId, CustomerInput Input, bool ConfirmDuplicate, string Reason,
+    LegacyPrescriptionCodingInput? PrescriptionCoding = null)
     : ICommand<CustomerViewDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
@@ -40,6 +43,55 @@ public sealed record GetCustomerQuery(int CustomerId)
     : IQuery<CustomerViewDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed record GetCustomerCodingOptionsQuery
+    : IQuery<CustomerCodingOptionsDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class GetCustomerCodingOptionsHandler(IReferenceDirectory directory)
+    : IRequestHandler<GetCustomerCodingOptionsQuery, CustomerCodingOptionsDto>
+{
+    public async Task<CustomerCodingOptionsDto> Handle(
+        GetCustomerCodingOptionsQuery request, CancellationToken ct)
+    {
+        var cities = await ReadAllAsync(ReferenceKind.City, ct);
+        var provinces = await ReadAllAsync(ReferenceKind.Province, ct);
+        var countries = await ReadAllAsync(ReferenceKind.Country, ct);
+        var doctors = await ReadAllAsync(ReferenceKind.Doctor, ct);
+        return new CustomerCodingOptionsDto(
+            cities.Select(Map).ToList(),
+            provinces.Select(Map).ToList(),
+            countries.Select(Map).ToList(),
+            doctors.Select(Map).ToList());
+    }
+
+    private async Task<IReadOnlyList<ReferenceItemDto>> ReadAllAsync(
+        ReferenceKind kind, CancellationToken ct)
+    {
+        var (rows, _) = await directory.PageAsync(
+            kind, null, null, int.MaxValue, null, true, 1, null, null, ct);
+        return rows;
+    }
+
+    private static LocationOptionDto Map(ReferenceItemDto item) =>
+        new(item.Key, item.Name, item.Parent, item.PhoneCode);
+}
+
+public sealed record GetCustomerPrescriptionCodingQuery(int CustomerId)
+    : IQuery<LegacyPrescriptionCodingDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class GetCustomerPrescriptionCodingHandler(ICustomerStore store)
+    : IRequestHandler<GetCustomerPrescriptionCodingQuery, LegacyPrescriptionCodingDto>
+{
+    public Task<LegacyPrescriptionCodingDto> Handle(
+        GetCustomerPrescriptionCodingQuery request, CancellationToken ct) =>
+        store.GetPrescriptionCodingAsync(request.CustomerId, ct);
 }
 
 public sealed record SearchCustomersQuery(
@@ -108,12 +160,77 @@ public sealed class CustomerInputValidator : AbstractValidator<CustomerInput>
     }
 }
 
+public sealed class LegacyContactPrescriptionValidator : AbstractValidator<LegacyContactPrescriptionInput>
+{
+    public LegacyContactPrescriptionValidator()
+    {
+        RuleFor(x => x.IssuedByDr).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.RightPower).InclusiveBetween(-20d, 20d);
+        RuleFor(x => x.LeftPower).InclusiveBetween(-20d, 20d);
+        RuleFor(x => x.RightCylinder).InclusiveBetween(-6d, 0d);
+        RuleFor(x => x.LeftCylinder).InclusiveBetween(-6d, 0d);
+        RuleFor(x => x.RightAxis).InclusiveBetween(0, 180);
+        RuleFor(x => x.LeftAxis).InclusiveBetween(0, 180);
+        RuleFor(x => x.RightKReadingV).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftKReadingV).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightKReadingH).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftKReadingH).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightPalp).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftPalp).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightCorn).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftCorn).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightPupil).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftPupil).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.History).MaximumLength(2000);
+        RuleFor(x => x.Medical).MaximumLength(2000);
+        RuleFor(x => x.Allergy).MaximumLength(2000);
+        RuleFor(x => x.Reason).MaximumLength(2000);
+        RuleFor(x => x.Evaluation).MaximumLength(2000);
+        RuleFor(x => x.Test).MaximumLength(2000);
+    }
+}
+
+public sealed class LegacyLensPrescriptionValidator : AbstractValidator<LegacyLensPrescriptionInput>
+{
+    public LegacyLensPrescriptionValidator()
+    {
+        RuleFor(x => x.IssuedByDr).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.RightSphere).InclusiveBetween(-20d, 20d);
+        RuleFor(x => x.LeftSphere).InclusiveBetween(-20d, 20d);
+        RuleFor(x => x.RightCylinder).InclusiveBetween(-6d, 0d);
+        RuleFor(x => x.LeftCylinder).InclusiveBetween(-6d, 0d);
+        RuleFor(x => x.RightAxis).InclusiveBetween(0, 180);
+        RuleFor(x => x.LeftAxis).InclusiveBetween(0, 180);
+        RuleFor(x => x.RightPdDist).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftPdDist).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightPdNear).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftPdNear).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightPrism).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftPrism).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightAdd).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftAdd).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.RightPupil).InclusiveBetween(0d, 99.99d);
+        RuleFor(x => x.LeftPupil).InclusiveBetween(0d, 99.99d);
+    }
+}
+
+public sealed class LegacyPrescriptionCodingValidator : AbstractValidator<LegacyPrescriptionCodingInput>
+{
+    public LegacyPrescriptionCodingValidator()
+    {
+        RuleFor(x => x.Contact).SetValidator(new LegacyContactPrescriptionValidator());
+        RuleFor(x => x.Lens).SetValidator(new LegacyLensPrescriptionValidator());
+    }
+}
+
 public sealed class CreateCustomerCommandValidator : AbstractValidator<CreateCustomerCommand>
 {
     public CreateCustomerCommandValidator()
     {
         RuleFor(x => x.Input).SetValidator(new CustomerInputValidator());
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleFor(x => x.PrescriptionCoding!).SetValidator(new LegacyPrescriptionCodingValidator())
+            .When(x => x.PrescriptionCoding is not null);
     }
 }
 
@@ -123,6 +240,8 @@ public sealed class UpdateCustomerCommandValidator : AbstractValidator<UpdateCus
     {
         RuleFor(x => x.CustomerId).GreaterThan(0);
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+        RuleFor(x => x.PrescriptionCoding!).SetValidator(new LegacyPrescriptionCodingValidator())
+            .When(x => x.PrescriptionCoding is not null);
     }
 }
 
@@ -147,6 +266,8 @@ public sealed class CreateCustomerHandler(
             if (duplicates.Count > 0 && !request.ConfirmDuplicate)
                 throw DuplicateWarning(duplicates);
             var id = await store.CreateAsync(request.Input, token);
+            if (request.PrescriptionCoding is not null)
+                await store.SavePrescriptionCodingAsync(id, request.PrescriptionCoding, token);
             await audit.RecordAsync(new AuditRecord("customer.create", "Customer", id.ToString(),
                 JsonSerializer.Serialize(new
                 {
@@ -222,6 +343,8 @@ public sealed class UpdateCustomerHandler(
             if (duplicates.Count > 0 && !request.ConfirmDuplicate)
                 throw CreateCustomerHandler.DuplicateWarning(duplicates);
             await store.UpdateAsync(canonical, effective, token);
+            if (request.PrescriptionCoding is not null)
+                await store.SavePrescriptionCodingAsync(canonical, request.PrescriptionCoding, token);
             await audit.RecordAsync(new AuditRecord("customer.update", "Customer",
                 canonical.ToString(), JsonSerializer.Serialize(new
                 {

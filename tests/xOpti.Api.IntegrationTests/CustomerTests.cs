@@ -19,7 +19,7 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
     }
 
     private static object Input(string fullName, string? phone = null, string? email = null,
-        decimal creditLimit = 0m) => new
+        decimal creditLimit = 0m, string? insMaturityDate = null) => new
     {
         vipCode = (string?)null, salutation = "Ms", firstName = fullName.Split(' ')[0],
         initial = (string?)null, lastName = fullName.Split(' ')[^1], fullName,
@@ -30,7 +30,7 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
         bizCity = 0, bizProvince = (string?)null, bizPostalCode = (string?)null,
         bizCountry = (string?)null, bizPhone = (string?)null, bizFax = (string?)null,
         creditLimit, paymentTerms = "30", vipMarkDownPct = 0, summaryFlag = (bool?)null,
-        accountingFlag = (bool?)null, remarks = "private note",
+        accountingFlag = (bool?)null, remarks = "private note", insMaturityDate,
     };
 
     private static object Write(string fullName, string? phone = null, string? email = null,
@@ -266,6 +266,86 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
             row.Action == "customer.merge" && row.EntityId == targetId.ToString()));
     }
 
+    private static object PrescriptionCoding(double rightPower = -7.5, string? history = "hist") => new
+    {
+        contact = new
+        {
+            issuedOn = "2005-05-03T00:00:00Z", issuedByDr = 9,
+            rightPower, rightCylinder = -0.5, rightAxis = 180,
+            rightKReadingV = 42.25, rightKReadingH = 43, rightPalp = 0, rightCorn = 0, rightPupil = 0,
+            leftPower = -7.5, leftCylinder = -0.75, leftAxis = 180,
+            leftKReadingV = 42.25, leftKReadingH = 43.25, leftPalp = 0, leftCorn = 0, leftPupil = 0,
+            history, medical = "med", allergy = "none", reason = "routine",
+            evaluation = "ok", test = "t",
+        },
+        lens = new
+        {
+            issuedOn = "2021-09-11T00:00:00Z", issuedByDr = 9,
+            rightSphere = -8.25, rightCylinder = -0.5, rightAxis = 180,
+            rightPdDist = 35.5, rightPdNear = 0, rightPrism = 0, rightAdd = 0, rightPupil = 0,
+            leftSphere = -8.5, leftCylinder = -0.75, leftAxis = 180,
+            leftPdDist = 34.5, leftPdNear = 0, leftPrism = 0, leftAdd = 0, leftPupil = 0,
+        },
+    };
+
+    [Fact]
+    public async Task CustomerCodingSavesAndReadsLegacyPrescriptions()
+    {
+        var token = Guid.NewGuid().ToString("N")[..6];
+        var name = "Coding Rx " + token;
+        var phone = "604" + Random.Shared.Next(1000000, 9999999);
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = await ManagerAsync();
+
+        var options = await BodyAsync(await manager.GetAsync("/api/v1/customers/coding-options"),
+            factory, HttpStatusCode.OK);
+        Assert.True(options.GetProperty("cities").GetArrayLength() > 0);
+        Assert.True(options.GetProperty("provinces").GetArrayLength() > 0);
+        Assert.True(options.GetProperty("countries").GetArrayLength() > 0);
+
+        var create = await BodyAsync(await manager.PostAsync("/api/v1/customers", new
+        {
+            input = Input(name, phone, insMaturityDate: "2027-03-15T00:00:00Z"),
+            confirmDuplicate = false,
+            reason = "customer test",
+            prescriptionCoding = PrescriptionCoding(),
+        }), factory, HttpStatusCode.Created);
+        var id = create.GetProperty("customer").GetProperty("id").GetInt32();
+
+        var medical = await BodyAsync(await manager.GetAsync($"/api/v1/customers/{id}/prescriptions"),
+            factory, HttpStatusCode.OK);
+        Assert.Equal("2027-03-15",
+            medical.GetProperty("medical").GetProperty("insMaturityDate").GetDateTimeOffset().ToString("yyyy-MM-dd"));
+
+        var coding = await BodyAsync(await manager.GetAsync($"/api/v1/customers/{id}/prescription-coding"),
+            factory, HttpStatusCode.OK);
+        Assert.Equal(-7.5, coding.GetProperty("contact").GetProperty("rightPower").GetDouble());
+        Assert.Equal("hist", coding.GetProperty("contact").GetProperty("history").GetString());
+        Assert.Equal(-8.25, coding.GetProperty("lens").GetProperty("rightSphere").GetDouble());
+
+        await BodyAsync(await manager.PutAsync($"/api/v1/customers/{id}", new
+        {
+            input = Input(name, phone),
+            confirmDuplicate = false,
+            reason = "customer test",
+            prescriptionCoding = PrescriptionCoding(-7.25, "updated history"),
+        }), factory, HttpStatusCode.OK);
+
+        coding = await BodyAsync(await manager.GetAsync($"/api/v1/customers/{id}/prescription-coding"),
+            factory, HttpStatusCode.OK);
+        Assert.Equal(-7.25, coding.GetProperty("contact").GetProperty("rightPower").GetDouble());
+        Assert.Equal("updated history", coding.GetProperty("contact").GetProperty("history").GetString());
+
+        var invalid = await manager.PutAsync($"/api/v1/customers/{id}", new
+        {
+            input = Input(name, phone),
+            confirmDuplicate = false,
+            reason = "customer test",
+            prescriptionCoding = PrescriptionCoding(-25),
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
     [Fact]
     public async Task AccountHistoryAndStatementReconcilePostedDocuments()
     {
@@ -392,6 +472,11 @@ public class CustomerPiiAuditTests
             throw new NotSupportedException();
         public Task UpdateAsync(int customerId, xOpti.Application.Customers.CustomerInput input,
             CancellationToken ct) => throw new NotSupportedException();
+        public Task<xOpti.Application.Customers.LegacyPrescriptionCodingDto> GetPrescriptionCodingAsync(
+            int customerId, CancellationToken ct) => throw new NotSupportedException();
+        public Task SavePrescriptionCodingAsync(int customerId,
+            xOpti.Application.Customers.LegacyPrescriptionCodingInput input, CancellationToken ct) =>
+            throw new NotSupportedException();
         public Task MergeAsync(int sourceId, int targetId, string? phone, string? email,
             string? fullName, string reason, string? actor, CancellationToken ct) =>
             throw new NotSupportedException();
