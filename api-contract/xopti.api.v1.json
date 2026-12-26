@@ -1083,6 +1083,25 @@
         }
       }
     },
+    "/api/v1/admin/suppliers/coding-options": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierCodingOptionsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/suppliers/{code}": {
       "get": {
         "tags": [
@@ -14805,6 +14824,115 @@
           },
           "reason": {
             "type": "string"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneGenFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneAcDeptExt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneAcDeptFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneSaleExt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneSaleFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneServiceExt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneServiceFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accountNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateStarted": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "remarks": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gstNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pstNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreePhone1": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreePhone2": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreeFax1": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tollFreeFax2": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -29798,6 +29926,61 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "SupplierCodingOptionDto": {
+        "required": [
+          "key",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SupplierCodingOptionsDto": {
+        "required": [
+          "cities",
+          "provinces",
+          "countries"
+        ],
+        "type": "object",
+        "properties": {
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierCodingOptionDto"
+            }
+          },
+          "provinces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierCodingOptionDto"
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierCodingOptionDto"
             }
           }
         }

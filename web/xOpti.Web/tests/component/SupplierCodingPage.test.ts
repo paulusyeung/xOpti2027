@@ -39,6 +39,26 @@ function stubApi() {
     const body = text ? JSON.parse(text) : init?.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ url, method, body })
     if (url.includes('/auth/csrf-token')) return json({ token: 'csrf' })
+    if (url.includes('/api/v1/admin/suppliers/coding-options')) {
+      return json({
+        cities: [
+          { key: '1', name: 'MONTREAL', parent: 'PQ/CA', phoneCode: '514' },
+          { key: '2', name: 'VANCOUVER', parent: 'BC/CA', phoneCode: '604' },
+        ],
+        provinces: [
+          { key: 'PQ', name: 'QUEBEC' },
+          { key: 'BC', name: 'BRITISH COLUMBIA' },
+        ],
+        countries: [
+          { key: 'CA', name: 'CANADA', phoneCode: '1' },
+          { key: 'US', name: 'UNITED STATES', phoneCode: '1' },
+        ],
+      })
+    }
+    if (url.includes('/api/v1/admin/suppliers') && method === 'POST') {
+      const created = { ...detail, ...(body as Record<string, unknown>), supplierCode: (body as { supplierCode: string }).supplierCode }
+      return json(created, 201)
+    }
     if (url.includes('/admin/suppliers/0001/retire') && method === 'POST') return new Response(null, { status: 204 })
     if (url.includes('/admin/suppliers/0001') && method === 'GET') return json(detail)
     if (url.includes('/admin/suppliers/0001') && method === 'PUT') return json(detail)
@@ -90,17 +110,36 @@ describe('SupplierCodingPage', () => {
 
     const dialog = await openSupplier(wrapper)
     expect(dialog.find('.dialog-drag-handle').exists()).toBe(true)
-    expect((dialog.get('[data-testid="supplier-coding-city-name"] input').element as HTMLInputElement).value)
-      .toBe('MONTREAL')
+    expect(dialog.find('.supplier-coding-window').classes()).toContain('supplier-coding-window')
+    expect(calls.some((call) => call.method === 'GET'
+      && call.url.includes('/api/v1/admin/suppliers/coding-options'))).toBe(true)
+    expect(dialog.get('[data-testid="supplier-coding-city"]').text()).toContain('MONTREAL')
+    expect(dialog.get('[data-testid="supplier-coding-province"]').text()).toContain('QUEBEC')
+    expect(dialog.get('[data-testid="supplier-coding-country"]').text()).toContain('CANADA')
     expect((dialog.get('[data-testid="supplier-coding-country-phone-code"] input').element as HTMLInputElement).value)
       .toBe('1')
     expect((dialog.get('[data-testid="supplier-coding-city-phone-code"] input').element as HTMLInputElement).value)
       .toBe('514')
+    expect(dialog.text()).toContain('Phone')
+    expect(dialog.text()).toContain('Fax')
+    expect((dialog.get('[data-testid="supplier-coding-phone"] input').element as HTMLInputElement).placeholder)
+      .toBe('')
+    expect((dialog.get('[data-testid="supplier-coding-phoneGenFax"] input').element as HTMLInputElement).placeholder)
+      .toBe('')
 
     await dialog.get('[data-testid="supplier-coding-tab-confidential"]').trigger('click')
     await flushPromises()
-    expect((dialog.get('[data-testid="supplier-coding-date-started"] input').element as HTMLInputElement).value)
-      .toBe('1901-03-06')
+    const dateStarted = dialog.get('[data-testid="supplier-coding-date-started"]')
+    expect((dateStarted.get('input').element as HTMLInputElement).type).not.toBe('date')
+    expect((dateStarted.get('input').element as HTMLInputElement).value).toBe('1901-03-06')
+    ;(dateStarted.get('.v-field').element as HTMLElement).click()
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="supplier-coding-date-started-picker"]'))
+      .not.toBeNull()
+    ;(document.body.querySelector('[data-testid="supplier-coding-date-started-picker"] .v-date-picker-month__day-btn') as HTMLElement).click()
+    await flushPromises()
+    expect((dateStarted.get('input').element as HTMLInputElement).value)
+      .toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
     await dialog.get('[data-testid="supplier-coding-retire"]').trigger('click')
     await flushPromises()
@@ -120,6 +159,43 @@ describe('SupplierCodingPage', () => {
     const put = calls.find((call) => call.method === 'PUT' && call.url.includes('/admin/suppliers/0001'))
     expect(put).toBeDefined()
     expect((put!.body as { input: Record<string, unknown> }).input.name).toBe('Acme Optical Co')
+    wrapper.unmount()
+  })
+
+  it('adds a new supplier from the toolbar using the supplier record editor', async () => {
+    const calls = stubApi()
+    const { wrapper } = await mountInApp(SupplierCodingPage, {
+      path: '/admin/coding/suppliers',
+      pinia: piniaWithMasterData(),
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="supplier-coding-add"]').text()).toContain('ADD SUPPLIER')
+    await wrapper.get('[data-testid="supplier-coding-add"]').trigger('click')
+    await flushPromises()
+
+    const dialog = document.body.querySelector('[data-testid="supplier-coding-dialog"]')
+    expect(dialog).not.toBeNull()
+    const editor = new DOMWrapper(dialog!)
+    expect(editor.text()).toContain('New Supplier')
+    expect(editor.find('[data-testid="supplier-coding-retire"]').exists()).toBe(false)
+    expect(editor.find('[data-testid="supplier-coding-tab-confidential"]').exists()).toBe(true)
+    expect((editor.get('[data-testid="supplier-coding-code"] input').element as HTMLInputElement).disabled)
+      .toBe(false)
+
+    await editor.get('[data-testid="supplier-coding-code"] input').setValue('0002')
+    await editor.get('[data-testid="supplier-coding-name"] input').setValue('New Optical Supply')
+    await editor.get('[data-testid="supplier-coding-phone"] input').setValue('604 555 0000')
+    await editor.get('[data-testid="supplier-coding-save"]').trigger('click')
+    await flushPromises()
+
+    const post = calls.find((call) => call.method === 'POST' && call.url.endsWith('/api/v1/admin/suppliers'))
+    expect(post).toBeDefined()
+    expect(post!.body).toMatchObject({
+      supplierCode: '0002', name: 'New Optical Supply', phone: '604 555 0000',
+      reason: 'supplier create',
+    })
+    expect(wrapper.text()).toContain('Supplier 0002 created.')
     wrapper.unmount()
   })
 })

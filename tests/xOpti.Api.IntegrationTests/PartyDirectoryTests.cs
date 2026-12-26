@@ -26,6 +26,13 @@ public sealed class PartyDirectoryTests(ApiPostgresFixture fixture)
     public async Task SupplierDirectory_RejectsDuplicates_AndSearchesCaseInsensitively()
     {
         using var manager = await ManagerAsync();
+        var options = await manager.GetAsync("/api/v1/admin/suppliers/coding-options");
+        Assert.Equal(HttpStatusCode.OK, options.StatusCode);
+        using var optionsBody = JsonDocument.Parse(await options.Content.ReadAsStringAsync());
+        Assert.True(optionsBody.RootElement.GetProperty("cities").GetArrayLength() > 0);
+        Assert.True(optionsBody.RootElement.GetProperty("provinces").GetArrayLength() > 0);
+        Assert.True(optionsBody.RootElement.GetProperty("countries").GetArrayLength() > 0);
+
         var code = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
         var name = $"Supplier {code}";
 
@@ -36,9 +43,19 @@ public sealed class PartyDirectoryTests(ApiPostgresFixture fixture)
             province = "BC",
             country = "CA",
             paymentTerms = "NET30",
+            address = "100 Main St",
+            phoneGenFax = "604 555 0100",
+            remarks = "new supplier coding",
+            dateStarted = "2026-01-15T00:00:00Z",
             reason = "integration supplier",
         });
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var detail = await manager.GetAsync($"/api/v1/admin/suppliers/{code}");
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+        using var detailBody = JsonDocument.Parse(await detail.Content.ReadAsStringAsync());
+        Assert.Equal("100 Main St", detailBody.RootElement.GetProperty("address").GetString());
+        Assert.Equal("604 555 0100", detailBody.RootElement.GetProperty("phoneGenFax").GetString());
+        Assert.Equal("new supplier coding", detailBody.RootElement.GetProperty("remarks").GetString());
 
         var duplicate = await manager.PostAsync("/api/v1/admin/suppliers", new
         {

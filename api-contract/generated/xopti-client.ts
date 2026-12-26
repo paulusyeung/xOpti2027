@@ -1105,6 +1105,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/suppliers/coding-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierCodingOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/suppliers/{code}": {
         parameters: {
             query?: never;
@@ -12110,6 +12145,25 @@ export interface components {
             creditLimit: null | number | string;
             paymentTerms: null | string;
             reason: string;
+            address?: null | string;
+            postCode?: null | string;
+            phoneGenFax?: null | string;
+            phoneAcDeptExt?: null | string;
+            phoneAcDeptFax?: null | string;
+            phoneSaleExt?: null | string;
+            phoneSaleFax?: null | string;
+            phoneServiceExt?: null | string;
+            phoneServiceFax?: null | string;
+            accountNo?: null | string;
+            /** Format: date-time */
+            dateStarted?: null | string;
+            remarks?: null | string;
+            gstNumber?: null | string;
+            pstNumber?: null | string;
+            tollFreePhone1?: null | string;
+            tollFreePhone2?: null | string;
+            tollFreeFax1?: null | string;
+            tollFreeFax2?: null | string;
         };
         CurrentUserResponse: {
             username: string;
@@ -15355,6 +15409,17 @@ export interface components {
             taxTotal: number | string;
             documentNumbers: string[];
             mismatches: string[];
+        };
+        SupplierCodingOptionDto: {
+            key: string;
+            name: string;
+            parent?: null | string;
+            phoneCode?: null | string;
+        };
+        SupplierCodingOptionsDto: {
+            cities: components["schemas"]["SupplierCodingOptionDto"][];
+            provinces: components["schemas"]["SupplierCodingOptionDto"][];
+            countries: components["schemas"]["SupplierCodingOptionDto"][];
         };
         SupplierContactDto: {
             supplierCode: string;

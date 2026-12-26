@@ -562,13 +562,31 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<PagedResult<SupplierDto>>();
 
+        v1.MapGet("/admin/suppliers/coding-options", async (
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetSupplierCodingOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<SupplierCodingOptionsDto>();
+
         v1.MapPost("/admin/suppliers", async (
             CreateSupplierRequest request, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(new CreateSupplierCommand(
                 request.SupplierCode, request.Name, request.CityCode, request.Province,
                 request.Country, request.Phone, request.ContactPerson, request.CreditLimit,
-                request.PaymentTerms, request.Reason), cancellationToken);
+                request.PaymentTerms, request.Reason,
+                request.Address, request.PostCode,
+                request.PhoneGenFax, request.PhoneAcDeptExt, request.PhoneAcDeptFax,
+                request.PhoneSaleExt, request.PhoneSaleFax,
+                request.PhoneServiceExt, request.PhoneServiceFax,
+                request.AccountNo, request.DateStarted, request.Remarks,
+                request.GstNumber, request.PstNumber,
+                request.TollFreePhone1, request.TollFreePhone2,
+                request.TollFreeFax1, request.TollFreeFax2), cancellationToken);
             return Results.Created($"/api/v1/admin/suppliers/{result.SupplierCode}", result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
@@ -4283,7 +4301,15 @@ public sealed record UnretireReferenceRequest(string Key, string Reason);
 
 public sealed record CreateSupplierRequest(
     string SupplierCode, string Name, int? CityCode, string? Province, string? Country,
-    string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms, string Reason);
+    string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms, string Reason,
+    string? Address = null, string? PostCode = null,
+    string? PhoneGenFax = null, string? PhoneAcDeptExt = null, string? PhoneAcDeptFax = null,
+    string? PhoneSaleExt = null, string? PhoneSaleFax = null,
+    string? PhoneServiceExt = null, string? PhoneServiceFax = null,
+    string? AccountNo = null, DateTimeOffset? DateStarted = null, string? Remarks = null,
+    string? GstNumber = null, string? PstNumber = null,
+    string? TollFreePhone1 = null, string? TollFreePhone2 = null,
+    string? TollFreeFax1 = null, string? TollFreeFax2 = null);
 
 public sealed record UpdateSupplierRequest(SupplierDto Input, string Reason);
 public sealed record RetireSupplierRequest(string Reason);

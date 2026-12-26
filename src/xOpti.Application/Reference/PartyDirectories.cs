@@ -39,6 +39,47 @@ public sealed record SupplierContactDto(
     string SupplierCode, string FirstName, string Initial, string LastName,
     string? FullName, string? JobTitle, string? Phone, string? Mobile);
 
+public sealed record SupplierCodingOptionDto(
+    string Key, string Name, string? Parent = null, string? PhoneCode = null);
+
+public sealed record SupplierCodingOptionsDto(
+    IReadOnlyList<SupplierCodingOptionDto> Cities,
+    IReadOnlyList<SupplierCodingOptionDto> Provinces,
+    IReadOnlyList<SupplierCodingOptionDto> Countries);
+
+public sealed record GetSupplierCodingOptionsQuery
+    : IQuery<SupplierCodingOptionsDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
+public sealed class GetSupplierCodingOptionsHandler(IReferenceDirectory directory)
+    : IRequestHandler<GetSupplierCodingOptionsQuery, SupplierCodingOptionsDto>
+{
+    public async Task<SupplierCodingOptionsDto> Handle(
+        GetSupplierCodingOptionsQuery request, CancellationToken ct)
+    {
+        var cities = await ReadAllAsync(ReferenceKind.City, ct);
+        var provinces = await ReadAllAsync(ReferenceKind.Province, ct);
+        var countries = await ReadAllAsync(ReferenceKind.Country, ct);
+        return new SupplierCodingOptionsDto(
+            cities.Select(Map).ToList(),
+            provinces.Select(Map).ToList(),
+            countries.Select(Map).ToList());
+    }
+
+    private async Task<IReadOnlyList<ReferenceItemDto>> ReadAllAsync(
+        ReferenceKind kind, CancellationToken ct)
+    {
+        var (rows, _) = await directory.PageAsync(
+            kind, null, null, int.MaxValue, null, true, 1, null, null, ct);
+        return rows;
+    }
+
+    private static SupplierCodingOptionDto Map(ReferenceItemDto item) =>
+        new(item.Key, item.Name, item.Parent, item.PhoneCode);
+}
+
 public interface IPartyDirectory
 {
     Task<(IReadOnlyList<SupplierDto> Items, bool HasMore, int TotalCount)> PageSuppliersAsync(
@@ -120,7 +161,15 @@ public sealed class ListSupplierContactsHandler(IPartyDirectory directory)
 
 public sealed record CreateSupplierCommand(
     string SupplierCode, string Name, int? CityCode, string? Province, string? Country,
-    string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms, string Reason)
+    string? Phone, string? ContactPerson, decimal? CreditLimit, string? PaymentTerms, string Reason,
+    string? Address = null, string? PostCode = null,
+    string? PhoneGenFax = null, string? PhoneAcDeptExt = null, string? PhoneAcDeptFax = null,
+    string? PhoneSaleExt = null, string? PhoneSaleFax = null,
+    string? PhoneServiceExt = null, string? PhoneServiceFax = null,
+    string? AccountNo = null, DateTimeOffset? DateStarted = null, string? Remarks = null,
+    string? GstNumber = null, string? PstNumber = null,
+    string? TollFreePhone1 = null, string? TollFreePhone2 = null,
+    string? TollFreeFax1 = null, string? TollFreeFax2 = null)
     : ICommand<SupplierDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
@@ -247,7 +296,15 @@ public sealed class CreateSupplierHandler(
 
             var supplier = new SupplierDto(request.SupplierCode, request.Name, request.CityCode,
                 request.Province, request.Country, request.Phone, request.ContactPerson,
-                request.CreditLimit, request.PaymentTerms);
+                request.CreditLimit, request.PaymentTerms,
+                request.Address, request.PostCode,
+                request.PhoneGenFax, request.PhoneAcDeptExt, request.PhoneAcDeptFax,
+                request.PhoneSaleExt, request.PhoneSaleFax,
+                request.PhoneServiceExt, request.PhoneServiceFax,
+                request.AccountNo, request.DateStarted, request.Remarks,
+                request.GstNumber, request.PstNumber,
+                request.TollFreePhone1, request.TollFreePhone2,
+                request.TollFreeFax1, request.TollFreeFax2);
             await directory.CreateSupplierAsync(supplier, token);
             await audit.RecordAsync(new AuditRecord("supplier.create", "Supplier", supplier.SupplierCode,
                 JsonSerializer.Serialize(new
