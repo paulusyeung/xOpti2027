@@ -155,7 +155,7 @@ function add(): void {
           <v-btn icon="mdi-magnify" size="small" variant="tonal"
             :loading="busy" data-testid="customer-lookup-find-phone" @click="searchByPhone" />
           <v-spacer />
-          <v-btn variant="outlined" data-testid="customer-lookup-copy"
+          <v-btn min-width="76" variant="outlined" data-testid="customer-lookup-copy"
             :disabled="selectedId === null" @click="copy">Copy</v-btn>
         </div>
 
@@ -166,14 +166,14 @@ function add(): void {
             density="compact"
             hide-details
             variant="outlined"
-            style="width: 340px"
+            style="width: 220px"
             data-testid="customer-lookup-name"
             @keyup.enter.prevent="searchByName"
           />
           <v-btn icon="mdi-magnify" size="small" variant="tonal"
             :loading="busy" data-testid="customer-lookup-find-name" @click="searchByName" />
           <v-spacer />
-          <v-btn variant="outlined" data-testid="customer-lookup-add" @click="add">Add</v-btn>
+          <v-btn min-width="76" variant="outlined" data-testid="customer-lookup-add" @click="add">Add</v-btn>
         </div>
 
         <v-table density="compact" height="300" fixed-header data-testid="customer-lookup-results">
