@@ -378,7 +378,8 @@ public sealed class TransformRunner(MigrationConfig config)
                 " WHERE e.tx_number ~ '[0-9]+$' GROUP BY 1)" +
                 " UPDATE public.pref_tx_number p" +
                 " SET tx_next_number = LEAST(GREATEST(p.tx_next_number::bigint, FLOOR(s.mx) + 1), 2147483647)::integer" +
-                " FROM src s WHERE s.pfx = BTRIM(p.tx_prefix) AND s.mx >= p.tx_next_number;";
+                " FROM src s WHERE s.pfx = BTRIM(p.tx_prefix)" +
+                " AND s.pfx <> 'SA' AND s.mx >= p.tx_next_number;";
             var updated = await cmd.ExecuteNonQueryAsync(ct);
             report.SequenceActions.Add($"pref_tx_number rows advanced: {updated}");
         }

@@ -136,6 +136,10 @@ function message(caught: unknown, fallback: string): string {
       Transaction prefixes are fixed because they identify transaction families. Next numbers can
       only move forward to avoid reusing document numbers. Changes are audited.
     </p>
+    <v-alert type="info" variant="tonal" density="compact" class="mb-4">
+      Enter sale order numbers (SA) manually in Point-of-Sale → Order Entry; they are not assigned
+      from a transaction counter.
+    </v-alert>
     <AppChatBubble v-if="errorMessage" :message="errorMessage" tone="error"
       test-id="transaction-numbers-error" @dismiss="errorMessage = null" />
     <AppChatBubble v-else-if="notice" :message="notice" tone="success"

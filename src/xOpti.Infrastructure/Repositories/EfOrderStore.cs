@@ -43,6 +43,13 @@ public sealed class EfOrderStore(
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<PosStaffOptionDto>> StaffOptionsAsync(CancellationToken ct) =>
+        await context.LegacyStaff.AsNoTracking()
+            .Where(row => row.StaffFullName != null && row.StaffFullName != "")
+            .OrderBy(row => row.StaffFullName)
+            .Select(row => new PosStaffOptionDto(row.StaffCode, row.StaffFullName!))
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<SalesItemLookupDto>> SearchItemsAsync(
         string? search, int limit, CancellationToken ct)
     {
@@ -135,6 +142,18 @@ public sealed class EfOrderStore(
 
     public Task<string> NextControlNumberAsync(CancellationToken ct) =>
         ControlNumberSequencer.NextAsync(context, ct);
+
+    public Task<bool> OrderNumberExistsAsync(string txNumber, CancellationToken ct) =>
+        context.TxHeaders.AnyAsync(row => row.TxNumber == txNumber, ct);
+
+    public async Task<bool> LockAndCheckOrderNumberAsync(string txNumber, CancellationToken ct)
+    {
+        // Serialize attempts to claim the same manually-entered number. The
+        // header primary key remains the final safeguard for all transaction types.
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({txNumber}, 0))", ct);
+        return await context.TxHeaders.AnyAsync(row => row.TxNumber == txNumber, ct);
+    }
 
     public async Task CreateAsync(OrderPosting posting, CancellationToken ct)
     {

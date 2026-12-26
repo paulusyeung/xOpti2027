@@ -3356,7 +3356,8 @@ public static class Endpoints
             var key = http.Request.Headers["Idempotency-Key"].FirstOrDefault();
             var result = await dispatcher.DispatchAsync(new CreateOrderCommand(
                 request.CustomerId, request.StaffCode, request.Lines.Select(line => new OrderLineInput(line.Sku, line.Quantity, line.UnitAmount, line.TaxCode, line.DiscountAmount)).ToList(),
-                request.DepositAmount, request.Reason, key, ToOrderEntryFields(request.Fields)), cancellationToken);
+                request.DepositAmount, request.Reason, key, request.OrderNumber,
+                ToOrderEntryFields(request.Fields)), cancellationToken);
             return Results.Created($"/api/v1/sales/orders/{result.TxNumber}", result);
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
@@ -3474,6 +3475,16 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
         .Produces<PagedResult<SalesDocumentDto>>();
 
+        v1.MapPost("/sales/orders/next-number", async (
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ReserveNextSalesOrderNumberCommand(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<NextSalesOrderNumberDto>();
+
         v1.MapGet("/sales/customers", async (
             string? search, int? limit, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
@@ -3504,6 +3515,16 @@ public static class Endpoints
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
         .Produces<PosContextDto>();
+
+        v1.MapGet("/sales/order-entry/staff", async (
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetPosStaffOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<IReadOnlyList<PosStaffOptionDto>>();
 
         v1.MapPost("/sales/documents/{txNumber}/prints", async (
             string txNumber, PrintDocumentRequest request, IRequestDispatcher dispatcher,
@@ -4426,7 +4447,7 @@ public sealed record OrderLineRequest(
     string Sku, int Quantity, decimal? UnitAmount, string TaxCode, decimal DiscountAmount);
 
 public sealed record CreateOrderRequest(
-    int CustomerId, string StaffCode, IReadOnlyList<OrderLineRequest> Lines,
+    int CustomerId, string StaffCode, string OrderNumber, IReadOnlyList<OrderLineRequest> Lines,
     decimal DepositAmount, string Reason, OrderEntryFieldsRequest? Fields = null);
 
 public sealed record UpdateOrderRequest(

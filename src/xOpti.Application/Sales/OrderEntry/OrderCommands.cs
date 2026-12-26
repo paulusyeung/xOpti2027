@@ -34,6 +34,41 @@ public sealed record SalesItemLookupDto(
 
 public sealed record PosContextDto(double TaxARate, double TaxBRate);
 
+public sealed record PosStaffOptionDto(string Code, string Name);
+
+public sealed record NextSalesOrderNumberDto(string OrderNumber);
+
+public sealed record ReserveNextSalesOrderNumberCommand
+    : ICommand<NextSalesOrderNumberDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class ReserveNextSalesOrderNumberHandler(
+    IUnitOfWork unitOfWork, IControlNumberAllocator allocator, IOrderStore store)
+    : IRequestHandler<ReserveNextSalesOrderNumberCommand, NextSalesOrderNumberDto>
+{
+    public Task<NextSalesOrderNumberDto> Handle(
+        ReserveNextSalesOrderNumberCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            while (true)
+            {
+                var number = await allocator.AllocateAsync(TransactionType.SalesOrder, token);
+                if (number.Sequence > 99_999_999)
+                    throw new ValidationFailedException(new[]
+                    {
+                        new ValidationFieldError("OrderNumber", "sequence-exhausted",
+                            "No available 8-digit sales order number remains."),
+                    });
+
+                var suffix = number.Sequence.ToString("D8", System.Globalization.CultureInfo.InvariantCulture);
+                if (!await store.OrderNumberExistsAsync(number.Value, token))
+                    return new NextSalesOrderNumberDto(suffix);
+            }
+        }, ct);
+}
+
 public sealed record OrderTenderInput(
     string Method, decimal TenderAmount, decimal ExchangeRate, decimal LocalAmount, string? Reference);
 
@@ -46,6 +81,7 @@ public interface IOrderStore
     Task<bool> CustomerExistsAsync(int customerId, CancellationToken ct);
     Task<IReadOnlyList<CustomerLookupDto>> SearchCustomersAsync(
         string? search, int limit, CancellationToken ct);
+    Task<IReadOnlyList<PosStaffOptionDto>> StaffOptionsAsync(CancellationToken ct);
     Task<IReadOnlyList<SalesItemLookupDto>> SearchItemsAsync(
         string? search, int limit, CancellationToken ct);
     Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct);
@@ -56,6 +92,8 @@ public interface IOrderStore
     Task AddDepositAsync(string txNumber, decimal amount, string method, string? reference,
         CancellationToken ct);
     Task<string> NextControlNumberAsync(CancellationToken ct);
+    Task<bool> OrderNumberExistsAsync(string txNumber, CancellationToken ct);
+    Task<bool> LockAndCheckOrderNumberAsync(string txNumber, CancellationToken ct);
     Task CreateAsync(OrderPosting posting, CancellationToken ct);
     Task UpdateAsync(OrderPosting posting, CancellationToken ct);
     Task CancelAsync(string txNumber, string reason, string? actor, CancellationToken ct);
@@ -76,7 +114,8 @@ public sealed record ConversionOutcome(string InvoiceNumber, int IssuedQuantity,
 
 public sealed record CreateOrderCommand(
     int CustomerId, string StaffCode, IReadOnlyList<OrderLineInput> Lines,
-    decimal DepositAmount, string Reason, string? IdempotencyKey, OrderEntryFields? Fields = null)
+    decimal DepositAmount, string Reason, string? IdempotencyKey, string OrderNumber,
+    OrderEntryFields? Fields = null)
     : ICommand<SalesDocumentDto>, IRequiresIdempotencyKey, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
@@ -121,6 +160,11 @@ public sealed class CreateOrderCommandValidator : AbstractValidator<CreateOrderC
     public CreateOrderCommandValidator()
     {
         RuleFor(x => x.CustomerId).GreaterThan(0);
+        RuleFor(x => x.OrderNumber)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty()
+            .Matches(@"^\d{1,8}$")
+            .WithMessage("Enter an order number using 1 to 8 digits.");
         RuleFor(x => x.StaffCode).NotEmpty().MaximumLength(4);
         RuleFor(x => x.Lines).NotEmpty();
         RuleForEach(x => x.Lines).SetValidator(new OrderLineValidator());
@@ -225,25 +269,31 @@ internal static class OrderPricing
 }
 
 public sealed class CreateOrderHandler(
-    IUnitOfWork unitOfWork, IOrderStore store, IControlNumberAllocator allocator,
+    IUnitOfWork unitOfWork, IOrderStore store,
     IAuditRecorder audit, IClock clock, ICurrentPrincipal principal, IPosPolicy policy)
     : IRequestHandler<CreateOrderCommand, SalesDocumentDto>
 {
     public Task<SalesDocumentDto> Handle(CreateOrderCommand request, CancellationToken ct) =>
         unitOfWork.ExecuteInTransactionAsync(async token =>
         {
+            var txNumber = $"SA{request.OrderNumber}";
+            if (await store.LockAndCheckOrderNumberAsync(txNumber, token))
+                throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("OrderNumber", "in-use", "Order Number is used."),
+                });
+
             var (lines, overrides) = await ValidateAndResolveAsync(
                 store, request.CustomerId, request.Lines, principal, policy, token);
-            var txNumber = await allocator.AllocateAsync(TransactionType.SalesOrder, token);
             var control = await store.NextControlNumberAsync(token);
-            var (posting, _) = OrderPricing.Compute(txNumber.Value, control, request.CustomerId,
+            var (posting, _) = OrderPricing.Compute(txNumber, control, request.CustomerId,
                 request.StaffCode, lines, request.DepositAmount, request.Fields,
                 await store.TaxRatesAsync(token), clock.UtcNow);
             await store.CreateAsync(posting, token);
-            await audit.RecordAsync(new AuditRecord("order.create", "TxHeader", txNumber.Value,
+            await audit.RecordAsync(new AuditRecord("order.create", "TxHeader", txNumber,
                 JsonSerializer.Serialize(new { reason = request.Reason, total = posting.GrossSale })), token);
-            await PriceOverrideRules.RecordAuditAsync(audit, txNumber.Value, overrides, request.Reason, token);
-            return await store.GetOrderAsync(txNumber.Value, token) ?? throw new InvalidOperationException();
+            await PriceOverrideRules.RecordAuditAsync(audit, txNumber, overrides, request.Reason, token);
+            return await store.GetOrderAsync(txNumber, token) ?? throw new InvalidOperationException();
         }, ct);
 
     internal static async Task<(List<OrderLineInput> Lines, IReadOnlyList<PriceOverrideNote> Overrides)>
@@ -501,6 +551,20 @@ public sealed class GetPosContextHandler(IOrderStore store)
         var rates = await store.TaxRatesAsync(ct);
         return new PosContextDto(rates.GstRate, rates.PstRate);
     }
+}
+
+public sealed record GetPosStaffOptionsQuery
+    : IQuery<IReadOnlyList<PosStaffOptionDto>>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class GetPosStaffOptionsHandler(IOrderStore store)
+    : IRequestHandler<GetPosStaffOptionsQuery, IReadOnlyList<PosStaffOptionDto>>
+{
+    public Task<IReadOnlyList<PosStaffOptionDto>> Handle(
+        GetPosStaffOptionsQuery request, CancellationToken ct) =>
+        store.StaffOptionsAsync(ct);
 }
 
 public sealed record AddOrderDepositCommand(

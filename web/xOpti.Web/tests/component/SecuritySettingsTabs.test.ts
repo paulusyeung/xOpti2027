@@ -198,7 +198,8 @@ describe('Security settings tabs', () => {
       pinia: piniaWithSettingsPermission(),
     })
     await vi.waitFor(() => expect(wrapper.find('[data-testid="transaction-number-row-RC"]').exists()).toBe(true))
-    expect(wrapper.find('[data-testid="transaction-numbers-tab"] .v-alert').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="transaction-numbers-tab"] .v-alert').text())
+      .toContain('Enter sale order numbers (SA) manually')
     await wrapper.get('[data-testid="transaction-number-sort-nextNumber"]').trigger('click')
     expect(wrapper.findAll('tbody tr[data-testid^="transaction-number-row-"]')
       .map((row) => row.attributes('data-testid')))

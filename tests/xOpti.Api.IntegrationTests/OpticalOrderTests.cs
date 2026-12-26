@@ -99,9 +99,11 @@ public sealed class OpticalOrderTests(ApiPostgresFixture fixture)
     private static async Task<string> CreateOrderAsync(TestClient client, XOptiApiFactory factory,
         int customerId, string sku)
     {
+        var orderNumber = (10_000_000 + BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0) % 90_000_000)
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
         var order = await BodyAsync(await client.PostAsync("/api/v1/sales/orders", new
         {
-            customerId, staffCode = "0007", depositAmount = 0m, reason = "optical order",
+            customerId, staffCode = "0007", orderNumber, depositAmount = 0m, reason = "optical order",
             lines = new[] { new { sku, quantity = 1, unitAmount = 50m, discountAmount = 0m,
                 taxCode = "B" } },
         }, idempotencyKey: "optical-order-" + Guid.NewGuid().ToString("N")),

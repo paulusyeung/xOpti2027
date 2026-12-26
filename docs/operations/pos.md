@@ -19,15 +19,18 @@ The permission matrix is provisional pending sign-off; see
 
 ## Sale order (SA)
 
-1. Select the customer (name, VIP code, or id).
-2. Search by SKU, add lines, and edit quantity, price, discount, and tax code.
-3. Take an optional deposit and save with a reason.
-4. Resume the order later from the open-orders list.
+1. Enter a numeric order number (1–8 digits); leaving the field checks that the
+   resulting `SA` number is not already in use.
+2. Select the customer (name, VIP code, or id).
+3. Search by SKU, add lines, and edit quantity, price, discount, and tax code.
+4. Take an optional deposit and save with a reason.
+5. Resume the order later from the open-orders list.
 
 Orders do not consume stock. Order deposits are recorded as tender rows, and a
 deposit may not exceed the order total. An order can only be edited, cancelled,
 or invoiced while open. Cancelling an order records an audit event; deposits are
-not refunded by cancellation.
+not refunded by cancellation. The `SA` preference counter is retained for
+compatibility but does not choose the order number.
 
 Tests: `OrderEntryTests.OrderLifecycle_LinesValidation_ConversionWithDeposit_AndIdempotentRetry`,
 `RetailSaleTests.OrderDeposit_IsIdempotent_AndRequiresCardReference`.

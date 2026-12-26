@@ -61,7 +61,7 @@ public static class RequiredTransactionFamilies
 {
     public static readonly IReadOnlyList<string> All = new[]
     {
-        "RC", "RS", "SR", "RJ", "SJ", "WC", "WR", "SA", "LA", "PR", "QT", "TN", "TU",
+        "RC", "RS", "SR", "RJ", "SJ", "WC", "WR",
     };
 }
 

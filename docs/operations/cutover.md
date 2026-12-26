@@ -36,13 +36,16 @@ current value. The runtime allocator reads the stored value, returns it, and
 increments the row. The first post-cutover allocation therefore equals the
 stored counter, not `counter + 1`.
 
-Required families are `RC`, `RS`, `SR`, `RJ`, `SJ`, `WC`, `WR`, and `SA`.
-A missing family fails reconciliation; allocation never falls back to another
-prefix. Duplicate transaction numbers fail the gate. Historical numbering gaps
-are reported as INFO because legacy documents were deleted, never reused.
+Required automated-allocation families are `RC`, `RS`, `SR`, `RJ`, `SJ`, `WC`,
+and `WR`. A missing family fails reconciliation; allocation never falls back to
+another prefix. `SA` numbers are operator-entered and uniqueness-checked, so the
+legacy `SA` counter is preserved but is not checked against the maximum order
+number or used for allocation. Duplicate transaction numbers fail the gate.
+Historical numbering gaps are reported as INFO because legacy documents were
+deleted, never reused.
 
 Tests: `ControlNumberContractTests.Allocator_ReturnsStoredNextNumber_ThenAdvances`,
-`ReconciliationFixtureTests.RequiredControlFamilies_CoverEveryPostingPrefix`.
+`ReconciliationFixtureTests.RequiredControlFamilies_CoverEveryAllocatedPrefix`.
 
 ## Reconciliation gate and exceptions
 

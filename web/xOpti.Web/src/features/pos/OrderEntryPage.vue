@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import { openPdfPreview } from '@/features/admin/printPrompts'
+import { useSessionStore } from '@/stores/session'
 import OrderNumberLookupDialog from './orderEntry/OrderNumberLookupDialog.vue'
 import CustomerLookupDialog from './orderEntry/CustomerLookupDialog.vue'
 import SkuLookupDialog from './orderEntry/SkuLookupDialog.vue'
@@ -87,16 +88,29 @@ interface StaffOption { code: string; name: string }
 interface PaymentMethodOption { code: string; nameShort: string; nameLong: string; exchangeRate?: number }
 
 const router = useRouter()
+const session = useSessionStore()
 
 const mode = ref<OrderMode>('idle')
 const lastMode = ref<OrderMode>('idle')
 const orderNumber = ref('')
+const orderNumberError = ref<string | null>(null)
+const orderNumberChecking = ref(false)
+const nextOrderNumberLoading = ref(false)
 const editingTxNumber = ref<string | null>(null)
 const orderStatus = ref<string | null>(null)
 const rates = reactive({ a: 5, b: 7 })
+let orderNumberCheckId = 0
+let checkedAvailableOrderNumber: string | null = null
 
-const salesPerson = ref('0001')
+watch(orderNumber, () => {
+  orderNumberError.value = null
+  checkedAvailableOrderNumber = null
+  orderNumberCheckId++
+})
+
+const salesPerson = ref('')
 const staffOptions = ref<StaffOption[]>([])
+const staffNames = computed(() => staffOptions.value.map((option) => option.name))
 const customer = ref<CustomerRecord | null>(null)
 const orderedOn = ref(todayIso())
 const deliverOn = ref(todayIso())
@@ -184,8 +198,7 @@ function handleError(caught: unknown): void {
 
 const staffCode = computed(() => {
   const value = salesPerson.value.trim()
-  const option = staffOptions.value.find((entry) => entry.name === value || entry.code === value)
-  return option?.code ?? value.slice(0, 4)
+  return staffOptions.value.find((entry) => entry.name === value)?.code ?? ''
 })
 
 const lineTotals = computed(() => calcLineTotals(lines.value, rates.a, rates.b))
@@ -250,6 +263,9 @@ const canEditHeader = computed(() => mode.value === 'add' || mode.value === 'cha
 const canEditDetails = computed(() => mode.value === 'add' || mode.value === 'change' || mode.value === 'bill' || mode.value === 'void')
 const canEditTender = computed(() => mode.value === 'add' || mode.value === 'bill')
 const validation = computed(() => ({
+  orderNumber: mode.value !== 'add' || /^\d{1,8}$/.test(orderNumber.value.trim())
+    ? null : 'Enter an order number using 1 to 8 digits.',
+  salesPerson: mode.value !== 'add' || staffCode.value !== '' ? null : 'Select a sales person.',
   customer: !customer.value ? 'Select a customer.' : null,
   lines: lines.value.map((line) => ({
     sku: !line.sku.trim() ? 'Enter a SKU.' : null,
@@ -262,7 +278,10 @@ const validation = computed(() => ({
 }))
 
 const canSave = computed(() =>
-  customer.value !== null
+  validation.value.orderNumber === null
+  && (mode.value !== 'add' || orderNumberError.value === null)
+  && (mode.value !== 'add' || validation.value.salesPerson === null)
+  && customer.value !== null
   && lines.value.length > 0
   && lines.value.every((_, index) => {
     const row = validation.value.lines[index]!
@@ -567,6 +586,10 @@ async function fillLineFromSku(index: number): Promise<void> {
 
 function resetForm(): void {
   orderNumber.value = ''
+  orderNumberError.value = null
+  checkedAvailableOrderNumber = null
+  orderNumberCheckId++
+  orderNumberChecking.value = false
   editingTxNumber.value = null
   orderStatus.value = null
   customer.value = null
@@ -615,16 +638,24 @@ async function loadContext(): Promise<void> {
 
 async function loadOptions(): Promise<void> {
   try {
-    const page = await unwrap(await api.client.GET('/api/v1/admin/staff/directory', {
-      params: { query: { pageSize: 100 } },
+    const staff = await unwrap(await api.client.GET('/api/v1/sales/order-entry/staff'))
+    staffOptions.value = staff.map((row) => ({
+      code: row.code,
+      name: row.name,
     }))
-    const rows = Array.isArray(page) ? page : (page as { items?: Array<{ code?: string; staffCode?: string; name?: string; fullName?: string }> }).items ?? []
-    staffOptions.value = rows.map((row) => ({
-      code: String(row.code ?? row.staffCode ?? ''),
-      name: String(row.name ?? row.fullName ?? row.code ?? row.staffCode ?? ''),
-    })).filter((row) => row.code)
+    if (session.identity) {
+      const username = session.identity.username.toLocaleLowerCase()
+      const displayName = session.identity.displayName?.toLocaleLowerCase()
+      const loggedInStaff = staffOptions.value.find((row) =>
+        row.code.toLocaleLowerCase() === username
+        || (!!displayName && row.name.toLocaleLowerCase() === displayName))
+      salesPerson.value = loggedInStaff?.name ?? ''
+    } else {
+      salesPerson.value = staffOptions.value.find((row) => row.code === '0001')?.name ?? ''
+    }
   } catch {
     staffOptions.value = []
+    if (session.identity) salesPerson.value = ''
   }
   try {
     paymentMethods.value = await unwrap(await api.client.GET('/api/v1/sales/payment-methods')) as PaymentMethodOption[]
@@ -759,9 +790,63 @@ async function confirmOrderLookup(number: string): Promise<void> {
   }
 }
 
+async function checkNewOrderNumber(): Promise<boolean> {
+  if (mode.value !== 'add') return true
+
+  const number = orderNumber.value.trim()
+  if (!/^\d{1,8}$/.test(number)) {
+    orderNumberError.value = 'Enter an order number using 1 to 8 digits.'
+    return false
+  }
+  if (checkedAvailableOrderNumber === number) return true
+
+  const checkId = ++orderNumberCheckId
+  orderNumberChecking.value = true
+  orderNumberError.value = null
+  try {
+    await unwrap(await api.client.GET('/api/v1/sales/documents/{txNumber}', {
+      params: { path: { txNumber: `SA${number}` } },
+    }))
+    if (checkId !== orderNumberCheckId || number !== orderNumber.value.trim()) return false
+
+    orderNumberError.value = 'Order Number is used.'
+    await nextTick()
+    document.querySelector<HTMLInputElement>('[data-testid="order-number"] input')?.focus()
+    return false
+  } catch (caught) {
+    if (checkId !== orderNumberCheckId || number !== orderNumber.value.trim()) return false
+    if (caught instanceof AppError && caught.kind === 'not-found') {
+      checkedAvailableOrderNumber = number
+      return true
+    }
+    handleError(caught)
+    return false
+  } finally {
+    if (checkId === orderNumberCheckId) orderNumberChecking.value = false
+  }
+}
+
+async function useNextOrderNumber(): Promise<void> {
+  if (mode.value !== 'add' || nextOrderNumberLoading.value) return
+
+  nextOrderNumberLoading.value = true
+  orderNumberError.value = null
+  try {
+    const result = await unwrap(await api.client.POST('/api/v1/sales/orders/next-number', {}))
+    orderNumber.value = result.orderNumber
+    await nextTick()
+    await checkNewOrderNumber()
+  } catch (caught) {
+    handleError(caught)
+  } finally {
+    nextOrderNumberLoading.value = false
+  }
+}
+
 async function saveOrder(): Promise<void> {
+  if (mode.value === 'add' && !(await checkNewOrderNumber())) return
   if (!canSave.value || !customer.value) {
-    error.value = 'Select a customer and add at least one valid line.'
+    error.value = 'Enter an available order number, select a sales person and customer, and add at least one valid line.'
     return
   }
   busy.value = true
@@ -770,7 +855,7 @@ async function saveOrder(): Promise<void> {
   noticeOpen.value = false
   const body = {
     customerId: customer.value.id,
-    staffCode: staffCode.value || '0001',
+    staffCode: staffCode.value,
     // Tender lines are written atomically with the order; do not also send their
     // aggregate here or the deposit would be posted twice.
     depositAmount: 0,
@@ -803,6 +888,7 @@ async function saveOrder(): Promise<void> {
       discountAmount: Number(line.markdown),
     })),
   }
+  const createBody = { ...body, orderNumber: orderNumber.value.trim() }
   try {
     const saved = editingTxNumber.value
       ? await unwrap(await api.client.PUT('/api/v1/sales/orders/{txNumber}', {
@@ -811,7 +897,7 @@ async function saveOrder(): Promise<void> {
       }))
       : await unwrap(await api.client.POST('/api/v1/sales/orders', {
         headers: { 'Idempotency-Key': crypto.randomUUID() },
-        body,
+        body: createBody,
       }))
     const document = saved as SalesDocument
     editingTxNumber.value = document.txNumber
@@ -1181,17 +1267,32 @@ onMounted(async () => {
     <!-- Header -->
     <v-card variant="outlined" class="mt-3 pa-3">
       <v-row dense>
-        <v-col cols="12" md="4">
+        <v-col cols="12" md="5">
           <div class="text-subtitle-2 mb-2">Order Header</div>
           <v-row dense align="center">
-            <v-col cols="5">
-              <v-text-field v-model="orderNumber" label="Order Number" density="compact" hide-details
-                disabled :placeholder="mode === 'add' ? 'Assigned on save' : ''"
-                data-testid="order-number" />
+            <v-col cols="6">
+              <div class="d-flex align-start ga-1">
+                <v-text-field v-model="orderNumber" label="Order Number" density="compact"
+                  class="flex-grow-1" :hide-details="!orderNumberError"
+                  :error-messages="orderNumberError ? [orderNumberError] : []"
+                  :disabled="mode !== 'add'" :loading="orderNumberChecking"
+                  maxlength="8" inputmode="numeric"
+                  data-testid="order-number" @blur="checkNewOrderNumber" />
+                <v-tooltip text="Reserve the next system order number" location="top">
+                  <template #activator="{ props }">
+                    <v-btn v-bind="props" icon="mdi-numeric" size="small" variant="tonal"
+                      aria-label="Reserve the next system order number"
+                      data-testid="next-order-number" :disabled="mode !== 'add'"
+                      :loading="nextOrderNumberLoading" @click="useNextOrderNumber" />
+                  </template>
+                </v-tooltip>
+              </div>
             </v-col>
-            <v-col cols="7">
-              <v-combobox v-model="salesPerson" :items="staffOptions.map((s) => s.name)"
-                label="Sales Person" density="compact" hide-details
+            <v-col cols="6">
+              <v-combobox v-model="salesPerson" :items="staffNames" label="Sales Person"
+                density="compact" clearable
+                :hide-details="!validation.salesPerson"
+                :error-messages="validation.salesPerson ? [validation.salesPerson] : []"
                 :disabled="!canEditHeader" data-testid="sales-person" />
             </v-col>
           </v-row>
@@ -1207,7 +1308,7 @@ onMounted(async () => {
           </div>
         </v-col>
 
-        <v-col cols="12" md="5">
+        <v-col cols="12" md="4">
           <v-row dense>
             <v-col cols="6">
               <v-menu v-model="orderedOnMenu" :close-on-content-click="false">

@@ -40,10 +40,11 @@ public class ReconciliationFixtureTests
     }
 
     [Fact]
-    public void RequiredControlFamilies_CoverEveryPostingPrefix()
+    public void RequiredControlFamilies_CoverEveryAllocatedPrefix()
     {
-        foreach (var prefix in new[] { "RC", "RS", "SR", "RJ", "SJ", "WC", "WR", "SA" })
+        foreach (var prefix in new[] { "RC", "RS", "SR", "RJ", "SJ", "WC", "WR" })
             Assert.Contains(prefix, ReconcileRunner.RequiredControlFamilies);
+        Assert.DoesNotContain("SA", ReconcileRunner.RequiredControlFamilies);
     }
 
     [Fact]

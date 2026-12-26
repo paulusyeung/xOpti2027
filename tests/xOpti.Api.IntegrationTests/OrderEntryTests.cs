@@ -22,6 +22,10 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         return document.RootElement.Clone();
     }
 
+    private static string NewOrderNumber() =>
+        (10_000_000 + BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0) % 90_000_000)
+        .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private static async Task<JsonElement> ExpectAsync(
         HttpResponseMessage response, HttpStatusCode expected, XOptiApiFactory factory)
     {
@@ -34,6 +38,38 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
                 $"{await response.Content.ReadAsStringAsync()}\n{exceptions}");
         }
         return await BodyAsync(response);
+    }
+
+    [Fact]
+    public async Task NextSalesOrderNumber_ReturnsAnUnusedNumericSuffix()
+    {
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        Assert.Equal(HttpStatusCode.OK, (await manager.SignInAsync("manager", SeedData.Password)).Status);
+
+        var staff = await ExpectAsync(
+            await manager.GetAsync("/api/v1/sales/order-entry/staff"),
+            HttpStatusCode.OK, factory);
+        Assert.Equal(JsonValueKind.Array, staff.ValueKind);
+
+        int nextBefore;
+        await using (var beforeContext = fixture.NewContext())
+            nextBefore = (await beforeContext.PrefTxNumbers.SingleAsync(row => row.TxPrefix == "SA"))
+                .TxNextNumber;
+
+        var result = await ExpectAsync(
+            await manager.PostAsync("/api/v1/sales/orders/next-number", new { }),
+            HttpStatusCode.OK, factory);
+        var number = result.GetProperty("orderNumber").GetString()!;
+
+        Assert.Matches(@"^\d{1,8}$", number);
+        var sequence = int.Parse(number, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(sequence >= nextBefore);
+        await using var afterContext = fixture.NewContext();
+        Assert.Equal(sequence + 1,
+            (await afterContext.PrefTxNumbers.SingleAsync(row => row.TxPrefix == "SA")).TxNextNumber);
+        Assert.False(await afterContext.TxHeaders.AnyAsync(row => row.TxNumber == $"SA{number}"));
     }
 
     [Fact]
@@ -84,10 +120,16 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         using var manager = new TestClient(factory);
         await manager.FetchCsrfTokenAsync();
         await manager.SignInAsync("manager", SeedData.Password);
+        int saCounterBefore;
+        await using (var counters = fixture.NewContext())
+            saCounterBefore = (await counters.PrefTxNumbers.SingleAsync(row => row.TxPrefix == "SA"))
+                .TxNextNumber;
+        var requestedOrderNumber = NewOrderNumber();
         var create = await manager.PostAsync("/api/v1/sales/orders", new
         {
             customerId,
             staffCode = "0007",
+            orderNumber = requestedOrderNumber,
             depositAmount = 0m,
             reason = "order test",
             lines = new[] { new { sku = "99000001", quantity = 2, unitAmount = 50.0m,
@@ -111,6 +153,10 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         }, idempotencyKey: "ord-" + Guid.NewGuid().ToString("N"));
         var order = await ExpectAsync(create, HttpStatusCode.Created, factory);
 
+        await using (var counters = fixture.NewContext())
+            Assert.Equal(saCounterBefore,
+                (await counters.PrefTxNumbers.SingleAsync(row => row.TxPrefix == "SA")).TxNextNumber);
+
         var context = await ExpectAsync(
             await manager.GetAsync("/api/v1/sales/order-entry/context"), HttpStatusCode.OK, factory);
         Assert.Equal(5, context.GetProperty("taxARate").GetDouble());
@@ -128,6 +174,7 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         var item = items.EnumerateArray().Single(row => row.GetProperty("sku").GetString() == "99000001");
         Assert.Equal("B", item.GetProperty("taxCode").GetString());
         var orderNumber = order.GetProperty("txNumber").GetString()!;
+        Assert.Equal($"SA{requestedOrderNumber}", orderNumber);
         Assert.Equal("Order", order.GetProperty("kind").GetString());
         Assert.Equal("Draft", order.GetProperty("statusLabel").GetString());
         Assert.Equal(20m, order.GetProperty("paid").GetDecimal());
@@ -140,9 +187,28 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         Assert.Equal("C", order.GetProperty("payments")[0].GetProperty("type").GetString());
         Assert.Equal("AUTH1", order.GetProperty("payments")[0].GetProperty("reference").GetString());
 
+        var duplicate = await manager.PostAsync("/api/v1/sales/orders", new
+        {
+            customerId, staffCode = "0007", orderNumber = requestedOrderNumber,
+            depositAmount = 0m, reason = "duplicate order number",
+            lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 50.0m,
+                taxCode = "B", discountAmount = 0m } },
+        }, idempotencyKey: "duplicate-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+
+        var invalidOrderNumber = await manager.PostAsync("/api/v1/sales/orders", new
+        {
+            customerId, staffCode = "0007", orderNumber = "12A4",
+            depositAmount = 0m, reason = "invalid order number",
+            lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 50.0m,
+                taxCode = "B", discountAmount = 0m } },
+        }, idempotencyKey: "invalid-number-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.BadRequest, invalidOrderNumber.StatusCode);
+
         var invalid = await manager.PostAsync("/api/v1/sales/orders", new
         {
-            customerId, staffCode = "0007", depositAmount = 0m, reason = "invalid line",
+            customerId, staffCode = "0007", orderNumber = NewOrderNumber(),
+            depositAmount = 0m, reason = "invalid line",
             lines = new[] { new { sku = "99000001", quantity = 0, unitAmount = 50.0m, taxCode = "B",
                 discountAmount = 0m } },
         }, idempotencyKey: "bad-" + Guid.NewGuid().ToString("N"));
@@ -150,7 +216,8 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
 
         var unknownCustomer = await manager.PostAsync("/api/v1/sales/orders", new
         {
-            customerId = 99999999, staffCode = "0007", depositAmount = 0m, reason = "unknown customer",
+            customerId = 99999999, staffCode = "0007", orderNumber = NewOrderNumber(),
+            depositAmount = 0m, reason = "unknown customer",
             lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 50.0m, taxCode = "B",
                 discountAmount = 0m } },
         }, idempotencyKey: "bad-customer-" + Guid.NewGuid().ToString("N"));
@@ -158,7 +225,8 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
 
         var unknownSku = await manager.PostAsync("/api/v1/sales/orders", new
         {
-            customerId, staffCode = "0007", depositAmount = 0m, reason = "unknown sku",
+            customerId, staffCode = "0007", orderNumber = NewOrderNumber(),
+            depositAmount = 0m, reason = "unknown sku",
             lines = new[] { new { sku = "NO-SUCH-SKU", quantity = 1, unitAmount = 50.0m, taxCode = "B",
                 discountAmount = 0m } },
         }, idempotencyKey: "bad-sku-" + Guid.NewGuid().ToString("N"));
@@ -166,7 +234,8 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
 
         var overDiscount = await manager.PostAsync("/api/v1/sales/orders", new
         {
-            customerId, staffCode = "0007", depositAmount = 0m, reason = "discount too large",
+            customerId, staffCode = "0007", orderNumber = NewOrderNumber(),
+            depositAmount = 0m, reason = "discount too large",
             lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 10.0m, taxCode = "B",
                 discountAmount = 11m } },
         }, idempotencyKey: "bad-discount-" + Guid.NewGuid().ToString("N"));
@@ -174,7 +243,8 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
 
         var overDeposit = await manager.PostAsync("/api/v1/sales/orders", new
         {
-            customerId, staffCode = "0007", depositAmount = 1000m, reason = "deposit too large",
+            customerId, staffCode = "0007", orderNumber = NewOrderNumber(),
+            depositAmount = 1000m, reason = "deposit too large",
             lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 10.0m, taxCode = "B",
                 discountAmount = 0m } },
         }, idempotencyKey: "bad-deposit-" + Guid.NewGuid().ToString("N"));
@@ -256,7 +326,8 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
 
         var second = await manager.PostAsync("/api/v1/sales/orders", new
         {
-            customerId, staffCode = "0007", depositAmount = 0m, reason = "cancel me",
+            customerId, staffCode = "0007", orderNumber = NewOrderNumber(),
+            depositAmount = 0m, reason = "cancel me",
             lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 10.0m, taxCode = "N",
                 discountAmount = 0m } },
         }, idempotencyKey: "cancel-" + Guid.NewGuid().ToString("N"));
@@ -269,7 +340,8 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
 
         var third = await manager.PostAsync("/api/v1/sales/orders", new
         {
-            customerId, staffCode = "0007", depositAmount = 0m, reason = "confirmed order refund",
+            customerId, staffCode = "0007", orderNumber = NewOrderNumber(),
+            depositAmount = 0m, reason = "confirmed order refund",
             lines = new[] { new { sku = "99000001", quantity = 1, unitAmount = 10.0m, taxCode = "N",
                 discountAmount = 0m } },
             fields = new
@@ -387,6 +459,7 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
             {
                 customerId,
                 staffCode = "0007",
+                orderNumber = NewOrderNumber(),
                 depositAmount = 0m,
                 reason = $"concurrent {index}",
                 lines = new[] { new { sku, quantity = 1, unitAmount = 10.0m, taxCode = "G",
@@ -423,5 +496,18 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
         var resumed = await manager.GetAsync($"/api/v1/sales/documents/{numbers[0]}");
         var document = await ExpectAsync(resumed, HttpStatusCode.OK, factory);
         Assert.Equal(3, document.GetProperty("totalQty").GetInt32());
+
+        var sharedOrderNumber = NewOrderNumber();
+        var sameNumberAttempts = Enumerable.Range(0, 2).Select(index =>
+            manager.PostAsync("/api/v1/sales/orders", new
+            {
+                customerId, staffCode = "0007", orderNumber = sharedOrderNumber,
+                depositAmount = 0m, reason = $"same number {index}",
+                lines = new[] { new { sku, quantity = 1, unitAmount = 10.0m, taxCode = "G",
+                    discountAmount = 0m } },
+            }, idempotencyKey: $"same-number-{index}-{Guid.NewGuid():N}")).ToList();
+        var sameNumberResponses = await Task.WhenAll(sameNumberAttempts);
+        Assert.Single(sameNumberResponses, response => response.StatusCode == HttpStatusCode.Created);
+        Assert.Single(sameNumberResponses, response => response.StatusCode == HttpStatusCode.BadRequest);
     }
 }

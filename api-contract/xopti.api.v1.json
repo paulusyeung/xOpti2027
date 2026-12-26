@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:5200/"
+      "url": "http://localhost/"
     }
   ],
   "paths": {
@@ -2746,6 +2746,37 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pos/daily-closing/{reportId}/pdf": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -9046,6 +9077,25 @@
         }
       }
     },
+    "/api/v1/sales/orders/next-number": {
+      "post": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextSalesOrderNumberDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/customers": {
       "get": {
         "tags": [
@@ -9144,6 +9194,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PosContextDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/order-entry/staff": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosStaffOptionDto"
+                  }
                 }
               }
             }
@@ -14338,6 +14410,7 @@
         "required": [
           "customerId",
           "staffCode",
+          "orderNumber",
           "lines",
           "depositAmount",
           "reason"
@@ -14353,6 +14426,9 @@
             "format": "int32"
           },
           "staffCode": {
+            "type": "string"
+          },
+          "orderNumber": {
             "type": "string"
           },
           "lines": {
@@ -19531,6 +19607,17 @@
           }
         }
       },
+      "NextSalesOrderNumberDto": {
+        "required": [
+          "orderNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          }
+        }
+      },
       "OlapOrderInProgressDto": {
         "required": [
           "dateFrom",
@@ -21649,6 +21736,21 @@
           }
         }
       },
+      "PosStaffOptionDto": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "PostAdjustmentDocumentRequest": {
         "required": [
           "branchCode"
@@ -22003,10 +22105,12 @@
               "integer",
               "string"
             ],
-            "format": "int32"
+            "format": "int32",
+            "default": 0
           },
           "branchNumber": {
-            "type": "string"
+            "type": "string",
+            "default": ""
           },
           "dateOfInstallation": {
             "type": [
@@ -22092,7 +22196,8 @@
               "integer",
               "string"
             ],
-            "format": "int32"
+            "format": "int32",
+            "default": 0
           },
           "nextSalesOrderNumber": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -22100,7 +22205,8 @@
               "integer",
               "string"
             ],
-            "format": "int32"
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -26007,8 +26113,8 @@
             ]
           },
           "keepSignedIn": {
-            "default": false,
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -29198,6 +29304,24 @@
               "null",
               "string"
             ]
+          },
+          "tenderAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "exchangeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 1
           }
         }
       },
@@ -29704,44 +29828,6 @@
           }
         }
       },
-      "UpdateTransactionNumberRequest": {
-        "required": [
-          "nextNumber",
-          "description",
-          "value",
-          "remarks",
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "nextNumber": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "description": {
-            "type": "string"
-          },
-          "value": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "remarks": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "reason": {
-            "type": "string"
-          }
-        }
-      },
       "UpdateSkuRequest": {
         "required": [
           "name",
@@ -29901,6 +29987,44 @@
         "properties": {
           "input": {
             "$ref": "#/components/schemas/SupplierDto"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateTransactionNumberRequest": {
+        "required": [
+          "nextNumber",
+          "description",
+          "value",
+          "remarks",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "nextNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "description": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "remarks": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "reason": {
             "type": "string"

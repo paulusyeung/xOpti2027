@@ -39,10 +39,12 @@ increments it, and formats the result as:
 `RULE-021` — the eight active document prefixes in module scope are
 `RC/RS/SR/RJ/SJ/WC/WR/SA`; `LA/PR/QT/TN/TU` are reserved and must not be
 silently dropped from the migration.
-`RULE-022` — counters are global per prefix, not per branch, and are read at
-document creation time. The legacy `dbDenyWrite` lock is the only concurrency
-control; PostgreSQL must allocate from a row lock or sequence while preserving
-the exact human-readable shape (prefix + 8 digits, leading zeros).
+`RULE-022` — automated transaction counters are global per prefix, not per
+branch. Sale-order numbers (`SA`) are the exception: the operator enters the
+numeric suffix (1–8 digits), and the application rejects an existing exact
+`SA<suffix>` before saving. The `SA` preference counter is retained for legacy
+compatibility but does not allocate sale-order numbers. PostgreSQL must preserve
+the exact entered suffix and enforce uniqueness when saving.
 
 ## Control numbers
 
@@ -58,9 +60,11 @@ neither may be reused after a failed save. Migration keeps both as data.
 
 ## Sale-order conversion
 
-Saving an order uses `GetNextTxNumber("SA")` (`frmSalesOrder.frm:2676`), while
-billing it allocates a fresh control number and `GetNextTxNumber("RC")`
-(`:3000-3001`). The original `SA` row is then updated:
+Saving an order takes the operator-entered numeric suffix, prefixes it with
+`SA`, and checks that exact transaction number for duplicates
+(`frmSalesOrder.frm:1305-1324`, `:2676-2695`). It allocates a separate inventory
+control number, not a transaction sequence. Billing allocates a fresh control
+number and calls `GetNextTxNumber("RC")` (`:3000-3001`). The original `SA` row is then updated:
 
 - `RefNumber = <new RC number>`
 - `SecondDate = <delivery date entered on the invoice>`

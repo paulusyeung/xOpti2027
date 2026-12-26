@@ -31,7 +31,7 @@ internal sealed record AggregateCheck(
 public sealed class ReconcileRunner(MigrationConfig config)
 {
     public static readonly string[] RequiredControlFamilies =
-        ["RC", "RS", "SR", "RJ", "SJ", "WC", "WR", "SA"];
+        ["RC", "RS", "SR", "RJ", "SJ", "WC", "WR"];
 
     private const int SampleLimit = 50;
     private string Tol => config.Tolerance.ToString("0.############", CultureInfo.InvariantCulture);
@@ -415,7 +415,8 @@ public sealed class ReconcileRunner(MigrationConfig config)
             " FROM public.tx_header WHERE tx_number ~ '[0-9]+$' GROUP BY 1)" +
             " SELECT p.tx_prefix, p.tx_next_number::numeric, src.mx FROM public.pref_tx_number p" +
             " LEFT JOIN src ON src.pfx = BTRIM(p.tx_prefix)" +
-            " WHERE src.mx IS NOT NULL AND src.mx >= p.tx_next_number::bigint;";
+            " WHERE BTRIM(p.tx_prefix) <> 'SA'" +
+            " AND src.mx IS NOT NULL AND src.mx >= p.tx_next_number::bigint;";
         await GroupedCheckAsync(conn, report, "control numbers ahead of migrated data", sql, ct);
 
         var duplicatesSql = """

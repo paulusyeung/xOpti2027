@@ -56,6 +56,9 @@ public sealed class PreferencesAndImportTests(ApiPostgresFixture fixture)
         Assert.Contains(
             data.GetProperty("requiredFamilies").EnumerateArray().Select(f => f.GetString()),
             family => family == "RC");
+        Assert.DoesNotContain(
+            data.GetProperty("requiredFamilies").EnumerateArray().Select(f => f.GetString()),
+            family => family == "SA");
 
         long transactionsBefore;
         await using (var context = fixture.NewContext())

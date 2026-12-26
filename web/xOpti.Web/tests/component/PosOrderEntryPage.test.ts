@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import OrderEntryPage from '@/features/pos/OrderEntryPage.vue'
+import { useSessionStore } from '@/stores/session'
+import { PermissionNames } from '@/security/permissions'
 import { mountInApp } from './support'
 
 function json(body: unknown, status = 200): Response {
@@ -89,7 +92,9 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
     if (customized) return customized
     if (url.includes('/auth/csrf-token')) return json({ token: 'csrf' })
     if (url.includes('/api/v1/sales/order-entry/context')) return json({ taxARate: 5, taxBRate: 7 })
-    if (url.includes('/api/v1/admin/staff/directory')) return json({ items: [{ code: '0001', fullName: 'Clerk One' }], nextCursor: null })
+    if (url.includes('/api/v1/sales/order-entry/staff')) {
+      return json([{ code: '0001', name: 'Clerk One' }])
+    }
     if (url.includes('/api/v1/admin/reference/Doctor')) return json({ items: [{ kind: 'Doctor', key: '1', name: 'DR. LIU' }], nextCursor: null })
     if (url.includes('/api/v1/admin/reference/Category')) return json({ items: [{ kind: 'Category', key: '01', name: 'Single Vision' }], nextCursor: null })
     if (url.includes('/api/v1/admin/reference/Add')) return json({ items: [{ kind: 'Add', key: 'AR', name: 'AR Coating' }], nextCursor: null })
@@ -114,7 +119,12 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
     if (url.includes('/api/v1/sales/items')) {
       return json([{ sku: catalogueSku.sku, name: catalogueSku.name, retailPrice: 50, taxCode: 'B', qtyOnHand: 12 }])
     }
-    if (url.includes('/api/v1/sales/documents/')) return json(openOrder)
+    if (url.includes('/api/v1/sales/documents/')) {
+      const requestedNumber = decodeURIComponent(url.split('/').at(-1) ?? '')
+      return requestedNumber === openOrder.txNumber
+        ? json(openOrder)
+        : json({ type: 'https://errors.xopti/not-found', title: 'Not found', status: 404 }, 404)
+    }
     if (url.includes('/api/v1/sales/orders/') && url.includes('/optical')) {
       return json({
         txNumber: 'SA00001001',
@@ -134,6 +144,20 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
   })
   vi.stubGlobal('fetch', fetchMock)
   return { fetchMock, calls }
+}
+
+function loggedInClerkPinia() {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const session = useSessionStore(pinia)
+  session.status = 'authenticated'
+  session.identity = {
+    username: '0001',
+    displayName: 'Clerk One',
+    permissions: [PermissionNames.SalesOrderCreate],
+    menuAccess: null,
+  }
+  return pinia
 }
 
 /** Queries a teleported dialog element (Vuetify dialogs render on document.body). */
@@ -166,7 +190,7 @@ afterEach(() => {
 describe('OrderEntryPage (legacy Sale Order Entry)', () => {
   it('renders the eight-button ribbon, split details grid, tender grid and total fields', async () => {
     stubApi()
-    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/', pinia: loggedInClerkPinia() })
     await flushPromises()
 
     for (const id of [
@@ -175,8 +199,9 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     ]) {
       expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).toBe(true)
     }
+    expect(wrapper.get('[data-testid="sales-person"]').text()).toContain('Clerk One')
     for (const id of [
-      'order-number', 'sales-person', 'customer-name', 'ordered-on', 'deliver-on',
+      'order-number', 'next-order-number', 'sales-person', 'customer-name', 'ordered-on', 'deliver-on',
       'particular', 'service-mail', 'service-msd', 'service-redo', 'service-warranty',
       'original-order-number', 'order-details-scrollable', 'order-details-fixed',
       'order-tenders', 'order-total-sale', 'order-total-tax', 'order-total-gross',
@@ -225,10 +250,30 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     wrapper.unmount()
   })
 
+  it('fills the next available order number from the sales-order endpoint', async () => {
+    const { calls } = stubApi((call) =>
+      call.url.includes('/api/v1/sales/orders/next-number')
+        ? json({ orderNumber: '00001002' })
+        : undefined)
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="next-order-number"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="order-number"] input').element)
+      .toHaveProperty('value', '00001002')
+    expect(calls.some((call) => call.method === 'POST'
+      && call.url.includes('/api/v1/sales/orders/next-number'))).toBe(true)
+    wrapper.unmount()
+  })
+
   it('copies a customer from the Lookup Customer dialog and a SKU from Lookup PLU, then saves', async () => {
     const { calls } = stubApi((call) =>
       call.method === 'POST' && call.url.endsWith('/api/v1/sales/orders')
-        ? json({ ...openOrder, totalSale: 95, taxA: 4.75, taxB: 6.65, grossSale: 106.4,
+        ? json({ ...openOrder, txNumber: `SA${(call.body as { orderNumber: string }).orderNumber}`,
+          totalSale: 95, taxA: 4.75, taxB: 6.65, grossSale: 106.4,
           totalAmount: 106.4, balance: 86.4 }, 201)
         : undefined)
 
@@ -273,11 +318,13 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
 
     await wrapper.get('[data-testid="tender-add"]').trigger('click')
     await wrapper.get('[data-testid="tender-line-0-tender"] input').setValue('20')
+    await wrapper.get('[data-testid="order-number"] input').setValue('00001002')
     await flushPromises()
     await wrapper.get('[data-testid="pos-save"]').trigger('click')
     await flushPromises()
-    expect(noticeText()).toContain('SA00001001')
+    expect(noticeText()).toContain('SA00001002')
     const posted = calls.find((call) => call.method === 'POST' && call.url.endsWith('/api/v1/sales/orders'))
+    expect(posted?.body).toMatchObject({ orderNumber: '00001002', staffCode: '0001' })
     expect((posted?.body as { lines: Array<{ sku: string; quantity: number }> }).lines[0])
       .toMatchObject({ sku: '99000001', quantity: 2, taxCode: 'B', discountAmount: 5 })
     expect(posted?.body).toMatchObject({
@@ -719,8 +766,8 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     wrapper.unmount()
   })
 
-  it('shows assigned-on-save order number, mode badge and inline field validation', async () => {
-    stubApi()
+  it('allows a manually entered order number and shows inline validation', async () => {
+    const { calls } = stubApi()
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
     await flushPromises()
 
@@ -728,9 +775,20 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await wrapper.get('[data-testid="order-add"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="order-number"] input').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="order-number"] input').attributes('placeholder'))
-      .toBe('Assigned on save')
+    const numberInput = wrapper.get('[data-testid="order-number"] input')
+    expect(numberInput.attributes('disabled')).toBeUndefined()
+    await numberInput.setValue('00001001')
+    await numberInput.trigger('blur')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-number"]').text()).toContain('Order Number is used.')
+    expect(document.activeElement).toBe(numberInput.element)
+
+    await numberInput.setValue('12345678')
+    await numberInput.trigger('blur')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-number"]').text()).not.toContain('Order Number is used.')
+    expect(calls.filter((call) => call.method === 'GET'
+      && call.url.includes('/api/v1/sales/documents/SA')).length).toBe(2)
     expect(wrapper.get('[data-testid="order-mode"]').text()).toBe('Add order')
     expect(wrapper.get('[data-testid="customer-name"]').text()).toContain('Select a customer.')
 

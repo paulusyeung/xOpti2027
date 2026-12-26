@@ -537,6 +537,8 @@ public sealed class RetailSaleTests(ApiPostgresFixture fixture)
         {
             customerId,
             staffCode = "0007",
+            orderNumber = (10_000_000 + BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0) % 90_000_000)
+                .ToString(System.Globalization.CultureInfo.InvariantCulture),
             depositAmount = 20m,
             reason = "deposit order",
             lines = new[] { new { sku, quantity = 2, unitAmount = 50m, discountAmount = 0m, taxCode = "B" } },

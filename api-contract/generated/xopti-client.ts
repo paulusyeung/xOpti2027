@@ -2604,6 +2604,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pos/daily-closing/{reportId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path: {
+                    reportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/inventory-reports/daily-cash-receipts/export": {
         parameters: {
             query?: never;
@@ -9049,6 +9086,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/next-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NextSalesOrderNumberDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/customers": {
         parameters: {
             query?: never;
@@ -9148,6 +9220,41 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PosContextDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/order-entry/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PosStaffOptionDto"][];
                     };
                 };
             };
@@ -11861,6 +11968,7 @@ export interface components {
             /** Format: int32 */
             customerId: number | string;
             staffCode: string;
+            orderNumber: string;
             lines: components["schemas"]["OrderLineRequest"][];
             /** Format: double */
             depositAmount: number | string;
@@ -12909,6 +13017,9 @@ export interface components {
             amount: components["schemas"]["Money"];
             taxCode: null | string;
         };
+        NextSalesOrderNumberDto: {
+            orderNumber: string;
+        };
         OlapOrderInProgressDto: {
             /** Format: date */
             dateFrom: string;
@@ -13381,6 +13492,10 @@ export interface components {
             /** Format: double */
             taxBRate: number | string;
         };
+        PosStaffOptionDto: {
+            code: string;
+            name: string;
+        };
         PostAdjustmentDocumentRequest: {
             branchCode: string;
         };
@@ -13454,9 +13569,13 @@ export interface components {
             userPostalCode?: null | string;
             userCountryCode?: null | string;
             userCountryName?: null | string;
-            /** Format: int32 */
-            numberOfUser?: number | string;
-            branchNumber?: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            numberOfUser: number | string;
+            /** @default  */
+            branchNumber: string;
             /** Format: date-time */
             dateOfInstallation?: null | string;
             userContactPerson?: null | string;
@@ -13473,10 +13592,16 @@ export interface components {
             fiscalPeriod?: null | string;
             /** Format: date-time */
             currentMonth?: null | string;
-            /** Format: int32 */
-            nextInvtSku?: number | string;
-            /** Format: int32 */
-            nextSalesOrderNumber?: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            nextInvtSku: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            nextSalesOrderNumber: number | string;
         };
         PreferenceSettingsDto: {
             preferences: components["schemas"]["PreferencesDto"];
@@ -15057,6 +15182,13 @@ export interface components {
             /** Format: double */
             amount: number | string;
             reference: null | string;
+            /** Format: double */
+            tenderAmount?: null | number | string;
+            /**
+             * Format: double
+             * @default 1
+             */
+            exchangeRate: number | string;
         };
         TransferStockRequest: {
             sku: string;
@@ -15154,14 +15286,6 @@ export interface components {
             ownerCountry?: null | string;
             ownerContactPerson?: null | string;
         };
-        UpdateTransactionNumberRequest: {
-            /** Format: int32 */
-            nextNumber: number | string;
-            description: string;
-            value: null | string;
-            remarks: null | string;
-            reason: string;
-        };
         UpdateSkuRequest: {
             name: string;
             departmentCode: string;
@@ -15197,6 +15321,14 @@ export interface components {
         };
         UpdateSupplierRequest: {
             input: components["schemas"]["SupplierDto"];
+            reason: string;
+        };
+        UpdateTransactionNumberRequest: {
+            /** Format: int32 */
+            nextNumber: number | string;
+            description: string;
+            value: null | string;
+            remarks: null | string;
             reason: string;
         };
         VarianceRowDto: {

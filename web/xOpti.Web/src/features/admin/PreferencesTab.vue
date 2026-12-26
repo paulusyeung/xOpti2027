@@ -268,8 +268,9 @@ function systemCountryName(): string {
                 </v-col>
                 <v-col cols="6" md="3">
                   <v-text-field :model-value="form.nextSalesOrderNumber"
-                    label="Next sales order number" variant="outlined" density="compact"
-                    hide-details readonly />
+                    label="Legacy sales order number" variant="outlined" density="compact"
+                    hint="Sale order numbers are entered manually in Order Entry."
+                    persistent-hint readonly />
                 </v-col>
               </v-row>
             </v-expansion-panel-text>
