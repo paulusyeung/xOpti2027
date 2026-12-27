@@ -325,6 +325,52 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<BranchCodingDto>();
 
+        v1.MapGet("/admin/payment-methods", async (
+            string? search, string? cursor, int? pageSize, bool? includeRetired,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ListPaymentCodingQuery(search, cursor, pageSize ?? 50, includeRetired ?? false),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<PagedResult<PaymentCodingDto>>();
+
+        v1.MapGet("/admin/payment-methods/{code}", async (
+            string code, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetPaymentCodingQuery(code), cancellationToken);
+            return result is null ? Results.NotFound() : Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<PaymentCodingDto>()
+        .Produces(StatusCodes.Status404NotFound);
+
+        v1.MapPost("/admin/payment-methods", async (
+            PaymentCodingRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new CreatePaymentCodingCommand(
+                request.Code ?? string.Empty, ToPaymentCodingInput(request), request.Reason),
+                cancellationToken);
+            return Results.Created($"/api/v1/admin/payment-methods/{result.Code}", result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<PaymentCodingDto>(StatusCodes.Status201Created);
+
+        v1.MapPut("/admin/payment-methods/{code}", async (
+            string code, PaymentCodingRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new UpdatePaymentCodingCommand(
+                code, ToPaymentCodingInput(request), request.Reason), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<PaymentCodingDto>();
+
         v1.MapGet("/admin/staff/{id}", async (
             string id,
             IRequestDispatcher dispatcher,
@@ -4290,6 +4336,9 @@ public static class Endpoints
             request.Address2, request.City, request.Province, request.PostalCode,
             request.Country, request.Phone, request.Fax);
 
+    private static PaymentCodingInput ToPaymentCodingInput(PaymentCodingRequest request) =>
+        new(request.NameLong, request.NameShort, request.ExchangeRate, request.AlertLevel);
+
     public static void MapXOptiHealth(this WebApplication app)
     {
         app.MapHealthChecks("/api/health/live", new HealthCheckOptions
@@ -4788,6 +4837,14 @@ public sealed record BranchCodingRequest(
     string? Country,
     string? Phone,
     string? Fax,
+    string? Reason);
+
+public sealed record PaymentCodingRequest(
+    string? Code,
+    string NameLong,
+    string NameShort,
+    double ExchangeRate,
+    decimal AlertLevel,
     string? Reason);
 
 public sealed record CurrentUserResponse(

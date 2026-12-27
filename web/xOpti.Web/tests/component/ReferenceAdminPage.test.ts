@@ -785,6 +785,70 @@ describe('ReferenceAdminPage', () => {
   })
 })
 
+describe('Payment coding editor', () => {
+  const payment = {
+    code: 'A', nameLong: 'Cash', nameShort: 'CND',
+    exchangeRate: 1, alertLevel: 0, retired: false,
+  }
+
+  it('shows and edits all legacy payment fields', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null
+      const url = request ? request.url : String(input)
+      const method = request ? request.method : (init?.method ?? 'GET')
+      const text = request ? await request.clone().text() : null
+      const body = text ? JSON.parse(text) : init?.body ? JSON.parse(String(init.body)) : undefined
+      if (url.includes('/api/v1/auth/csrf-token')) return json({ token: 'csrf' })
+      if (url.includes('/api/v1/admin/payment-methods/A') && method === 'GET') return json(payment)
+      if (url.includes('/api/v1/admin/payment-methods/A') && method === 'PUT') return json(body)
+      if (url.includes('/api/v1/admin/payment-methods') && method === 'GET') {
+        return json({ items: [payment], nextCursor: null, totalCount: 1 })
+      }
+      return json({}, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/payment-methods',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
+      'Payment', 'Long Name', 'Short', 'Exchange', 'Alert Level',
+    ])
+    expect(wrapper.get('[data-testid="reference-create-open"]').text()).toContain('NEW PAYMENT')
+    await wrapper.get('[data-testid="grid-link-A"]').trigger('click')
+    await flushPromises()
+
+    const dialog = new DOMWrapper(document.body.querySelector('[data-testid="payment-record-dialog"]')!)
+    expect(document.querySelector('[data-testid^="reference-form-"]')).toBeNull()
+    expect((dialog.get('[data-testid="payment-code"] input').element as HTMLInputElement).value).toBe('A')
+    expect((dialog.get('[data-testid="payment-name-long"] input').element as HTMLInputElement).value)
+      .toBe('Cash')
+    expect((dialog.get('[data-testid="payment-name-short"] input').element as HTMLInputElement).value)
+      .toBe('CND')
+    expect((dialog.get('[data-testid="payment-exchange-rate"] input').element as HTMLInputElement).value)
+      .toBe('1')
+    expect((dialog.get('[data-testid="payment-alert-level"] input').element as HTMLInputElement).value)
+      .toBe('0')
+
+    await dialog.get('[data-testid="payment-alert-level"] input').setValue('25')
+    await dialog.get('[data-testid="payment-record-save"]').trigger('click')
+    await flushPromises()
+
+    const put = fetchMock.mock.calls.find(([input]) => {
+      const request = input instanceof Request ? input : null
+      return request?.method === 'PUT' && request.url.includes('/api/v1/admin/payment-methods/A')
+    })
+    expect(put).toBeDefined()
+    const request = put![0] as Request
+    const payload = JSON.parse(await request.clone().text())
+    expect(payload).toMatchObject({ nameLong: 'Cash', nameShort: 'CND', exchangeRate: 1, alertLevel: 25 })
+    wrapper.unmount()
+  })
+})
+
 describe('Branch coding editor', () => {
   const branch = {
     branchCode: '604', branchName: 'The Optical Centre (Richmond)',
@@ -825,6 +889,7 @@ describe('Branch coding editor', () => {
     await flushPromises()
 
     const dialog = new DOMWrapper(document.body.querySelector('[data-testid="branch-record-dialog"]')!)
+    expect(document.querySelector('[data-testid^="reference-form-"]')).toBeNull()
     expect((dialog.get('[data-testid="branch-code"] input').element as HTMLInputElement).value).toBe('604')
     expect((dialog.get('[data-testid="branch-name"] input').element as HTMLInputElement).value)
       .toBe('The Optical Centre (Richmond)')

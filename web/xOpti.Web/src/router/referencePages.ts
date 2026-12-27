@@ -79,7 +79,12 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   {
     label: 'Payment', id: 'payment-methods', kind: 'PaymentMethod',
     title: 'Payment Methods', subtitle: 'Maintain payment methods and their exchange rates.',
-    keyLabel: 'Code', nameLabel: 'Payment Method', detailLabel: 'Short name / rate',
+    keyLabel: 'Payment', nameLabel: 'Long Name', createLabel: 'NEW PAYMENT',
+    extraColumns: [
+      { key: 'nameShort', title: 'Short' },
+      { key: 'exchangeRate', title: 'Exchange' },
+      { key: 'alertLevel', title: 'Alert Level' },
+    ],
   },
 
   // Report > Coding listings

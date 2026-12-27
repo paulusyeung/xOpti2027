@@ -116,6 +116,8 @@ public class PaymentMethod
     public string PaymentNameLong { get; set; } = string.Empty;
 
     public double ExchangeRate { get; set; }
+
+    public decimal AlertLevel { get; set; }
 }
 
 public class AddCode

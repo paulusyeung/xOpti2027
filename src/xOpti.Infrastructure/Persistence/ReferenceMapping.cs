@@ -367,6 +367,7 @@ public static class ReferenceMapping
             e.Property(x => x.PaymentNameShort).HasColumnName("payment_name_short");
             e.Property(x => x.PaymentNameLong).HasColumnName("payment_name_long");
             e.Property(x => x.ExchangeRate).HasColumnName("exchange_rate");
+            e.Property(x => x.AlertLevel).HasColumnName("alert_level");
         });
     }
 }

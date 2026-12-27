@@ -314,6 +314,7 @@ public static class InfrastructureServiceCollectionExtensions
                 : new ManualPaymentTerminal());
         services.AddScoped<xOpti.Application.Identity.ListBranches.IBranchRepository, Repositories.EfBranchRepository>();
         services.AddScoped<xOpti.Application.Identity.IBranchCodingStore, Repositories.EfBranchCodingStore>();
+        services.AddScoped<xOpti.Application.Reference.IPaymentCodingStore, Repositories.EfPaymentCodingStore>();
 
         services.AddScoped<Platform.IdempotencyStoreOptions>(_ =>
             new Platform.IdempotencyStoreOptions(options.IdempotencyRetention));
