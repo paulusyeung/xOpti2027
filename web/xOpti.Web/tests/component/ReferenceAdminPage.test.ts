@@ -785,6 +785,74 @@ describe('ReferenceAdminPage', () => {
   })
 })
 
+describe('Branch coding editor', () => {
+  const branch = {
+    branchCode: '604', branchName: 'The Optical Centre (Richmond)',
+    contactPerson: 'Sunny Lai', jobTitle: 'General Manager',
+    address1: '105 - 4231 Hazelbridge Way', address2: '', city: 'Richmond',
+    province: 'BC', postalCode: 'V6X 3L7', country: 'Canada',
+    phone: '604.271-6016', fax: '604.270-9016', retired: false,
+  }
+
+  it('shows and edits all legacy branch fields', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null
+      const url = request ? request.url : String(input)
+      const method = request ? request.method : (init?.method ?? 'GET')
+      const text = request ? await request.clone().text() : null
+      const body = text ? JSON.parse(text) : init?.body ? JSON.parse(String(init.body)) : undefined
+      if (url.includes('/api/v1/auth/csrf-token')) return json({ token: 'csrf' })
+      if (url.includes('/api/v1/admin/branches/604') && method === 'GET') return json(branch)
+      if (url.includes('/api/v1/admin/branches/604') && method === 'PUT') return json(body)
+      if (url.includes('/api/v1/admin/branches') && method === 'GET') {
+        return json({ items: [branch], nextCursor: null, totalCount: 1 })
+      }
+      return json({}, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/branches',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
+      'Branch', 'Branch Name', 'Contact Person', 'Job Title', 'Phone', 'Fax',
+    ])
+    expect(wrapper.get('[data-testid="reference-create-open"]').text()).toContain('NEW BRANCH')
+    await wrapper.get('[data-testid="grid-link-604"]').trigger('click')
+    await flushPromises()
+
+    const dialog = new DOMWrapper(document.body.querySelector('[data-testid="branch-record-dialog"]')!)
+    expect((dialog.get('[data-testid="branch-code"] input').element as HTMLInputElement).value).toBe('604')
+    expect((dialog.get('[data-testid="branch-name"] input').element as HTMLInputElement).value)
+      .toBe('The Optical Centre (Richmond)')
+    expect((dialog.get('[data-testid="branch-contact-person"] input').element as HTMLInputElement).value)
+      .toBe('Sunny Lai')
+    expect((dialog.get('[data-testid="branch-address1"] input').element as HTMLInputElement).value)
+      .toBe('105 - 4231 Hazelbridge Way')
+    expect((dialog.get('[data-testid="branch-postal-code"] input').element as HTMLInputElement).value)
+      .toBe('V6X 3L7')
+    expect((dialog.get('[data-testid="branch-country"] input').element as HTMLInputElement).value)
+      .toBe('Canada')
+
+    await dialog.get('[data-testid="branch-phone"] input').setValue('604.271-9999')
+    await dialog.get('[data-testid="branch-record-save"]').trigger('click')
+    await flushPromises()
+
+    const put = fetchMock.mock.calls.find(([input]) => {
+      const request = input instanceof Request ? input : null
+      return request?.method === 'PUT' && request.url.includes('/api/v1/admin/branches/604')
+    })
+    expect(put).toBeDefined()
+    const request = put![0] as Request
+    const payload = JSON.parse(await request.clone().text())
+    expect(payload).toMatchObject({ phone: '604.271-9999', fax: '604.270-9016', city: 'Richmond' })
+    wrapper.unmount()
+  })
+})
+
 describe('reference pages', () => {
   it('gives every legacy menu label its own page', () => {
     const labels = REFERENCE_PAGES.map((page) => page.label)

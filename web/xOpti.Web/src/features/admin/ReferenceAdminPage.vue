@@ -6,6 +6,7 @@ import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
 import { DEFAULT_REFERENCE_PAGE, referencePageByPath } from '@/router/referencePages'
 import ReferenceRecordDialog from './ReferenceRecordDialog.vue'
+import BranchRecordDialog, { type BranchFormPayload, type BranchFormRecord } from './BranchRecordDialog.vue'
 import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface ReferenceItem {
@@ -21,6 +22,15 @@ interface ReferenceItem {
   costingMethod?: string | null
   inventoryMethod?: string | null
   taxMethod?: string | null
+  contactPerson?: string | null
+  jobTitle?: string | null
+  address1?: string | null
+  address2?: string | null
+  province?: string | null
+  postalCode?: string | null
+  country?: string | null
+  phone?: string | null
+  fax?: string | null
 }
 
 interface DialogPayload {
@@ -90,6 +100,8 @@ const form = reactive({
 
 const isCategory = computed(() => kind.value === 'Category')
 const isPayment = computed(() => kind.value === 'PaymentMethod')
+const isBranch = computed(() => kind.value === 'Branch')
+const branchDetail = ref<BranchFormRecord | null>(null)
 
 function handleError(error: unknown): void {
   if (error instanceof AppError) {
@@ -119,27 +131,48 @@ async function load(): Promise<void> {
   loading.value = true
   errorMessage.value = null
   try {
-    const result = await unwrap(
-      await api.client.GET('/api/v1/admin/reference/{kind}', {
+    if (isBranch.value) {
+      const result = await unwrap(await api.client.GET('/api/v1/admin/branches', {
         params: {
-          path: { kind: kind.value },
           query: {
             search: (search.value ?? '').trim() || undefined,
-            page: pagination.value.page,
+            cursor: undefined,
             pageSize: pagination.value.pageSize,
-            sortBy: pagination.value.sortKey ?? undefined,
-            sortDirection: pagination.value.sortDirection,
             includeRetired: showRetired.value,
           },
         },
-      }),
-    )
-    const mapped = (result.items as ReferenceItem[]).map((item) => ({
-      ...item,
-      status: item.retired ? 'Retired' : 'Active',
-    }))
-    items.value = mapped
-    total.value = Number(result.totalCount ?? 0)
+      }))
+      items.value = result.items.map((item) => ({
+        ...item,
+        kind: 'Branch',
+        key: item.branchCode,
+        name: item.branchName,
+        retired: item.retired,
+        status: item.retired ? 'Retired' : 'Active',
+      }))
+      total.value = Number(result.totalCount ?? 0)
+    } else {
+      const result = await unwrap(
+        await api.client.GET('/api/v1/admin/reference/{kind}', {
+          params: {
+            path: { kind: kind.value },
+            query: {
+              search: (search.value ?? '').trim() || undefined,
+              page: pagination.value.page,
+              pageSize: pagination.value.pageSize,
+              sortBy: pagination.value.sortKey ?? undefined,
+              sortDirection: pagination.value.sortDirection,
+              includeRetired: showRetired.value,
+            },
+          },
+        }),
+      )
+      items.value = (result.items as ReferenceItem[]).map((item) => ({
+        ...item,
+        status: item.retired ? 'Retired' : 'Active',
+      }))
+      total.value = Number(result.totalCount ?? 0)
+    }
   } catch (error) {
     handleError(error)
   } finally {
@@ -231,13 +264,24 @@ function openCreate(): void {
   clearMessages()
   dialogMode.value = 'create'
   dialogRecord.value = null
+  branchDetail.value = null
   dialogOpen.value = true
 }
 
-function openEdit(item: ReferenceItem): void {
+async function openEdit(item: ReferenceItem): Promise<void> {
   clearMessages()
   dialogMode.value = 'edit'
   dialogRecord.value = item
+  if (isBranch.value) {
+    try {
+      branchDetail.value = await unwrap(await api.client.GET('/api/v1/admin/branches/{code}', {
+        params: { path: { code: item.key } },
+      }))
+    } catch (error) {
+      handleError(error)
+      return
+    }
+  }
   dialogOpen.value = true
 }
 
@@ -261,6 +305,29 @@ function mutationBody(payload: DialogPayload) {
     exchangeRate: isPayment.value ? form.exchangeRate : null,
     phoneCode: payload.phoneCode,
     reason: payload.reason,
+  }
+}
+
+async function submitBranch(payload: BranchFormPayload): Promise<void> {
+  saving.value = true
+  clearMessages()
+  try {
+    if (dialogMode.value === 'create') {
+      const created = await unwrap(await api.client.POST('/api/v1/admin/branches', { body: payload }))
+      notice.value = `Branch '${created.branchCode}' created.`
+    } else if (dialogRecord.value) {
+      await unwrap(await api.client.PUT('/api/v1/admin/branches/{code}', {
+        params: { path: { code: dialogRecord.value.key } },
+        body: payload,
+      }))
+      notice.value = `Branch '${dialogRecord.value.key}' updated.`
+    }
+    dialogOpen.value = false
+    await load()
+  } catch (error) {
+    handleError(error)
+  } finally {
+    saving.value = false
   }
 }
 
@@ -378,7 +445,7 @@ onMounted(() => load())
           :disabled="forbidden"
           @click="openCreate"
         >
-          New {{ page.nameLabel }}
+          {{ page.createLabel ?? `New ${page.nameLabel}` }}
         </v-btn>
       </template>
       <template #cell-name="{ value, item }">
@@ -387,7 +454,20 @@ onMounted(() => load())
       </template>
     </DataGridPanel>
 
+    <BranchRecordDialog
+      v-if="isBranch && dialogMode !== 'retire'"
+      v-model="dialogOpen"
+      :mode="dialogMode"
+      :record="branchDetail"
+      :saving="saving"
+      :field-errors="fieldErrors"
+      :error-message="errorMessage"
+      @save="submitBranch"
+      @retire="openRetire(dialogRecord!)"
+      @restore="restoreRecord(dialogRecord!)"
+    />
     <ReferenceRecordDialog
+      v-else
       v-model="dialogOpen"
       :page="page"
       :mode="dialogMode"

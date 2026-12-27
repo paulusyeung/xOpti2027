@@ -193,6 +193,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    cursor?: string;
+                    pageSize?: number | string;
+                    includeRetired?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfBranchCodingDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BranchCodingRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchCodingDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/branches/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchCodingDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BranchCodingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchCodingDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/staff/{id}": {
         parameters: {
             query?: never;
@@ -11520,6 +11652,37 @@ export interface components {
             /** Format: int32 */
             qtyOnHand: number | string;
         };
+        BranchCodingDto: {
+            branchCode: string;
+            branchName: string;
+            contactPerson: null | string;
+            jobTitle: null | string;
+            address1: null | string;
+            address2: null | string;
+            city: null | string;
+            province: null | string;
+            postalCode: null | string;
+            country: null | string;
+            phone: null | string;
+            fax: null | string;
+            /** @default false */
+            retired: boolean;
+        };
+        BranchCodingRequest: {
+            branchCode: null | string;
+            branchName: string;
+            contactPerson: null | string;
+            jobTitle: null | string;
+            address1: null | string;
+            address2: null | string;
+            city: null | string;
+            province: null | string;
+            postalCode: null | string;
+            country: null | string;
+            phone: null | string;
+            fax: null | string;
+            reason: null | string;
+        };
         BranchDto: {
             branchCode: string;
             name: string;
@@ -13758,6 +13921,12 @@ export interface components {
             model?: null | string;
             color?: null | string;
             size?: null | string;
+        };
+        PagedResultOfBranchCodingDto: {
+            items: components["schemas"]["BranchCodingDto"][];
+            nextCursor: null | string;
+            /** Format: int32 */
+            totalCount?: null | number | string;
         };
         PagedResultOfBranchDto: {
             items: components["schemas"]["BranchDto"][];

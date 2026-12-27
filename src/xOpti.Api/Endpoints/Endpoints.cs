@@ -279,6 +279,52 @@ public static class Endpoints
         })
         .Produces<PagedResult<BranchDto>>();
 
+        v1.MapGet("/admin/branches", async (
+            string? search, string? cursor, int? pageSize, bool? includeRetired,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ListBranchCodingQuery(search, cursor, pageSize ?? 50, includeRetired ?? false),
+                cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<PagedResult<BranchCodingDto>>();
+
+        v1.MapGet("/admin/branches/{code}", async (
+            string code, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetBranchCodingQuery(code), cancellationToken);
+            return result is null ? Results.NotFound() : Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<BranchCodingDto>()
+        .Produces(StatusCodes.Status404NotFound);
+
+        v1.MapPost("/admin/branches", async (
+            BranchCodingRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new CreateBranchCodingCommand(
+                request.BranchCode ?? string.Empty, ToBranchCodingInput(request), request.Reason),
+                cancellationToken);
+            return Results.Created($"/api/v1/admin/branches/{result.BranchCode}", result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<BranchCodingDto>(StatusCodes.Status201Created);
+
+        v1.MapPut("/admin/branches/{code}", async (
+            string code, BranchCodingRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new UpdateBranchCodingCommand(
+                code, ToBranchCodingInput(request), request.Reason), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<BranchCodingDto>();
+
         v1.MapGet("/admin/staff/{id}", async (
             string id,
             IRequestDispatcher dispatcher,
@@ -4239,6 +4285,11 @@ public static class Endpoints
                 tender.Method, tender.TenderAmount, tender.ExchangeRate,
                 tender.LocalAmount, tender.Reference)).ToList());
 
+    private static BranchCodingInput ToBranchCodingInput(BranchCodingRequest request) =>
+        new(request.BranchName, request.ContactPerson, request.JobTitle, request.Address1,
+            request.Address2, request.City, request.Province, request.PostalCode,
+            request.Country, request.Phone, request.Fax);
+
     public static void MapXOptiHealth(this WebApplication app)
     {
         app.MapHealthChecks("/api/health/live", new HealthCheckOptions
@@ -4723,6 +4774,21 @@ public sealed record UpdateLegacyStaffRequest(
 
 
 public sealed record SetBranchRequest(string? BranchCode, string Reason);
+
+public sealed record BranchCodingRequest(
+    string? BranchCode,
+    string BranchName,
+    string? ContactPerson,
+    string? JobTitle,
+    string? Address1,
+    string? Address2,
+    string? City,
+    string? Province,
+    string? PostalCode,
+    string? Country,
+    string? Phone,
+    string? Fax,
+    string? Reason);
 
 public sealed record CurrentUserResponse(
     string Username,

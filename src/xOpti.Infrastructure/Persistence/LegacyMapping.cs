@@ -145,8 +145,17 @@ public static class LegacyMapping
             // Value-based optimistic concurrency alongside xmin: a caller
             // asserting the name it loaded conflicts when it changed.
             e.Property(x => x.BranchName).HasColumnName("branch_name").IsConcurrencyToken();
+            e.Property(x => x.ContactPerson).HasColumnName("contact_person");
+            e.Property(x => x.JobTitle).HasColumnName("job_title");
+            e.Property(x => x.Address1).HasColumnName("address1");
+            e.Property(x => x.Address2).HasColumnName("address2");
             e.Property(x => x.City).HasColumnName("city");
+            e.Property(x => x.Province).HasColumnName("province");
+            e.Property(x => x.PostalCode).HasColumnName("postal_code");
+            e.Property(x => x.Country).HasColumnName("country");
             e.Property(x => x.Phone).HasColumnName("phone");
+            e.Property(x => x.Fax).HasColumnName("fax");
+            e.Property(x => x.SummaryFlag).HasColumnName("summary_flag");
             AddXminConcurrency(e);
         });
 

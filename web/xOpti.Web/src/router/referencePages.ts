@@ -12,6 +12,7 @@ export interface ReferencePage {
   subtitle: string
   keyLabel: string
   nameLabel: string
+  createLabel?: string
   parentLabel?: string
   detailLabel?: string
   phoneCodeLabel?: string
@@ -67,7 +68,13 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   {
     label: 'Branch', id: 'branches', kind: 'Branch',
     title: 'Branches', subtitle: 'Maintain company branches and their contact details.',
-    keyLabel: 'Code', nameLabel: 'Branch', parentLabel: 'City', detailLabel: 'Phone',
+    keyLabel: 'Branch', nameLabel: 'Branch Name', createLabel: 'NEW BRANCH',
+    extraColumns: [
+      { key: 'contactPerson', title: 'Contact Person' },
+      { key: 'jobTitle', title: 'Job Title' },
+      { key: 'phone', title: 'Phone' },
+      { key: 'fax', title: 'Fax' },
+    ],
   },
   {
     label: 'Payment', id: 'payment-methods', kind: 'PaymentMethod',
