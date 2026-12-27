@@ -4726,6 +4726,35 @@
         }
       }
     },
+    "/api/v1/admin/staff/legacy": {
+      "post": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLegacyStaffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyStaffDetailsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/{sku}": {
       "get": {
         "tags": [
@@ -14472,6 +14501,225 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "CreateLegacyStaffRequest": {
+        "required": [
+          "code",
+          "fullName",
+          "firstName",
+          "initial",
+          "lastName",
+          "jobTitle",
+          "jobNature",
+          "securityLevel",
+          "password",
+          "dateHired",
+          "dateLeaved",
+          "salaryBasic",
+          "salaryPer",
+          "salaryPayPeriod",
+          "commissionRate",
+          "commissionBonus",
+          "commissionGeneral",
+          "sin",
+          "sex",
+          "maritalStatus",
+          "birthday",
+          "homeAddress",
+          "homeCity",
+          "homeProvince",
+          "homePostalCode",
+          "homeCountry",
+          "homePhone",
+          "homeFax",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "initial": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobNature": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "securityLevel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateHired": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateLeaved": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "salaryBasic": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "salaryPer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "salaryPayPeriod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "commissionRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "commissionBonus": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "commissionGeneral": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sex": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maritalStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "birthday": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeCity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "homeProvince": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homePostalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeCountry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homePhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeFax": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28021,6 +28269,18 @@
           },
           "name": {
             "type": "string"
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

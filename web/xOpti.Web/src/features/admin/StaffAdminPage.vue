@@ -4,6 +4,7 @@ import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
 import AppChatBubble from '@/components/AppChatBubble.vue'
+import StaffInfoDialog from './StaffInfoDialog.vue'
 
 interface StaffRow {
   id: string
@@ -45,7 +46,7 @@ interface RoleCatalogue {
   parityGaps: string[]
 }
 
-type DialogMode = 'view' | 'create' | 'role' | 'branch' | 'reset' | 'disable' | 'enable' | null
+type DialogMode = 'view' | 'role' | 'branch' | 'reset' | 'disable' | 'enable' | null
 
 const loading = ref(true)
 const saving = ref(false)
@@ -63,6 +64,8 @@ const branches = ref<string[]>([])
 
 const dialog = ref<DialogMode>(null)
 const dialogVisible = ref(false)
+const infoOpen = ref(false)
+const infoCode = ref<string | null>(null)
 const selected = ref<StaffRow | null>(null)
 const form = reactive({
   userName: '',
@@ -225,15 +228,24 @@ async function load(): Promise<void> {
   }
 }
 
-function openCreate(): void {
-  resetForm()
-  form.role = catalogue.value?.roles[0]?.role ?? 'clerk'
-  selected.value = null
-  dialog.value = 'create'
-  dialogVisible.value = true
+function openLegacyCreate(): void {
+  infoCode.value = null
+  infoOpen.value = true
 }
 
-function openFor(mode: Exclude<DialogMode, 'create' | null>, row: StaffGridRow): void {
+function openInfo(row: StaffGridRow): void {
+  infoCode.value = row.code
+  infoOpen.value = true
+}
+
+function onAccountAction(mode: Exclude<DialogMode, 'view' | null>): void {
+  const row = staff.value.find((entry) => entry.code === infoCode.value)
+  if (!row) return
+  infoOpen.value = false
+  openFor(mode, row)
+}
+
+function openFor(mode: Exclude<DialogMode, 'view' | null>, row: StaffGridRow): void {
   resetForm()
   selected.value = row.account ?? null
   form.userName = row.code
@@ -253,21 +265,7 @@ async function submit(): Promise<void> {
   errorMessage.value = null
   resetToken.value = null
   try {
-    if (dialog.value === 'create') {
-      const created = await unwrap(
-        await api.client.POST('/api/v1/admin/staff', {
-          body: {
-            userName: form.userName,
-            displayName: form.displayName || null,
-            role: form.role,
-            branchCode: form.branchCode || null,
-            reason: form.reason,
-          },
-        }),
-      )
-      resetToken.value = created.resetToken
-      notice.value = `Staff account '${created.account.userName}' created. Give the reset token to the staff member.`
-    } else if (selected.value && dialog.value === 'role') {
+    if (selected.value && dialog.value === 'role') {
       await unwrap(
         await api.client.PUT('/api/v1/admin/staff/{id}/role', {
           params: { path: { id: selected.value.id } },
@@ -368,7 +366,7 @@ onMounted(load)
       search-label="Search staff"
       @search="load()"
       @refresh="load()"
-      @open="openFor('view', $event as unknown as StaffGridRow)"
+      @open="openInfo($event as unknown as StaffGridRow)"
     >
       <template #toolbar-actions>
         <v-btn
@@ -376,12 +374,19 @@ onMounted(load)
           size="small"
           prepend-icon="mdi-plus"
           data-testid="staff-create-open"
-          @click="openCreate"
+          @click="openLegacyCreate"
         >
-          New staff
+          NEW STAFF
         </v-btn>
       </template>
     </DataGridPanel>
+
+    <StaffInfoDialog
+      v-model="infoOpen"
+      :code="infoCode"
+      @saved="load()"
+      @account-action="onAccountAction"
+    />
 
     <v-dialog
       v-model="dialogVisible"
@@ -391,8 +396,7 @@ onMounted(load)
     >
       <v-card rounded="xl" elevation="6" :data-testid="`staff-dialog-${dialog}`">
         <v-card-title class="dialog-drag-handle d-flex align-center ga-2" @mousedown="onDragStart">
-          <template v-if="dialog === 'create'">New staff account</template>
-          <template v-else-if="dialog === 'view'">Staff account — {{ selected?.userName }}</template>
+          <template v-if="dialog === 'view'">Staff account — {{ selected?.userName }}</template>
           <template v-else-if="dialog === 'role'">Change role — {{ selected?.userName }}</template>
           <template v-else-if="dialog === 'branch'">Branch scope — {{ selected?.userName }}</template>
           <template v-else-if="dialog === 'reset'">Force password reset — {{ selected?.userName }}</template>
@@ -444,30 +448,6 @@ onMounted(load)
                 <v-text-field label="Legacy security level" :model-value="selected?.legacyLevel" readonly />
               </v-col>
             </v-row>
-          </template>
-
-          <template v-else-if="dialog === 'create'">
-            <v-text-field
-              v-model="form.userName"
-              label="Username"
-              data-testid="staff-username"
-              :error-messages="errorFor('UserName')"
-            />
-            <v-text-field v-model="form.displayName" label="Display name" data-testid="staff-display-name" />
-            <v-select
-              v-model="form.role"
-              :items="roleOptions"
-              label="Role"
-              data-testid="staff-role-select"
-              :error-messages="errorFor('Role')"
-            />
-            <v-select
-              v-model="form.branchCode"
-              :items="branches"
-              label="Branch"
-              clearable
-              data-testid="staff-branch-select"
-            />
           </template>
 
           <template v-else-if="dialog === 'role'">

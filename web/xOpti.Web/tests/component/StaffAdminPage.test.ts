@@ -54,20 +54,6 @@ const branches = {
   nextCursor: null,
 }
 
-const created = {
-  account: {
-    id: 'u-new',
-    userName: 'new.user',
-    displayName: 'New User',
-    legacyLevel: -1,
-    roles: ['clerk'],
-    branchCode: '01',
-    resetRequired: true,
-    disabled: false,
-  },
-  resetToken: 'TOKEN-123',
-}
-
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -75,30 +61,26 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-function stubApi(postResponse: () => Response = () => json(created, 201)) {
+function stubApi() {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : null
     const url = request ? request.url : String(input)
     const method = request ? request.method : (init?.method ?? 'GET')
+    const text = request ? await request.clone().text() : null
+    const body = text ? JSON.parse(text) : init?.body ? JSON.parse(String(init.body)) : undefined
 
-    if (url.includes('/api/v1/auth/csrf-token')) {
-      return json({ token: 'csrf-token' })
+    if (url.includes('/api/v1/auth/csrf-token')) return json({ token: 'csrf-token' })
+    if (url.includes('/api/v1/admin/staff/directory')) return json(legacyDirectory)
+    if (url.includes('/api/v1/admin/staff/options')) return json({
+      jobTitles: [], jobNatures: [], sexes: [], maritalStatuses: [], payPers: [],
+      payPeriods: [], cities: [], provinces: [], countries: [],
+    })
+    if (url.includes('/api/v1/admin/staff/legacy') && method === 'POST') {
+      return json(body, 201)
     }
-    if (url.includes('/api/v1/admin/staff/directory')) {
-      return json(legacyDirectory)
-    }
-    if (url.includes('/api/v1/admin/roles')) {
-      return json(roles)
-    }
-    if (url.includes('/api/v1/admin/staff') && method === 'GET') {
-      return json(staffPage)
-    }
-    if (url.includes('/api/v1/branches')) {
-      return json(branches)
-    }
-    if (url.includes('/api/v1/admin/staff') && method === 'POST') {
-      return postResponse()
-    }
+    if (url.includes('/api/v1/admin/roles')) return json(roles)
+    if (url.includes('/api/v1/admin/staff') && method === 'GET') return json(staffPage)
+    if (url.includes('/api/v1/branches')) return json(branches)
     return json({}, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -125,6 +107,7 @@ describe('StaffAdminPage', () => {
     expect(wrapper.findAll('thead th').map((th) => th.text()))
       .toEqual(['Code', 'First name', 'Last name', 'Job title (role)'])
     expect(wrapper.find('[data-testid="staff-row-manager"]').text()).toContain('OWNER')
+    expect(wrapper.find('[data-testid="staff-account-create-open"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -139,57 +122,36 @@ describe('StaffAdminPage', () => {
     wrapper.unmount()
   })
 
-  it('renders field-level validation errors from a failed create', async () => {
-    stubApi(() =>
-      json(
-        {
-          type: 'https://errors.xopti/validation',
-          title: 'Validation failed',
-          status: 400,
-          errors: [{ field: 'UserName', code: 'invalid', message: 'Username is required.' }],
-        },
-        400,
-      ),
-    )
-
-    const { wrapper } = await mountInApp(StaffAdminPage, { path: '/' })
-    await flushPromises()
-
-    await wrapper.find('[data-testid="staff-create-open"]').trigger('click')
-    await dialogWrapper().find('[data-testid="staff-reason"] input').setValue('new hire')
-    await dialogWrapper().find('[data-testid="staff-dialog-submit"]').trigger('click')
-    await flushPromises()
-
-    const dialog = dialogWrapper()
-    expect(dialog.exists()).toBe(true)
-    expect(dialog.text()).toContain('Username is required.')
-    wrapper.unmount()
-  })
-
-  it('creates a staff account and surfaces the one-time reset token', async () => {
+  it('opens the two-tab Staff record editor from NEW STAFF and creates a legacy record', async () => {
     const fetchMock = stubApi()
 
     const { wrapper } = await mountInApp(StaffAdminPage, { path: '/' })
     await flushPromises()
 
-    await wrapper.find('[data-testid="staff-create-open"]').trigger('click')
-    await dialogWrapper().find('[data-testid="staff-username"] input').setValue('new.user')
-    await dialogWrapper().find('[data-testid="staff-reason"] input').setValue('new hire')
-    await dialogWrapper().find('[data-testid="staff-dialog-submit"]').trigger('click')
+    await wrapper.get('[data-testid="staff-create-open"]').trigger('click')
+    await flushPromises()
+    const dialog = dialogWrapper()
+    expect(dialog.text()).toContain('New Staff — General / Personal')
+    expect(dialog.find('[data-testid="staff-tab-general"]').exists()).toBe(true)
+    expect(dialog.find('[data-testid="staff-tab-personal"]').exists()).toBe(true)
+    expect((dialog.get('[data-testid="staff-code"] input').element as HTMLInputElement).disabled).toBe(false)
+
+    await dialog.get('[data-testid="staff-code"] input').setValue('1099')
+    await dialog.get('[data-testid="staff-save-details"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="staff-reset-token"]').text()).toContain('TOKEN-123')
-    expect(wrapper.find('[data-testid="staff-notice"]').text()).toContain("'new.user' created")
     expect(fetchMock.mock.calls.some(([input]) => {
       const request = input instanceof Request ? input : null
-      return request?.method === 'POST' && request.url.includes('/api/v1/admin/staff')
+      return request?.method === 'POST'
+        && request.url.includes('/api/v1/admin/staff/legacy')
     })).toBe(true)
+    expect(dialogWrapper().find('[data-testid="staff-dialog-notice"]').text())
+      .toContain('Staff 1099 was created')
     wrapper.unmount()
   })
 
   it('disables an account with a mandatory reason and reloads the table', async () => {
-    const fetchMock = stubApi(() => json({ ...staffPage.items[0], disabled: true }))
-    // The disable endpoint returns a staff account, not the create payload.
+    const fetchMock = stubApi()
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = input instanceof Request ? input : null
       const url = request ? request.url : String(input)
@@ -206,9 +168,12 @@ describe('StaffAdminPage', () => {
     await flushPromises()
 
     await wrapper.get('[data-testid="grid-link-manager"]').trigger('click')
+    await flushPromises()
     await dialogWrapper().get('[data-testid="staff-disable-manager"]').trigger('click')
-    await dialogWrapper().find('[data-testid="staff-reason"] input').setValue('left company')
-    await dialogWrapper().find('[data-testid="staff-dialog-submit"]').trigger('click')
+    await flushPromises()
+    const disableDialog = new DOMWrapper(document.body.querySelector('[data-testid="staff-dialog-disable"]')!)
+    await disableDialog.find('[data-testid="staff-reason"] input').setValue('left company')
+    await disableDialog.find('[data-testid="staff-dialog-submit"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="staff-notice"]').text()).toContain('disabled')

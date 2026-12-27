@@ -7,7 +7,8 @@ using xOpti.Application.Ports;
 
 namespace xOpti.Application.Identity.Staff;
 
-public sealed record StaffOption(string Code, string Name);
+public sealed record StaffOption(
+    string Code, string Name, string? Parent = null, string? PhoneCode = null);
 
 public sealed record StaffFormOptionsDto(
     IReadOnlyList<StaffOption> JobTitles,
@@ -127,43 +128,48 @@ public sealed class GetStaffFormOptionsHandler(ILegacyStaffDirectory directory)
         directory.GetOptionsAsync(cancellationToken);
 }
 
+public sealed record CreateLegacyStaffCommand(LegacyStaffUpdate Update, string? Reason)
+    : ICommand<LegacyStaffDetailsDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
 public sealed record UpdateLegacyStaffCommand(LegacyStaffUpdate Update, string? Reason)
     : ICommand<LegacyStaffDetailsDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
 }
 
-public sealed class UpdateLegacyStaffCommandValidator : AbstractValidator<UpdateLegacyStaffCommand>
+public sealed class LegacyStaffUpdateValidator : AbstractValidator<LegacyStaffUpdate>
 {
-    public UpdateLegacyStaffCommandValidator()
+    public LegacyStaffUpdateValidator()
     {
-        RuleFor(x => x.Update.Code).NotEmpty().MaximumLength(4);
-        RuleFor(x => x.Update.FullName).MaximumLength(40);
-        RuleFor(x => x.Update.FirstName).MaximumLength(20);
-        RuleFor(x => x.Update.Initial).MaximumLength(2);
-        RuleFor(x => x.Update.LastName).MaximumLength(20);
-        RuleFor(x => x.Update.JobTitle).MaximumLength(4);
-        RuleFor(x => x.Update.JobNature).MaximumLength(1);
-        RuleFor(x => x.Update.SecurityLevel).InclusiveBetween(0, 99);
-        RuleFor(x => x.Update.Password).MaximumLength(10);
-        RuleFor(x => x.Update.SalaryPer).MaximumLength(1);
-        RuleFor(x => x.Update.SalaryPayPeriod).MaximumLength(1);
-        RuleFor(x => x.Update.CommissionRate).InclusiveBetween(0, 9999);
-        RuleFor(x => x.Update.CommissionBonus).InclusiveBetween(0, 9999);
-        RuleFor(x => x.Update.CommissionGeneral).InclusiveBetween(0, 9999);
-        RuleFor(x => x.Update.Sin).MaximumLength(9);
-        RuleFor(x => x.Update.Sex).MaximumLength(1);
-        RuleFor(x => x.Update.MaritalStatus).MaximumLength(1);
-        RuleFor(x => x.Update.HomeAddress).MaximumLength(128);
-        RuleFor(x => x.Update.HomeProvince).MaximumLength(2);
-        RuleFor(x => x.Update.HomePostalCode).MaximumLength(8);
-        RuleFor(x => x.Update.HomeCountry).MaximumLength(3);
-        RuleFor(x => x.Update.HomePhone).MaximumLength(10);
-        RuleFor(x => x.Update.HomeFax).MaximumLength(10);
-        RuleFor(x => x.Update.DateHired).Must(IsDate).WithMessage("DateHired must use yyyy-MM-dd.");
-        RuleFor(x => x.Update.DateLeaved).Must(IsDate).WithMessage("DateLeaved must use yyyy-MM-dd.");
-        RuleFor(x => x.Update.Birthday).Must(IsDate).WithMessage("Birthday must use yyyy-MM-dd.");
-        RuleFor(x => x.Reason).MaximumLength(500);
+        RuleFor(x => x.Code).NotEmpty().MaximumLength(4);
+        RuleFor(x => x.FullName).MaximumLength(40);
+        RuleFor(x => x.FirstName).MaximumLength(20);
+        RuleFor(x => x.Initial).MaximumLength(2);
+        RuleFor(x => x.LastName).MaximumLength(20);
+        RuleFor(x => x.JobTitle).MaximumLength(4);
+        RuleFor(x => x.JobNature).MaximumLength(1);
+        RuleFor(x => x.SecurityLevel).InclusiveBetween(0, 99);
+        RuleFor(x => x.Password).MaximumLength(10);
+        RuleFor(x => x.SalaryPer).MaximumLength(1);
+        RuleFor(x => x.SalaryPayPeriod).MaximumLength(1);
+        RuleFor(x => x.CommissionRate).InclusiveBetween(0, 9999);
+        RuleFor(x => x.CommissionBonus).InclusiveBetween(0, 9999);
+        RuleFor(x => x.CommissionGeneral).InclusiveBetween(0, 9999);
+        RuleFor(x => x.Sin).MaximumLength(9);
+        RuleFor(x => x.Sex).MaximumLength(1);
+        RuleFor(x => x.MaritalStatus).MaximumLength(1);
+        RuleFor(x => x.HomeAddress).MaximumLength(128);
+        RuleFor(x => x.HomeProvince).MaximumLength(2);
+        RuleFor(x => x.HomePostalCode).MaximumLength(8);
+        RuleFor(x => x.HomeCountry).MaximumLength(3);
+        RuleFor(x => x.HomePhone).MaximumLength(10);
+        RuleFor(x => x.HomeFax).MaximumLength(10);
+        RuleFor(x => x.DateHired).Must(IsDate).WithMessage("DateHired must use yyyy-MM-dd.");
+        RuleFor(x => x.DateLeaved).Must(IsDate).WithMessage("DateLeaved must use yyyy-MM-dd.");
+        RuleFor(x => x.Birthday).Must(IsDate).WithMessage("Birthday must use yyyy-MM-dd.");
     }
 
     private static bool IsDate(string? value) =>
@@ -171,6 +177,52 @@ public sealed class UpdateLegacyStaffCommandValidator : AbstractValidator<Update
         || DateTime.TryParseExact(value, "yyyy-MM-dd",
             System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out _);
+}
+
+public sealed class CreateLegacyStaffCommandValidator : AbstractValidator<CreateLegacyStaffCommand>
+{
+    public CreateLegacyStaffCommandValidator()
+    {
+        RuleFor(x => x.Update).SetValidator(new LegacyStaffUpdateValidator());
+        RuleFor(x => x.Reason).MaximumLength(500);
+    }
+}
+
+public sealed class UpdateLegacyStaffCommandValidator : AbstractValidator<UpdateLegacyStaffCommand>
+{
+    public UpdateLegacyStaffCommandValidator()
+    {
+        RuleFor(x => x.Update).SetValidator(new LegacyStaffUpdateValidator());
+        RuleFor(x => x.Reason).MaximumLength(500);
+    }
+}
+
+public sealed class CreateLegacyStaffHandler(
+    IUnitOfWork unitOfWork,
+    ILegacyStaffDirectory directory,
+    IAuditRecorder audit)
+    : IRequestHandler<CreateLegacyStaffCommand, LegacyStaffDetailsDto>
+{
+    public Task<LegacyStaffDetailsDto> Handle(
+        CreateLegacyStaffCommand request, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            if (!await directory.CreateAsync(request.Update, ct))
+                throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("Update.Code", "duplicate",
+                        $"Staff code '{request.Update.Code}' already exists."),
+                });
+
+            await audit.RecordAsync(new AuditRecord(
+                "staff.create-legacy",
+                "Staff",
+                request.Update.Code,
+                JsonSerializer.Serialize(new { request.Reason })), ct);
+
+            return await directory.GetDetailsAsync(request.Update.Code, ct)
+                ?? throw new InvalidOperationException("Staff member was not found after creation.");
+        }, cancellationToken);
 }
 
 public sealed class UpdateLegacyStaffHandler(

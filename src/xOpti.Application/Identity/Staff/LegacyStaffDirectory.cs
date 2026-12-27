@@ -27,6 +27,8 @@ public interface ILegacyStaffDirectory
     Task<LegacyStaffDetailsDto?> GetDetailsAsync(
         string code, CancellationToken cancellationToken);
 
+    Task<bool> CreateAsync(LegacyStaffUpdate update, CancellationToken cancellationToken);
+
     Task<StaffFormOptionsDto> GetOptionsAsync(CancellationToken cancellationToken);
 
     Task<LegacyStaffDetailsDto?> UpdateAsync(

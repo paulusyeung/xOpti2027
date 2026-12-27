@@ -55,6 +55,10 @@ public sealed class EfLegacyStaffDirectory(XOptiDbContext context) : ILegacyStaf
             .SqlQueryRaw<StaffOptionRow>(sql)
             .Select(row => new StaffOption(row.Code, row.Name))
             .ToListAsync(cancellationToken);
+        Task<List<StaffOption>> LocationOptions(string sql) => context.Database
+            .SqlQueryRaw<StaffOptionRow>(sql)
+            .Select(row => new StaffOption(row.Code, row.Name, row.Parent, row.PhoneCode))
+            .ToListAsync(cancellationToken);
 
         var jobTitles = await Options("SELECT job_title_code AS code, job_title AS name FROM public.job_title ORDER BY job_title");
         var jobNatures = await Options("SELECT code, name FROM public.job_nature ORDER BY name");
@@ -62,12 +66,50 @@ public sealed class EfLegacyStaffDirectory(XOptiDbContext context) : ILegacyStaf
         var maritalStatuses = await Options("SELECT code, marital_status AS name FROM public.marital_status ORDER BY marital_status");
         var payPers = await Options("SELECT code, name FROM public.pay_per ORDER BY name");
         var payPeriods = await Options("SELECT code, name FROM public.pay_period ORDER BY name");
-        var cities = await Options("SELECT code::text AS code, city_name AS name FROM public.city ORDER BY city_name");
+        var cities = await LocationOptions("""
+            SELECT code::text AS code, city_name AS name,
+                   province_code || '/' || country_code AS parent,
+                   city_phone_code AS phone_code
+            FROM public.city ORDER BY city_name
+            """);
         var provinces = await Options("SELECT province_code AS code, province_name AS name FROM public.province ORDER BY province_name");
-        var countries = await Options("SELECT country_code AS code, country_name AS name FROM public.country ORDER BY country_name");
+        var countries = await LocationOptions("""
+            SELECT country_code AS code, country_name AS name,
+                   NULL::text AS parent,
+                   country_phone_code AS phone_code
+            FROM public.country ORDER BY country_name
+            """);
 
         return new StaffFormOptionsDto(jobTitles, jobNatures, sexes, maritalStatuses,
             payPers, payPeriods, cities, provinces, countries);
+    }
+
+    public async Task<bool> CreateAsync(
+        LegacyStaffUpdate update, CancellationToken cancellationToken)
+    {
+        if (await context.LegacyStaff.AnyAsync(row => row.StaffCode == update.Code, cancellationToken))
+            return false;
+
+        await context.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO public.staff (
+                staff_code, staff_full_name, staff_first_name, staff_initial, staff_last_name,
+                job_title, job_nature, security_level, password, date_hired, date_leaved,
+                salary_basic, salary_per, salary_pay_period, commission_rate, commission_bonus,
+                commission_general, sin, sex, marital_status, birthday, home_address, home_city,
+                home_province, home_postal_code, home_country, home_phone, home_fax)
+            VALUES (
+                {update.Code}, {update.FullName}, {update.FirstName}, {update.Initial}, {update.LastName},
+                {update.JobTitle}, {update.JobNature}, {update.SecurityLevel}, {update.Password},
+                CAST(COALESCE({update.DateHired}, '1900-01-01') AS timestamp without time zone),
+                CAST({update.DateLeaved} AS timestamp without time zone),
+                {update.SalaryBasic}, {update.SalaryPer}, {update.SalaryPayPeriod},
+                {update.CommissionRate}, {update.CommissionBonus}, {update.CommissionGeneral},
+                COALESCE({update.Sin}, ''), {update.Sex}, {update.MaritalStatus},
+                CAST({update.Birthday} AS timestamp without time zone),
+                {update.HomeAddress}, {update.HomeCity}, {update.HomeProvince},
+                {update.HomePostalCode}, {update.HomeCountry}, {update.HomePhone}, {update.HomeFax})
+            """, cancellationToken);
+        return true;
     }
 
     public async Task<LegacyStaffDetailsDto?> UpdateAsync(
@@ -208,6 +250,10 @@ public sealed class EfLegacyStaffDirectory(XOptiDbContext context) : ILegacyStaf
         public string Code { get; set; } = string.Empty;
 
         public string Name { get; set; } = string.Empty;
+
+        public string? Parent { get; set; }
+
+        public string? PhoneCode { get; set; }
     }
 
     private sealed class LegacyStaffRow

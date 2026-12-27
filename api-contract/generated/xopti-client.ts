@@ -4425,6 +4425,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/staff/legacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateLegacyStaffRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LegacyStaffDetailsDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/{sku}": {
         parameters: {
             query?: never;
@@ -12071,6 +12110,43 @@ export interface components {
             rules: components["schemas"]["CoverageRuleInput"][];
             reason: string;
         };
+        CreateLegacyStaffRequest: {
+            code: string;
+            fullName: null | string;
+            firstName: null | string;
+            initial: null | string;
+            lastName: null | string;
+            jobTitle: null | string;
+            jobNature: null | string;
+            /** Format: int32 */
+            securityLevel: number | string;
+            password: null | string;
+            dateHired: null | string;
+            dateLeaved: null | string;
+            /** Format: double */
+            salaryBasic: number | string;
+            salaryPer: null | string;
+            salaryPayPeriod: null | string;
+            /** Format: int32 */
+            commissionRate: number | string;
+            /** Format: int32 */
+            commissionBonus: number | string;
+            /** Format: int32 */
+            commissionGeneral: number | string;
+            sin: null | string;
+            sex: null | string;
+            maritalStatus: null | string;
+            birthday: null | string;
+            homeAddress: null | string;
+            /** Format: int32 */
+            homeCity: number | string;
+            homeProvince: null | string;
+            homePostalCode: null | string;
+            homeCountry: null | string;
+            homePhone: null | string;
+            homeFax: null | string;
+            reason: null | string;
+        };
         CreateOrderRequest: {
             /** Format: int32 */
             customerId: number | string;
@@ -14971,6 +15047,8 @@ export interface components {
         StaffOption: {
             code: string;
             name: string;
+            parent?: null | string;
+            phoneCode?: null | string;
         };
         StockAdjustmentListingDto: {
             /** Format: date */

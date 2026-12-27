@@ -198,6 +198,44 @@ public sealed class EmployeeReportTests(ApiPostgresFixture fixture)
         Assert.NotEmpty(options.GetProperty("jobTitles").EnumerateArray());
         Assert.NotEmpty(options.GetProperty("sexes").EnumerateArray());
         Assert.NotEmpty(options.GetProperty("countries").EnumerateArray());
+        var cities = options.GetProperty("cities").EnumerateArray().ToList();
+        Assert.NotEmpty(cities);
+        Assert.Contains(cities, city =>
+            city.GetProperty("parent").GetString()?.Contains('/') == true);
+    }
+
+    [Fact]
+    public async Task CreateLegacyStaff_InsertsRecord_AndRejectsDuplicate()
+    {
+        await SeedAsync();
+        using var manager = await ManagerAsync();
+        var code = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        var payload = new
+        {
+            code,
+            fullName = "New Legacy Staff",
+            firstName = "New",
+            lastName = "Staff",
+            jobTitle = "ETST",
+            jobNature = "F",
+            securityLevel = 3,
+            dateHired = "2026-01-15",
+            salaryBasic = 100m,
+            homeCity = 9902,
+            homeProvince = "BC",
+            homeCountry = "CA",
+            reason = "create legacy staff",
+        };
+
+        var create = await manager.PostAsync("/api/v1/admin/staff/legacy", payload);
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        var detail = await BodyAsync(await manager.GetAsync($"/api/v1/admin/staff/legacy/{code}"));
+        Assert.Equal("New Legacy Staff", detail.GetProperty("fullName").GetString());
+        Assert.Equal("2026-01-15", detail.GetProperty("dateHired").GetDateTimeOffset().ToString("yyyy-MM-dd"));
+        Assert.Equal(9902, detail.GetProperty("homeCity").GetInt32());
+
+        var duplicate = await manager.PostAsync("/api/v1/admin/staff/legacy", payload);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
     }
 
     [Fact]

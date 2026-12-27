@@ -1970,6 +1970,28 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<xOpti.Application.Identity.Staff.LegacyStaffDetailsDto>();
 
+        v1.MapPost("/admin/staff/legacy", async (
+            CreateLegacyStaffRequest request,
+            IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var update = new xOpti.Application.Identity.Staff.LegacyStaffUpdate(
+                request.Code, request.FullName, request.FirstName, request.Initial, request.LastName,
+                request.JobTitle, request.JobNature, request.SecurityLevel, request.Password,
+                request.DateHired, request.DateLeaved,
+                request.SalaryBasic, request.SalaryPer, request.SalaryPayPeriod,
+                request.CommissionRate, request.CommissionBonus, request.CommissionGeneral,
+                request.Sin, request.Sex, request.MaritalStatus, request.Birthday,
+                request.HomeAddress, request.HomeCity, request.HomeProvince, request.HomePostalCode,
+                request.HomeCountry, request.HomePhone, request.HomeFax);
+            var result = await dispatcher.DispatchAsync(
+                new xOpti.Application.Identity.Staff.CreateLegacyStaffCommand(update, request.Reason),
+                cancellationToken);
+            return Results.Created($"/api/v1/admin/staff/legacy/{result.Code}", result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<xOpti.Application.Identity.Staff.LegacyStaffDetailsDto>(StatusCodes.Status201Created);
+
         v1.MapPut("/admin/staff/legacy/{code}", async (
             string code,
             UpdateLegacyStaffRequest request,
@@ -4637,6 +4659,37 @@ public sealed record SetPricesRequest(
     decimal? GradeA, decimal? GradeB, decimal? GradeC, string Reason);
 
 public sealed record ChangeRoleRequest(string Role, string Reason);
+
+public sealed record CreateLegacyStaffRequest(
+    string Code,
+    string? FullName,
+    string? FirstName,
+    string? Initial,
+    string? LastName,
+    string? JobTitle,
+    string? JobNature,
+    int SecurityLevel,
+    string? Password,
+    string? DateHired,
+    string? DateLeaved,
+    decimal SalaryBasic,
+    string? SalaryPer,
+    string? SalaryPayPeriod,
+    int CommissionRate,
+    int CommissionBonus,
+    int CommissionGeneral,
+    string? Sin,
+    string? Sex,
+    string? MaritalStatus,
+    string? Birthday,
+    string? HomeAddress,
+    int HomeCity,
+    string? HomeProvince,
+    string? HomePostalCode,
+    string? HomeCountry,
+    string? HomePhone,
+    string? HomeFax,
+    string? Reason);
 
 public sealed record UpdateLegacyStaffRequest(
     string? FullName,
