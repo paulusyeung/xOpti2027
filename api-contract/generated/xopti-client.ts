@@ -1567,6 +1567,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/doctors/coding-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierCodingOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/doctors": {
         parameters: {
             query?: never;
@@ -1580,6 +1615,7 @@ export interface paths {
                     search?: string;
                     cursor?: string;
                     pageSize?: number | string;
+                    includeRetired?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -1623,6 +1659,75 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/doctors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DoctorDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateDoctorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DoctorDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12397,6 +12502,8 @@ export interface components {
             phone: null | string;
             postalCode: null | string;
             reason: string;
+            fax?: null | string;
+            emergency?: null | string;
         };
         CreateInsurancePlanRequest: {
             planCode: string;
@@ -12860,6 +12967,10 @@ export interface components {
             country: null | string;
             phone: null | string;
             postalCode: null | string;
+            fax?: null | string;
+            emergency?: null | string;
+            /** @default false */
+            retired: boolean;
         };
         EmployeeReportPageDto: {
             items: components["schemas"]["EmployeeReportRowDto"][];
@@ -15940,6 +16051,19 @@ export interface components {
         UnretireReferenceRequest: {
             key: string;
             reason: string;
+        };
+        UpdateDoctorRequest: {
+            name: string;
+            address: null | string;
+            /** Format: int32 */
+            cityCode: null | number | string;
+            province: null | string;
+            country: null | string;
+            phone: null | string;
+            postalCode: null | string;
+            reason: null | string;
+            fax?: null | string;
+            emergency?: null | string;
         };
         UpdateLegacyStaffRequest: {
             fullName: null | string;

@@ -33,7 +33,8 @@ public sealed record SupplierDto(
 
 public sealed record DoctorDto(
     int Id, string? Name, string? Address, int? CityCode, string? Province, string? Country,
-    string? Phone, string? PostalCode);
+    string? Phone, string? PostalCode, string? Fax = null, string? Emergency = null,
+    bool Retired = false);
 
 public sealed record SupplierContactDto(
     string SupplierCode, string FirstName, string Initial, string LastName,
@@ -86,13 +87,16 @@ public interface IPartyDirectory
         string? search, string? afterKey, int limit, int? page, string? sortBy,
         string? sortDirection, CancellationToken ct);
     Task<SupplierDto?> GetSupplierAsync(string code, CancellationToken ct);
-    Task<IReadOnlyList<DoctorDto>> PageDoctorsAsync(string? search, string? afterKey, int limit, CancellationToken ct);
+    Task<IReadOnlyList<DoctorDto>> PageDoctorsAsync(
+        string? search, string? afterKey, int limit, bool includeRetired, CancellationToken ct);
+    Task<DoctorDto?> GetDoctorAsync(int id, CancellationToken ct);
     Task<IReadOnlyList<SupplierContactDto>> ContactsAsync(string supplierCode, CancellationToken ct);
     Task<bool> SupplierExistsAsync(string code, CancellationToken ct);
     Task<bool> ContactExistsAsync(string code, string first, string initial, string last, CancellationToken ct);
     Task CreateSupplierAsync(SupplierDto supplier, CancellationToken ct);
     Task UpdateSupplierAsync(SupplierDto supplier, CancellationToken ct);
     Task CreateDoctorAsync(DoctorDto doctor, CancellationToken ct);
+    Task UpdateDoctorAsync(DoctorDto doctor, CancellationToken ct);
     Task CreateContactAsync(SupplierContactDto contact, CancellationToken ct);
     Task<int> NextDoctorIdAsync(CancellationToken ct);
     Task<bool> BranchExistsAsync(string code, CancellationToken ct);
@@ -112,7 +116,8 @@ public sealed record ListSuppliersQuery(
     public string? AfterKey => Cursor is null ? null : KeysetCursor.Decode(Cursor);
 }
 
-public sealed record ListDoctorsQuery(string? Search, string? Cursor, int PageSize)
+public sealed record ListDoctorsQuery(
+    string? Search, string? Cursor, int PageSize, bool IncludeRetired = false)
     : IQuery<PagedResult<DoctorDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
@@ -144,7 +149,8 @@ public sealed class ListDoctorsHandler(IPartyDirectory directory)
 {
     public async Task<PagedResult<DoctorDto>> Handle(ListDoctorsQuery request, CancellationToken ct)
     {
-        var rows = await directory.PageDoctorsAsync(request.Search, request.AfterKey, request.PageSize + 1, ct);
+        var rows = await directory.PageDoctorsAsync(
+            request.Search, request.AfterKey, request.PageSize + 1, request.IncludeRetired, ct);
         var hasMore = rows.Count > request.PageSize;
         var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
         return new PagedResult<DoctorDto>(page,
@@ -195,7 +201,20 @@ public sealed record RetireSupplierCommand(string SupplierCode, string Reason)
 
 public sealed record CreateDoctorCommand(
     string Name, string? Address, int? CityCode, string? Province, string? Country,
-    string? Phone, string? PostalCode, string Reason)
+    string? Phone, string? PostalCode, string Reason,
+    string? Fax = null, string? Emergency = null)
+    : ICommand<DoctorDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
+public sealed record GetDoctorQuery(int Id)
+    : IQuery<DoctorDto?>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
+}
+
+public sealed record UpdateDoctorCommand(DoctorDto Input, string? Reason)
     : ICommand<DoctorDto>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
@@ -253,6 +272,10 @@ public sealed class CreateDoctorCommandValidator : AbstractValidator<CreateDocto
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(40);
         RuleFor(x => x.Address).MaximumLength(128);
+        RuleFor(x => x.Phone).MaximumLength(10);
+        RuleFor(x => x.PostalCode).MaximumLength(7);
+        RuleFor(x => x.Fax).MaximumLength(10);
+        RuleFor(x => x.Emergency).MaximumLength(15);
         RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
     }
 }
@@ -380,6 +403,33 @@ public sealed class RetireSupplierHandler(
         }, ct);
 }
 
+public sealed class GetDoctorQueryValidator : AbstractValidator<GetDoctorQuery>
+{
+    public GetDoctorQueryValidator() => RuleFor(x => x.Id).GreaterThan(0);
+}
+
+public sealed class UpdateDoctorCommandValidator : AbstractValidator<UpdateDoctorCommand>
+{
+    public UpdateDoctorCommandValidator()
+    {
+        RuleFor(x => x.Input.Id).GreaterThan(0);
+        RuleFor(x => x.Input.Name).NotEmpty().MaximumLength(40);
+        RuleFor(x => x.Input.Address).MaximumLength(128);
+        RuleFor(x => x.Input.Phone).MaximumLength(10);
+        RuleFor(x => x.Input.PostalCode).MaximumLength(7);
+        RuleFor(x => x.Input.Fax).MaximumLength(10);
+        RuleFor(x => x.Input.Emergency).MaximumLength(15);
+        RuleFor(x => x.Reason).MaximumLength(500);
+    }
+}
+
+public sealed class GetDoctorHandler(IPartyDirectory directory)
+    : IRequestHandler<GetDoctorQuery, DoctorDto?>
+{
+    public Task<DoctorDto?> Handle(GetDoctorQuery request, CancellationToken ct) =>
+        directory.GetDoctorAsync(request.Id, ct);
+}
+
 public sealed class CreateDoctorHandler(
     IUnitOfWork unitOfWork, IPartyDirectory directory, IAuditRecorder audit)
     : IRequestHandler<CreateDoctorCommand, DoctorDto>
@@ -389,7 +439,7 @@ public sealed class CreateDoctorHandler(
         {
             var doctor = new DoctorDto(await directory.NextDoctorIdAsync(token), request.Name,
                 request.Address, request.CityCode, request.Province, request.Country, request.Phone,
-                request.PostalCode);
+                request.PostalCode, request.Fax, request.Emergency);
             await directory.CreateDoctorAsync(doctor, token);
             await audit.RecordAsync(new AuditRecord("doctor.create", "Doctor", doctor.Id.ToString(),
                 JsonSerializer.Serialize(new
@@ -398,6 +448,28 @@ public sealed class CreateDoctorHandler(
                     after = new { doctor.Id, doctor.Name, doctor.Province, doctor.Country },
                 })), token);
             return doctor;
+        }, ct);
+}
+
+public sealed class UpdateDoctorHandler(
+    IUnitOfWork unitOfWork, IPartyDirectory directory, IAuditRecorder audit)
+    : IRequestHandler<UpdateDoctorCommand, DoctorDto>
+{
+    public Task<DoctorDto> Handle(UpdateDoctorCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var before = await directory.GetDoctorAsync(request.Input.Id, token)
+                ?? throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("Id", "not-found", "Doctor was not found."),
+                });
+            await directory.UpdateDoctorAsync(request.Input, token);
+            await audit.RecordAsync(new AuditRecord("doctor.update", "Doctor",
+                request.Input.Id.ToString(), JsonSerializer.Serialize(new
+                {
+                    reason = request.Reason, before, after = request.Input,
+                })), token);
+            return request.Input;
         }, ct);
 }
 

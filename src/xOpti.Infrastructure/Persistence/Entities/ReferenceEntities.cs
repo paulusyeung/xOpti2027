@@ -239,6 +239,10 @@ public class Doctor
     public string? Phone { get; set; }
 
     public string? PostalCode { get; set; }
+
+    public string? Fax { get; set; }
+
+    public string? Emergency { get; set; }
 }
 
 

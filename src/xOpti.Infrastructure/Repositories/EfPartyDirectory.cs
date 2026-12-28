@@ -95,12 +95,16 @@ public sealed class EfPartyDirectory(XOptiDbContext context) : IPartyDirectory
     }
 
     public async Task<IReadOnlyList<DoctorDto>> PageDoctorsAsync(
-        string? search, string? afterKey, int limit, CancellationToken ct)
+        string? search, string? afterKey, int limit, bool includeRetired, CancellationToken ct)
     {
-        var retired = context.EntityRetirements
-            .Where(row => row.EntityType == "Doctor").Select(row => row.EntityKey);
-        var query = context.Doctors.AsNoTracking()
-            .Where(row => !retired.Contains(row.Id.ToString()));
+        var retiredKeys = await context.EntityRetirements.AsNoTracking()
+            .Where(row => row.EntityType == "Doctor")
+            .Select(row => row.EntityKey)
+            .ToListAsync(ct);
+        var retired = retiredKeys.ToHashSet(StringComparer.Ordinal);
+        var query = context.Doctors.AsNoTracking().AsQueryable();
+        if (!includeRetired)
+            query = query.Where(row => !retired.Contains(row.Id.ToString()));
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = $"%{search.Trim()}%";
@@ -113,9 +117,23 @@ public sealed class EfPartyDirectory(XOptiDbContext context) : IPartyDirectory
         }
 
         var rows = await query.OrderBy(row => row.Id).Take(limit).ToListAsync(ct);
-        return rows.Select(row => new DoctorDto(row.Id, row.DoctorName, row.Address, row.CityCode,
-            row.Province, row.Country, row.Phone, row.PostalCode)).ToList();
+        return rows.Select(row => Map(row, retired.Contains(row.Id.ToString()))).ToList();
     }
+
+    public async Task<DoctorDto?> GetDoctorAsync(int id, CancellationToken ct)
+    {
+        var row = await context.Doctors.AsNoTracking()
+            .SingleOrDefaultAsync(entry => entry.Id == id, ct);
+        if (row is null) return null;
+        var isRetired = await context.EntityRetirements.AnyAsync(entry =>
+            entry.EntityType == "Doctor" && entry.EntityKey == id.ToString(), ct);
+        return Map(row, isRetired);
+    }
+
+    private static DoctorDto Map(Doctor row, bool retired = false) => new(
+        row.Id, row.DoctorName, row.Address, row.CityCode,
+        row.Province, row.Country, row.Phone, row.PostalCode,
+        row.Fax, row.Emergency, retired);
 
     public async Task<IReadOnlyList<SupplierContactDto>> ContactsAsync(string supplierCode, CancellationToken ct)
     {
@@ -213,7 +231,26 @@ public sealed class EfPartyDirectory(XOptiDbContext context) : IPartyDirectory
             Country = doctor.Country,
             Phone = doctor.Phone,
             PostalCode = doctor.PostalCode,
+            Fax = doctor.Fax,
+            Emergency = doctor.Emergency,
         });
+        await context.SaveChangesAsync(ct);
+    }
+
+    public async Task UpdateDoctorAsync(DoctorDto doctor, CancellationToken ct)
+    {
+        var row = await context.Doctors.SingleOrDefaultAsync(
+            entry => entry.Id == doctor.Id, ct)
+            ?? throw new InvalidOperationException($"Doctor {doctor.Id} was not found.");
+        row.DoctorName = doctor.Name;
+        row.Address = doctor.Address;
+        row.CityCode = doctor.CityCode;
+        row.Province = doctor.Province;
+        row.Country = doctor.Country;
+        row.Phone = doctor.Phone;
+        row.PostalCode = doctor.PostalCode;
+        row.Fax = doctor.Fax;
+        row.Emergency = doctor.Emergency;
         await context.SaveChangesAsync(ct);
     }
 

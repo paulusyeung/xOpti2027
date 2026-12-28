@@ -287,7 +287,7 @@ describe('ReferenceAdminPage', () => {
     await flushPromises()
 
     expect(wrapper.findAll('thead th').map((th) => th.text()))
-      .toEqual(['ID', 'Doctor', 'Address'])
+      .toEqual(['Doctor No.', 'Doctor Name', 'Phone', 'Fax', 'Emergency', 'Address'])
     wrapper.unmount()
   })
 
@@ -781,6 +781,90 @@ describe('ReferenceAdminPage', () => {
       .querySelector('[data-testid="grid-sort-direction"]')
       ?.closest('.v-overlay') as HTMLElement | null
     expect(overlay === null || !overlay.classList.contains('v-overlay--active')).toBe(true)
+    wrapper.unmount()
+  })
+})
+
+describe('Doctor coding editor', () => {
+  const doctor = {
+    id: 9, name: 'ALICE MI HWA CHUN', address: '1220-2929 BARNET HWY',
+    cityCode: 1, province: 'BC', country: 'CA', phone: '9423273',
+    postalCode: 'V3B5R5', fax: '9423274', emergency: '9423275', retired: false,
+  }
+  const options = {
+    cities: [{ key: '1', name: 'COQUITLAM', parent: 'BC/CA', phoneCode: '604' }],
+    provinces: [{ key: 'BC', name: 'BRITISH COLUMBIA' }],
+    countries: [{ key: 'CA', name: 'CANADA', phoneCode: '1' }],
+  }
+
+  it('shows and edits all legacy doctor fields', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null
+      const url = request ? request.url : String(input)
+      const method = request ? request.method : (init?.method ?? 'GET')
+      const text = request ? await request.clone().text() : null
+      const body = text ? JSON.parse(text) : init?.body ? JSON.parse(String(init.body)) : undefined
+      if (url.includes('/api/v1/auth/csrf-token')) return json({ token: 'csrf' })
+      if (url.includes('/api/v1/admin/doctors/coding-options')) return json(options)
+      if (url.includes('/api/v1/admin/doctors/9') && method === 'GET') return json(doctor)
+      if (url.includes('/api/v1/admin/doctors/9') && method === 'PUT') return json(body)
+      if (url.includes('/api/v1/admin/doctors') && method === 'GET') {
+        return json({ items: [doctor], nextCursor: null, totalCount: 1 })
+      }
+      return json({}, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { wrapper } = await mountInApp(ReferenceAdminPage, {
+      path: '/admin/reference/doctors',
+      pinia: authenticatedPinia(),
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
+      'Doctor No.', 'Doctor Name', 'Phone', 'Fax', 'Emergency', 'Address',
+    ])
+    expect(wrapper.get('[data-testid="reference-create-open"]').text()).toContain('NEW DOCTOR')
+    await wrapper.get('[data-testid="grid-link-9"]').trigger('click')
+    await flushPromises()
+
+    const dialog = new DOMWrapper(document.body.querySelector('[data-testid="doctor-record-dialog"]')!)
+    expect(document.querySelector('[data-testid^="reference-form-"]')).toBeNull()
+    expect((dialog.get('[data-testid="doctor-name"] input').element as HTMLInputElement).value)
+      .toBe('ALICE MI HWA CHUN')
+    expect((dialog.get('[data-testid="doctor-address"] textarea').element as HTMLTextAreaElement).value)
+      .toBe('1220-2929 BARNET HWY')
+    expect(dialog.get('[data-testid="doctor-city"]').text()).toContain('COQUITLAM')
+    expect((dialog.get('[data-testid="doctor-province"] input').element as HTMLInputElement).value)
+      .toBe('BRITISH COLUMBIA')
+    expect((dialog.get('[data-testid="doctor-country"] input').element as HTMLInputElement).value)
+      .toBe('CANADA')
+    expect((dialog.get('[data-testid="doctor-country-phone-code"] input').element as HTMLInputElement).value)
+      .toBe('1')
+    expect((dialog.get('[data-testid="doctor-city-phone-code"] input').element as HTMLInputElement).value)
+      .toBe('604')
+    expect((dialog.get('[data-testid="doctor-phone"] input').element as HTMLInputElement).value)
+      .toBe('9423273')
+    expect((dialog.get('[data-testid="doctor-fax"] input').element as HTMLInputElement).value)
+      .toBe('9423274')
+    expect((dialog.get('[data-testid="doctor-emergency"] input').element as HTMLInputElement).value)
+      .toBe('9423275')
+
+    await dialog.get('[data-testid="doctor-emergency"] input').setValue('9999999')
+    await dialog.get('[data-testid="doctor-record-save"]').trigger('click')
+    await flushPromises()
+
+    const put = fetchMock.mock.calls.find(([input]) => {
+      const request = input instanceof Request ? input : null
+      return request?.method === 'PUT' && request.url.includes('/api/v1/admin/doctors/9')
+    })
+    expect(put).toBeDefined()
+    const request = put![0] as Request
+    const payload = JSON.parse(await request.clone().text())
+    expect(payload).toMatchObject({
+      name: 'ALICE MI HWA CHUN', cityCode: 1, province: 'BC', country: 'CA',
+      phone: '9423273', fax: '9423274', emergency: '9999999',
+    })
     wrapper.unmount()
   })
 })

@@ -63,7 +63,13 @@ export const REFERENCE_PAGES: readonly ReferencePage[] = [
   {
     label: 'Doctor', id: 'doctors', kind: 'Doctor',
     title: 'Doctors', subtitle: 'Maintain referring doctors and their contact details.',
-    keyLabel: 'ID', nameLabel: 'Doctor', detailLabel: 'Address',
+    keyLabel: 'Doctor No.', nameLabel: 'Doctor Name', createLabel: 'NEW DOCTOR',
+    extraColumns: [
+      { key: 'phone', title: 'Phone' },
+      { key: 'fax', title: 'Fax' },
+      { key: 'emergency', title: 'Emergency' },
+      { key: 'address', title: 'Address' },
+    ],
   },
   {
     label: 'Branch', id: 'branches', kind: 'Branch',

@@ -8,6 +8,7 @@ import { DEFAULT_REFERENCE_PAGE, referencePageByPath } from '@/router/referenceP
 import ReferenceRecordDialog from './ReferenceRecordDialog.vue'
 import BranchRecordDialog, { type BranchFormPayload, type BranchFormRecord } from './BranchRecordDialog.vue'
 import PaymentRecordDialog, { type PaymentFormPayload, type PaymentFormRecord } from './PaymentRecordDialog.vue'
+import DoctorRecordDialog, { type DoctorFormPayload, type DoctorFormRecord } from './DoctorRecordDialog.vue'
 import AppChatBubble from '@/components/AppChatBubble.vue'
 
 interface ReferenceItem {
@@ -35,6 +36,8 @@ interface ReferenceItem {
   nameShort?: string | null
   exchangeRate?: number
   alertLevel?: number
+  emergency?: string | null
+  id?: number
 }
 
 interface DialogPayload {
@@ -105,6 +108,8 @@ const isPayment = computed(() => kind.value === 'PaymentMethod')
 const isBranch = computed(() => kind.value === 'Branch')
 const branchDetail = ref<BranchFormRecord | null>(null)
 const paymentDetail = ref<PaymentFormRecord | null>(null)
+const isDoctor = computed(() => kind.value === 'Doctor')
+const doctorDetail = ref<DoctorFormRecord | null>(null)
 
 function handleError(error: unknown): void {
   if (error instanceof AppError) {
@@ -134,7 +139,31 @@ async function load(): Promise<void> {
   loading.value = true
   errorMessage.value = null
   try {
-    if (isPayment.value) {
+    if (isDoctor.value) {
+      const result = await unwrap(await api.client.GET('/api/v1/admin/doctors', {
+        params: {
+          query: {
+            search: (search.value ?? '').trim() || undefined,
+            cursor: undefined,
+            pageSize: pagination.value.pageSize,
+            includeRetired: showRetired.value,
+          },
+        },
+      }))
+      items.value = result.items.map((item) => ({
+        ...item,
+        kind: 'Doctor',
+        id: Number(item.id),
+        key: String(item.id),
+        name: item.name ?? '',
+        cityCode: item.cityCode == null ? null : Number(item.cityCode),
+        fax: item.fax ?? null,
+        emergency: item.emergency ?? null,
+        retired: item.retired,
+        status: item.retired ? 'Retired' : 'Active',
+      }))
+      total.value = Number(result.totalCount ?? 0)
+    } else if (isPayment.value) {
       const result = await unwrap(await api.client.GET('/api/v1/admin/payment-methods', {
         params: {
           query: {
@@ -291,6 +320,7 @@ function openCreate(): void {
   dialogRecord.value = null
   branchDetail.value = null
   paymentDetail.value = null
+  doctorDetail.value = null
   dialogOpen.value = true
 }
 
@@ -311,6 +341,15 @@ async function openEdit(item: ReferenceItem): Promise<void> {
         ...record,
         exchangeRate: Number(record.exchangeRate),
         alertLevel: Number(record.alertLevel),
+      }
+    } else if (isDoctor.value) {
+      const record = await unwrap(await api.client.GET('/api/v1/admin/doctors/{id}', {
+        params: { path: { id: Number(item.key) } },
+      }))
+      doctorDetail.value = {
+        ...record,
+        id: Number(record.id),
+        cityCode: record.cityCode == null ? null : Number(record.cityCode),
       }
     }
   } catch (error) {
@@ -338,6 +377,41 @@ function mutationBody(payload: DialogPayload) {
     taxMethod: isCategory.value ? payload.taxMethod ?? null : null,
     phoneCode: payload.phoneCode,
     reason: payload.reason,
+  }
+}
+
+async function submitDoctor(payload: DoctorFormPayload): Promise<void> {
+  saving.value = true
+  clearMessages()
+  try {
+    const body = {
+      name: payload.name,
+      address: payload.address,
+      cityCode: payload.cityCode,
+      province: payload.province,
+      country: payload.country,
+      phone: payload.phone,
+      postalCode: payload.postalCode,
+      fax: payload.fax,
+      emergency: payload.emergency,
+      reason: payload.reason ?? 'doctor maintenance',
+    }
+    if (dialogMode.value === 'create') {
+      const created = await unwrap(await api.client.POST('/api/v1/admin/doctors', { body }))
+      notice.value = `Doctor '${created.name}' created.`
+    } else if (dialogRecord.value) {
+      await unwrap(await api.client.PUT('/api/v1/admin/doctors/{id}', {
+        params: { path: { id: Number(dialogRecord.value.key) } },
+        body,
+      }))
+      notice.value = `Doctor '${payload.name}' updated.`
+    }
+    dialogOpen.value = false
+    await load()
+  } catch (error) {
+    handleError(error)
+  } finally {
+    saving.value = false
   }
 }
 
@@ -512,8 +586,20 @@ onMounted(() => load())
       </template>
     </DataGridPanel>
 
+    <DoctorRecordDialog
+      v-if="isDoctor && dialogMode !== 'retire'"
+      v-model="dialogOpen"
+      :mode="dialogMode"
+      :record="doctorDetail"
+      :saving="saving"
+      :field-errors="fieldErrors"
+      :error-message="errorMessage"
+      @save="submitDoctor"
+      @retire="openRetire(dialogRecord!)"
+      @restore="restoreRecord(dialogRecord!)"
+    />
     <PaymentRecordDialog
-      v-if="isPayment && dialogMode !== 'retire'"
+      v-else-if="isPayment && dialogMode !== 'retire'"
       v-model="dialogOpen"
       :mode="dialogMode"
       :record="paymentDetail"

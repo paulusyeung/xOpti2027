@@ -737,12 +737,23 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<SupplierContactDto>(StatusCodes.Status201Created);
 
-        v1.MapGet("/admin/doctors", async (
-            string? search, string? cursor, int? pageSize,
+        v1.MapGet("/admin/doctors/coding-options", async (
             IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new ListDoctorsQuery(search, cursor, pageSize ?? 50), cancellationToken);
+                new GetSupplierCodingOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<SupplierCodingOptionsDto>();
+
+        v1.MapGet("/admin/doctors", async (
+            string? search, string? cursor, int? pageSize, bool? includeRetired,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ListDoctorsQuery(search, cursor, pageSize ?? 50, includeRetired ?? false),
+                cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
@@ -753,11 +764,36 @@ public static class Endpoints
         {
             var result = await dispatcher.DispatchAsync(new CreateDoctorCommand(
                 request.Name, request.Address, request.CityCode, request.Province,
-                request.Country, request.Phone, request.PostalCode, request.Reason), cancellationToken);
+                request.Country, request.Phone, request.PostalCode, request.Reason,
+                request.Fax, request.Emergency), cancellationToken);
             return Results.Created($"/api/v1/admin/doctors/{result.Id}", result);
         })
         .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
         .Produces<DoctorDto>(StatusCodes.Status201Created);
+
+        v1.MapGet("/admin/doctors/{id:int}", async (
+            int id, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new GetDoctorQuery(id), cancellationToken);
+            return result is null ? Results.NotFound() : Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<DoctorDto>()
+        .Produces(StatusCodes.Status404NotFound);
+
+        v1.MapPut("/admin/doctors/{id:int}", async (
+            int id, UpdateDoctorRequest request, IRequestDispatcher dispatcher,
+            CancellationToken cancellationToken) =>
+        {
+            var input = new DoctorDto(id, request.Name, request.Address, request.CityCode,
+                request.Province, request.Country, request.Phone, request.PostalCode,
+                request.Fax, request.Emergency);
+            var result = await dispatcher.DispatchAsync(
+                new UpdateDoctorCommand(input, request.Reason), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .Produces<DoctorDto>();
 
         v1.MapPost("/admin/branches/{code}/deactivate", async (
             string code, DeactivateBranchRequest request,
@@ -4441,7 +4477,13 @@ public sealed record CreateContactRequest(
 
 public sealed record CreateDoctorRequest(
     string Name, string? Address, int? CityCode, string? Province, string? Country,
-    string? Phone, string? PostalCode, string Reason);
+    string? Phone, string? PostalCode, string Reason,
+    string? Fax = null, string? Emergency = null);
+
+public sealed record UpdateDoctorRequest(
+    string Name, string? Address, int? CityCode, string? Province, string? Country,
+    string? Phone, string? PostalCode, string? Reason,
+    string? Fax = null, string? Emergency = null);
 
 public sealed record DeactivateBranchRequest(string Reason, string? TargetBranchCode);
 

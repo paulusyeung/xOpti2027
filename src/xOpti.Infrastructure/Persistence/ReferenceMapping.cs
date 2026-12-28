@@ -202,6 +202,8 @@ public static class ReferenceMapping
             e.Property(x => x.Country).HasColumnName("country");
             e.Property(x => x.Phone).HasColumnName("phone");
             e.Property(x => x.PostalCode).HasColumnName("postal_code");
+            e.Property(x => x.Fax).HasColumnName("fax");
+            e.Property(x => x.Emergency).HasColumnName("emergency");
         });
 
         mb.Entity<InvtSTHeader>(e =>
