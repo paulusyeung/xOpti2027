@@ -550,7 +550,7 @@ async function retire(): Promise<void> {
       </template>
     </DataGridPanel>
 
-    <v-dialog v-model="dialogOpen" max-width="min(100%, 1100px)" scrollable>
+    <v-dialog v-model="dialogOpen" max-width="min(100%, 860px)" scrollable>
       <v-card rounded="xl" elevation="6" data-testid="inventory-coding-dialog">
         <v-card-title class="dialog-drag-handle d-flex align-center ga-2" @mousedown="onDragStart">
           <v-icon icon="mdi-package-variant-closed" />

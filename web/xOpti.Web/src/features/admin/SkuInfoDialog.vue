@@ -181,7 +181,7 @@ watch([visible, () => props.sku], ([open, sku]) => {
 </script>
 
 <template>
-  <v-dialog v-model="visible" max-width="min(100%, 1100px)" scrollable>
+  <v-dialog v-model="visible" max-width="min(100%, 960px)" scrollable>
     <v-card rounded="xl" elevation="6" data-testid="sku-info-dialog">
       <v-card-title class="dialog-drag-handle d-flex align-center ga-2" @mousedown="onDragStart">
         <v-icon icon="mdi-package-variant-closed" />
