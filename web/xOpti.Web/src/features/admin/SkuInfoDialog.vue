@@ -200,7 +200,7 @@ watch([visible, () => props.sku], ([open, sku]) => {
           <v-tab value="summary" data-testid="sku-info-tab-summary">Summary</v-tab>
         </v-tabs>
 
-        <v-window v-model="tab" class="mt-4">
+        <v-window v-model="tab" class="sku-info-window mt-4">
           <v-window-item value="general">
             <v-row dense>
               <v-col cols="12" md="4">
@@ -275,5 +275,21 @@ watch([visible, () => props.sku], ([open, sku]) => {
 .dialog-drag-handle {
   cursor: move;
   user-select: none;
+}
+
+/* Keep both tabs at the General pane's height so the dialog does not jump
+   when switching tabs. Scroll within a pane if its content needs more room. */
+.sku-info-window {
+  height: 600px;
+}
+
+.sku-info-window :deep(.v-window__container),
+.sku-info-window :deep(.v-window-item) {
+  height: 100%;
+}
+
+.sku-info-window :deep(.v-window-item) {
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 </style>

@@ -243,7 +243,7 @@ function eyeValue(version: Record<string, unknown> | null, side: 'right' | 'left
           <v-tab value="orders" data-testid="customer-info-tab-orders">Orders</v-tab>
         </v-tabs>
 
-        <v-window v-model="tab" class="mt-4">
+        <v-window v-model="tab" class="customer-info-window mt-4">
           <v-window-item value="general">
             <v-row dense>
               <v-col cols="12" md="3">
@@ -464,5 +464,21 @@ function eyeValue(version: Record<string, unknown> | null, side: 'right' | 'left
 .dialog-drag-handle {
   cursor: move;
   user-select: none;
+}
+
+/* Keep every tab pane at the General pane's height so switching tabs does
+   not resize the dialog. Let longer content scroll within the pane. */
+.customer-info-window {
+  height: 600px;
+}
+
+.customer-info-window :deep(.v-window__container),
+.customer-info-window :deep(.v-window-item) {
+  height: 100%;
+}
+
+.customer-info-window :deep(.v-window-item) {
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 </style>

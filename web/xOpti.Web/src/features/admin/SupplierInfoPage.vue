@@ -213,7 +213,7 @@ function show(value: unknown): string {
             <v-tab value="summary" data-testid="supplier-info-tab-summary">Summary</v-tab>
           </v-tabs>
 
-          <v-window v-model="tab" class="mt-4">
+          <v-window v-model="tab" class="supplier-info-window mt-4">
             <v-window-item value="general">
               <v-row dense>
                 <v-col cols="12" md="4">
@@ -297,5 +297,21 @@ function show(value: unknown): string {
 .dialog-drag-handle {
   cursor: move;
   user-select: none;
+}
+
+/* Keep both tabs at the General pane's height so switching tabs does not
+   resize the dialog. Let longer content scroll within the pane. */
+.supplier-info-window {
+  height: 600px;
+}
+
+.supplier-info-window :deep(.v-window__container),
+.supplier-info-window :deep(.v-window-item) {
+  height: 100%;
+}
+
+.supplier-info-window :deep(.v-window-item) {
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 </style>
