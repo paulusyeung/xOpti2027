@@ -23,6 +23,73 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task GenerateSku_UsesLegacyEan8FormulaAndAdvancesCounter()
+    {
+        using var manager = await SignInAsync("manager");
+        string? originalCountryCode;
+        int originalNextNumber;
+        string preferenceSerialNumber;
+        var createdPreference = false;
+        await using (var seed = fixture.NewContext())
+        {
+            var preference = await seed.Preferences.OrderBy(row => row.SerialNumber).FirstOrDefaultAsync();
+            if (preference is null)
+            {
+                preference = new xOpti.Infrastructure.Persistence.Entities.Preference
+                {
+                    SerialNumber = "0000000001",
+                    Platform = "xOpti",
+                    ProductName = "Synergy",
+                    UserName = "Operator",
+                    OwnerName = "Owner",
+                    BranchNumber = "0001",
+                    GstNumber = string.Empty,
+                    PstNumber = string.Empty,
+                    NextInvtControlNumber = 1,
+                    NextInvoiceNumber = 1,
+                    NextSalesOrderNumber = 1,
+                };
+                seed.Preferences.Add(preference);
+                createdPreference = true;
+            }
+            preferenceSerialNumber = preference.SerialNumber;
+            originalCountryCode = preference.CountryCode;
+            originalNextNumber = preference.NextInvtSku;
+            preference.CountryCode = "12";
+            preference.NextInvtSku = 42;
+            await seed.SaveChangesAsync();
+        }
+
+        try
+        {
+            var response = await manager.PostAsync("/api/v1/admin/skus/generate", body: null);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var generated = await BodyAsync(response);
+            Assert.Equal("12000425", generated.GetProperty("sku").GetString());
+
+            await using var verify = fixture.NewContext();
+            var preference = await verify.Preferences.OrderBy(row => row.SerialNumber).FirstAsync();
+            Assert.Equal(43, preference.NextInvtSku);
+        }
+        finally
+        {
+            await using var restore = fixture.NewContext();
+            var preference = await restore.Preferences
+                .SingleOrDefaultAsync(row => row.SerialNumber == preferenceSerialNumber);
+            if (preference is not null)
+            {
+                if (createdPreference) restore.Preferences.Remove(preference);
+                else
+                {
+                    preference.CountryCode = originalCountryCode;
+                    preference.NextInvtSku = originalNextNumber;
+                }
+                await restore.SaveChangesAsync();
+            }
+        }
+    }
+
+    [Fact]
     public async Task SkuLifecycle_PricesAndBarcode_AreValidatedAndAuditable()
     {
         using var manager = await SignInAsync("manager");
@@ -257,8 +324,19 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
             sku, name = "Test SKU", departmentCode = "AC", classCode = "CL", categoryCode = "01",
             supplierCode = "S001", brandCode = "B001", materialCode = "ZY",
             lotTracked = false, retailPriceFlag = true, wholesalePriceFlag = true, reason = "name test",
+            model = "Filter Model",
         });
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        var filtered = await manager.GetAsync(
+            $"/api/v1/admin/skus?page=1&pageSize=10&departmentCode=AC&classCode=CL" +
+            $"&categoryCode=01&supplierCode=S001&brandCode=B001&model=Filter");
+        Assert.Equal(HttpStatusCode.OK, filtered.StatusCode);
+        using (var filteredBody = JsonDocument.Parse(await filtered.Content.ReadAsStringAsync()))
+        {
+            var filteredItems = filteredBody.RootElement.GetProperty("items").EnumerateArray().ToArray();
+            Assert.Contains(filteredItems, item => item.GetProperty("sku").GetString() == sku);
+        }
 
         var detail = await BodyAsync(await manager.GetAsync($"/api/v1/admin/skus/{sku}"));
         Assert.Equal("Accessories", detail.GetProperty("departmentName").GetString());

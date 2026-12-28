@@ -22,13 +22,30 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
 
     public async Task<(IReadOnlyList<CatalogueItemDto> Items, bool HasMore, int TotalCount)> PageAsync(
         string? search, string? afterSku, int limit, int? page, string? sortBy,
-        string? sortDirection, CancellationToken ct)
+        string? sortDirection, CancellationToken ct,
+        string? departmentCode = null, string? classCode = null, string? categoryCode = null,
+        string? supplierCode = null, string? brandCode = null, string? model = null)
     {
         var retired = context.EntityRetirements
             .Where(row => row.EntityType == "Inventory")
             .Select(row => row.EntityKey);
         var names = await NamesAsync(ct);
         var query = context.InventoryItems.AsNoTracking().Where(row => !retired.Contains(row.Sku));
+        if (!string.IsNullOrWhiteSpace(departmentCode))
+            query = query.Where(row => row.DepartmentCode == departmentCode);
+        if (!string.IsNullOrWhiteSpace(classCode))
+            query = query.Where(row => row.ClassCode == classCode);
+        if (!string.IsNullOrWhiteSpace(categoryCode))
+            query = query.Where(row => row.CategoryCode == categoryCode);
+        if (!string.IsNullOrWhiteSpace(supplierCode))
+            query = query.Where(row => row.SupplierCode == supplierCode);
+        if (!string.IsNullOrWhiteSpace(brandCode))
+            query = query.Where(row => row.BrandCode == brandCode);
+        if (!string.IsNullOrWhiteSpace(model))
+        {
+            var modelTerm = $"%{model.Trim()}%";
+            query = query.Where(row => EF.Functions.ILike(row.Model ?? string.Empty, modelTerm));
+        }
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = $"%{search.Trim()}%";
@@ -111,6 +128,62 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
 
     public Task<bool> BrandExistsAsync(string code, CancellationToken ct) =>
         context.Brands.AnyAsync(row => row.BrandCode == code, ct);
+
+    public async Task<SkuGenerationResult> GenerateNextSkuAsync(CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            var preference = await context.Preferences.AsNoTracking()
+                .OrderBy(row => row.SerialNumber)
+                .Select(row => new { row.SerialNumber, row.CountryCode, row.NextInvtSku })
+                .FirstOrDefaultAsync(ct);
+            if (preference is null)
+                return new SkuGenerationResult(null, "Inventory SKU numbering is not configured.");
+
+            if (preference.CountryCode is not { Length: 2 } countryCode
+                || countryCode.Any(character => character is < '0' or > '9'))
+            {
+                return new SkuGenerationResult(null,
+                    "Set the two-digit Country Code in preferences before generating inventory SKUs.");
+            }
+
+            if (preference.NextInvtSku is < 0 or > 99999)
+                return new SkuGenerationResult(null,
+                    "The next inventory SKU counter is outside the legacy five-digit range.");
+
+            var sku = ComputeLegacySku(countryCode, preference.NextInvtSku);
+            var incremented = await context.Preferences
+                .Where(row => row.SerialNumber == preference.SerialNumber
+                    && row.CountryCode == countryCode
+                    && row.NextInvtSku == preference.NextInvtSku)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(row => row.NextInvtSku, preference.NextInvtSku + 1), ct);
+            if (incremented == 0)
+                continue;
+
+            if (!await context.InventoryItems.AnyAsync(row => row.Sku == sku, ct))
+                return new SkuGenerationResult(sku, null);
+        }
+
+        return new SkuGenerationResult(null,
+            "Could not reserve a unique inventory SKU. Try generating one again.");
+    }
+
+    private static string ComputeLegacySku(string countryCode, int nextNumber)
+    {
+        var sevenDigits = countryCode + nextNumber.ToString("D5", System.Globalization.CultureInfo.InvariantCulture);
+        var oddSum = 0;
+        var evenSum = 0;
+        for (var index = 0; index < sevenDigits.Length; index++)
+        {
+            var digit = sevenDigits[index] - '0';
+            if (index % 2 == 0) oddSum += digit;
+            else evenSum += digit;
+        }
+
+        var checkDigit = (10 - ((oddSum * 3 + evenSum) % 10)) % 10;
+        return sevenDigits + checkDigit;
+    }
 
     public async Task CreateAsync(CatalogueItemDto item, CancellationToken ct)
     {

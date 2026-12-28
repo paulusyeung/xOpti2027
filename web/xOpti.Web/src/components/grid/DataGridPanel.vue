@@ -25,6 +25,8 @@ const props = withDefaults(defineProps<{
   rowTestIdPrefix?: string
   total?: number | null
   defaultSortKey?: string
+  /** Increment to reset server paging and fetch page one after filter changes. */
+  pageResetKey?: number
   expandable?: boolean
   expanded?: string[]
   /** Treat rows with rowKind "total" as a footer row: excluded from the
@@ -137,6 +139,10 @@ watch(
   },
 )
 watch(() => props.search, () => {
+  page.value = 1
+  emitFetch()
+})
+watch(() => props.pageResetKey, () => {
   page.value = 1
   emitFetch()
 })

@@ -1028,6 +1028,12 @@ export interface paths {
                     page?: number | string;
                     sortBy?: string;
                     sortDirection?: string;
+                    departmentCode?: string;
+                    classCode?: string;
+                    categoryCode?: string;
+                    supplierCode?: string;
+                    brandCode?: string;
+                    model?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1067,6 +1073,41 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["CatalogueItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/skus/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GeneratedSkuDto"];
                     };
                 };
             };
@@ -13087,6 +13128,9 @@ export interface components {
             a: null | string;
             b: null | string;
             specialInstruction: null | string;
+        };
+        GeneratedSkuDto: {
+            sku: string;
         };
         ImportCountsRequest: {
             csv: string;

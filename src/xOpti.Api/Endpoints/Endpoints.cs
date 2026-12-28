@@ -539,15 +539,29 @@ public static class Endpoints
 
         v1.MapGet("/admin/skus", async (
             string? search, string? cursor, int? pageSize, int? page,
-            string? sortBy, string? sortDirection, IRequestDispatcher dispatcher,
+            string? sortBy, string? sortDirection,
+            string? departmentCode, string? classCode, string? categoryCode,
+            string? supplierCode, string? brandCode, string? model,
+            IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new ListCatalogueQuery(search, cursor, pageSize ?? 50, page, sortBy, sortDirection), cancellationToken);
+                new ListCatalogueQuery(search, cursor, pageSize ?? 50, page, sortBy, sortDirection,
+                    departmentCode, classCode, categoryCode, supplierCode, brandCode, model),
+                cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
         .Produces<PagedResult<CatalogueItemDto>>();
+
+        v1.MapPost("/admin/skus/generate", async (
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(new GenerateSkuCommand(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .Produces<GeneratedSkuDto>();
 
         v1.MapGet("/admin/skus/{sku}", async (
             string sku, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>

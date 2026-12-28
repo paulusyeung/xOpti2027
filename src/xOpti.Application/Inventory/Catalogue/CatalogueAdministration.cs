@@ -39,6 +39,9 @@ public sealed record SkuPricesDto(
     decimal? GradeB,
     decimal? GradeC);
 
+public sealed record GeneratedSkuDto(string Sku);
+public sealed record SkuGenerationResult(string? Sku, string? Error);
+
 public sealed record BarcodeTagDto(string Barcode, string Sku, string LabelText, bool Reprint);
 
 public interface ICatalogueStore
@@ -49,11 +52,14 @@ public interface ICatalogueStore
     Task<CatalogueItemDto?> FindForSelectionAsync(string sku, CancellationToken ct);
     Task<(IReadOnlyList<CatalogueItemDto> Items, bool HasMore, int TotalCount)> PageAsync(
         string? search, string? afterSku, int limit, int? page, string? sortBy,
-        string? sortDirection, CancellationToken ct);
+        string? sortDirection, CancellationToken ct,
+        string? departmentCode = null, string? classCode = null, string? categoryCode = null,
+        string? supplierCode = null, string? brandCode = null, string? model = null);
     Task<bool> SkuExistsAsync(string sku, CancellationToken ct);
     Task<bool> CategoryExistsAsync(string department, string @class, string category, CancellationToken ct);
     Task<bool> SupplierExistsAsync(string code, CancellationToken ct);
     Task<bool> BrandExistsAsync(string code, CancellationToken ct);
+    Task<SkuGenerationResult> GenerateNextSkuAsync(CancellationToken ct);
     Task CreateAsync(CatalogueItemDto item, CancellationToken ct);
     Task UpdateAsync(CatalogueItemDto item, CancellationToken ct);
     Task RetireAsync(string sku, string reason, string? actor, CancellationToken ct);
@@ -63,9 +69,39 @@ public interface ICatalogueStore
     Task<BarcodeTagDto> CreateTagAsync(string sku, CancellationToken ct);
 }
 
+public sealed record GenerateSkuCommand() : ICommand<GeneratedSkuDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
+}
+
+public sealed class GenerateSkuHandler(
+    IUnitOfWork unitOfWork, ICatalogueStore store, IAuditRecorder audit)
+    : IRequestHandler<GenerateSkuCommand, GeneratedSkuDto>
+{
+    public Task<GeneratedSkuDto> Handle(GenerateSkuCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var result = await store.GenerateNextSkuAsync(token);
+            if (result.Sku is null)
+            {
+                throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("Sku", "generation-unavailable",
+                        result.Error ?? "An inventory SKU could not be generated."),
+                });
+            }
+
+            await audit.RecordAsync(new AuditRecord("sku.generate", "Inventory", result.Sku,
+                JsonSerializer.Serialize(new { sku = result.Sku })), token);
+            return new GeneratedSkuDto(result.Sku);
+        }, ct);
+}
+
 public sealed record ListCatalogueQuery(
     string? Search, string? Cursor, int PageSize,
-    int? Page = null, string? SortBy = null, string? SortDirection = null)
+    int? Page = null, string? SortBy = null, string? SortDirection = null,
+    string? DepartmentCode = null, string? ClassCode = null, string? CategoryCode = null,
+    string? SupplierCode = null, string? BrandCode = null, string? Model = null)
     : IQuery<PagedResult<CatalogueItemDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
@@ -79,7 +115,9 @@ public sealed class ListCatalogueHandler(ICatalogueStore store)
     {
         var (rows, hasMore, total) = await store.PageAsync(
             request.Search, request.AfterSku, request.PageSize, request.Page,
-            request.SortBy, request.SortDirection, ct);
+            request.SortBy, request.SortDirection, ct,
+            request.DepartmentCode, request.ClassCode, request.CategoryCode,
+            request.SupplierCode, request.BrandCode, request.Model);
         var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
         return new PagedResult<CatalogueItemDto>(page,
             hasMore ? KeysetCursor.Encode(page[^1].Sku) : null, total);
