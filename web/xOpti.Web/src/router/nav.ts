@@ -290,13 +290,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                                 : item),
       },
       {
-        to: '/admin/special-reports',
-        title: 'Special Report',
-        icon: 'mdi-file-document-outline',
-        permission: PermissionNames.ReportFinancial,
-        testId: 'nav-report-special',
-      },
-      {
         to: '/admin/wholesale',
         title: 'WholeSales',
         icon: 'mdi-truck-fast-outline',
@@ -319,6 +312,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
                   permission: PermissionNames.ReportFinancial,
                 }
               : item),
+      },
+      {
+        to: '/admin/special-reports',
+        title: 'Special Report',
+        icon: 'mdi-file-document-outline',
+        permission: PermissionNames.ReportFinancial,
+        testId: 'nav-report-special',
       },
     ],
   },

@@ -1303,7 +1303,7 @@ onMounted(async () => {
               readonly data-testid="customer-name" />
             <v-btn icon="mdi-magnify" size="small" variant="tonal" aria-label="Lookup customer"
               data-testid="lookup-customer" @click="customerLookupOpen = true" />
-            <v-btn icon="mdi-star-outline" size="small" variant="tonal" aria-label="Customer remarks"
+            <v-btn icon="mdi-account-plus" size="small" variant="tonal" aria-label="Customer remarks"
               data-testid="customer-default" @click="remarksOpen = true" />
           </div>
         </v-col>
