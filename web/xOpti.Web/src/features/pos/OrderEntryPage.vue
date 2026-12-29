@@ -1455,9 +1455,9 @@ onMounted(async () => {
                     </template>
                   </v-autocomplete>
                 </td>
-                <td class="text-truncate" >{{ line.supplier }}</td>
-                <td>{{ line.brand }}</td>
-                <td>{{ line.model }}</td>
+                <td class="text-truncate">{{ line.supplier }}</td>
+                <td class="text-truncate">{{ line.brand }}</td>
+                <td class="text-truncate">{{ line.model }}</td>
                 <td class="text-right">{{ line.oh }}</td>
                 <td>{{ line.material }}</td>
                 <td>{{ line.color }}</td>
