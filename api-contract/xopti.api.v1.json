@@ -17214,6 +17214,12 @@
               "null",
               "string"
             ]
+          },
+          "remarks": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

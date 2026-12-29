@@ -7,7 +7,7 @@ public sealed record CustomerSummaryDto(
     int Id, string? VipCode, string? DisplayName, string? HomePhone, string? Email,
     string? HomeCity, string? AccountNumber, string? FirstName = null,
     string? LastName = null, string? BizPhone = null, string? Cellular = null,
-    string? HomeAddress = null)
+    string? HomeAddress = null, string? Remarks = null)
     : ICanMaskPii<CustomerSummaryDto>
 {
     public CustomerSummaryDto WithoutPii() => this with
@@ -22,6 +22,7 @@ public sealed record CustomerSummaryDto(
         BizPhone = null,
         Cellular = null,
         HomeAddress = HomeAddress is null ? null : "***",
+        Remarks = null,
     };
 }
 

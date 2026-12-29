@@ -1,27 +1,28 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { useDialogDrag } from '@/composables/useDialogDrag'
+import CustomerCodingDialog, { type CustomerSavedEvent } from '@/features/customers/CustomerCodingDialog.vue'
 import type { CustomerRecord } from './types'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   select: [customer: CustomerRecord]
-  add: []
+  'select-with-remarks': [customer: CustomerRecord]
 }>()
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
+
 const drag = useDialogDrag()
-const phoneQuery = ref('')
-const nameQuery = ref('')
+const searchQuery = ref('')
 const results = ref<CustomerRecord[]>([])
-const selectedId = ref<number | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
-const cursors: Array<string | null> = [null]
-const pageIndex = ref(0)
-const nextCursor = ref<string | null>(null)
-const mode = ref<'phone' | 'name'>('name')
+const pageSize = ref(50)
+const page = ref(1)
+const total = ref(0)
+const newCustomerOpen = ref(false)
 
 interface CustomerSummary {
   id: number
@@ -30,18 +31,19 @@ interface CustomerSummary {
   homePhone?: string | null
   bizPhone?: string | null
   homeAddress?: string | null
+  remarks?: string | null
 }
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 
 watch(() => props.modelValue, (open) => {
   if (!open) return
-  phoneQuery.value = ''
-  nameQuery.value = ''
+  searchQuery.value = ''
   results.value = []
-  selectedId.value = null
   error.value = null
-  cursors.splice(0, cursors.length, null)
-  pageIndex.value = 0
-  nextCursor.value = null
+  pageSize.value = 50
+  page.value = 1
+  total.value = 0
   drag.reset()
 })
 
@@ -49,88 +51,83 @@ function close(): void {
   emit('update:modelValue', false)
 }
 
-function mapRows(rows: CustomerSummary[], onlyPhones: boolean): CustomerRecord[] {
-  return rows
-    .filter((row) => !onlyPhones || (row.homePhone ?? '').trim() || (row.bizPhone ?? '').trim())
-    .map((row) => ({
-      id: row.id,
-      fullName: row.displayName ?? '',
-      vipCode: row.vipCode,
-      homePhone: row.homePhone,
-      bizPhone: row.bizPhone,
-      homeAddress: row.homeAddress,
-    }))
+function mapRows(rows: CustomerSummary[]): CustomerRecord[] {
+  return rows.map((row) => ({
+    id: row.id,
+    fullName: row.displayName ?? '',
+    vipCode: row.vipCode,
+    homePhone: row.homePhone,
+    bizPhone: row.bizPhone,
+    homeAddress: row.homeAddress,
+    remarks: row.remarks,
+  }))
 }
 
-async function fetchPage(search: string, cursor: string | null, onlyPhones: boolean): Promise<void> {
+async function fetchPage(search: string, targetPage: number): Promise<void> {
   busy.value = true
   error.value = null
   try {
-    const page = await unwrap(await api.client.GET('/api/v1/customers', {
-      params: { query: { pageSize: 50, ...(search ? { search } : {}), ...(cursor ? { cursor } : {}) } },
-    })) as { items?: CustomerSummary[]; nextCursor?: string | null }
-    results.value = mapRows(page.items ?? [], onlyPhones)
-    nextCursor.value = page.nextCursor ?? null
-    selectedId.value = null
+    const response = await unwrap(await api.client.GET('/api/v1/customers', {
+      params: { query: { page: targetPage, pageSize: pageSize.value, ...(search ? { search } : {}) } },
+    })) as { items?: CustomerSummary[]; totalCount?: number }
+    results.value = mapRows(response.items ?? [])
+    total.value = Number(response.totalCount ?? 0)
   } catch {
     error.value = 'The customer lookup failed.'
     results.value = []
-    nextCursor.value = null
+    total.value = 0
   } finally {
     busy.value = false
   }
 }
 
-function searchByPhone(): void {
-  const needle = phoneQuery.value.trim()
-  if (!needle) return
-  mode.value = 'phone'
-  cursors.splice(0, cursors.length, null)
-  pageIndex.value = 0
-  void fetchPage(needle, null, true)
+function searchCustomers(): void {
+  const needle = searchQuery.value.trim()
+  page.value = 1
+  void fetchPage(needle, 1)
 }
 
-function searchByName(): void {
-  const needle = nameQuery.value.trim()
-  if (!needle) return
-  mode.value = 'name'
-  cursors.splice(0, cursors.length, null)
-  pageIndex.value = 0
-  void fetchPage(needle, null, false)
+function changePage(target: number): void {
+  page.value = target
+  void fetchPage(searchQuery.value.trim(), target)
 }
 
-function nextPage(): void {
-  if (!nextCursor.value) return
-  cursors[pageIndex.value + 1] = nextCursor.value
-  pageIndex.value += 1
-  const query = mode.value === 'phone' ? phoneQuery.value.trim() : nameQuery.value.trim()
-  void fetchPage(query, nextCursor.value, mode.value === 'phone')
+function changePageSize(size: number): void {
+  pageSize.value = size
+  page.value = 1
+  void fetchPage(searchQuery.value.trim(), 1)
 }
 
-function previousPage(): void {
-  if (pageIndex.value === 0) return
-  pageIndex.value -= 1
-  const query = mode.value === 'phone' ? phoneQuery.value.trim() : nameQuery.value.trim()
-  void fetchPage(query, cursors[pageIndex.value] ?? null, mode.value === 'phone')
-}
-
-function copy(): void {
-  const chosen = results.value.find((row) => row.id === selectedId.value)
-  if (!chosen) return
+function chooseCustomer(chosen: CustomerRecord): void {
   emit('select', chosen)
   close()
 }
 
-function add(): void {
+function chooseCustomerWithRemarks(chosen: CustomerRecord): void {
+  emit('select-with-remarks', chosen)
   close()
-  emit('add')
+}
+
+function onCustomerSaved(event: CustomerSavedEvent): void {
+  if (event.action !== 'create') return
+  results.value = [{
+    id: event.id,
+    fullName: event.fullName ?? '',
+    vipCode: event.vipCode,
+    homePhone: event.homePhone,
+    bizPhone: event.bizPhone,
+    homeAddress: event.homeAddress,
+    remarks: event.remarks,
+  }]
+  total.value = Math.max(total.value, 1)
+  page.value = 1
 }
 </script>
 
 <template>
   <v-dialog
     :model-value="modelValue"
-    max-width="860"
+    max-width="min(100%, 1100px)"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card class="draggable-dialog" rounded="lg" data-testid="customer-lookup-dialog">
@@ -142,94 +139,107 @@ function add(): void {
           {{ error }}
         </v-alert>
         <div class="d-flex align-center flex-wrap ga-3 mb-4">
-          <span class="text-body-2" style="min-width: 110px">Phone Number</span>
+          <span class="text-body-2" style="min-width: 110px">Search</span>
           <v-text-field
-            v-model="phoneQuery"
+            v-model="searchQuery"
             density="compact"
             hide-details
             variant="outlined"
-            style="width: 220px"
-            data-testid="customer-lookup-phone"
-            @keyup.enter.prevent="searchByPhone"
+            style="width: min(100%, 420px)"
+            placeholder="Name, phone, address, or VIP code"
+            data-testid="customer-lookup-search"
+            @keyup.enter.prevent="searchCustomers"
           />
           <v-btn icon="mdi-magnify" size="small" variant="tonal"
-            :loading="busy" data-testid="customer-lookup-find-phone" @click="searchByPhone" />
-          <v-spacer />
-          <v-btn min-width="76" variant="outlined" data-testid="customer-lookup-copy"
-            :disabled="selectedId === null" @click="copy">Copy</v-btn>
+            :loading="busy" data-testid="customer-lookup-find" @click="searchCustomers" />
         </div>
 
-        <div class="d-flex align-center flex-wrap ga-3 mb-4">
-          <span class="text-body-2" style="min-width: 110px">Full Name</span>
-          <v-text-field
-            v-model="nameQuery"
-            density="compact"
-            hide-details
-            variant="outlined"
-            style="width: 220px"
-            data-testid="customer-lookup-name"
-            @keyup.enter.prevent="searchByName"
-          />
-          <v-btn icon="mdi-magnify" size="small" variant="tonal"
-            :loading="busy" data-testid="customer-lookup-find-name" @click="searchByName" />
-          <v-spacer />
-          <v-btn min-width="76" variant="outlined" data-testid="customer-lookup-add" @click="add">Add</v-btn>
+        <div>
+          <v-table density="compact" height="300" fixed-header style="flex: 1"
+            data-testid="customer-lookup-results">
+            <thead>
+              <tr>
+                <th>Home Phone</th>
+                <th>Work Phone</th>
+                <th>Name</th>
+                <th>Home Address</th>
+                <th>VIP Code</th>
+                <th>Remarks</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in results"
+                :key="row.id"
+                :data-testid="`customer-lookup-row-${row.id}`"
+              >
+                <td>{{ row.homePhone ?? '' }}</td>
+                <td>{{ row.bizPhone ?? '' }}</td>
+                <td>{{ row.fullName }}</td>
+                <td>{{ row.homeAddress ?? '' }}</td>
+                <td>{{ row.vipCode ?? '' }}</td>
+                <td>{{ row.remarks ?? '' }}</td>
+                <td class="text-center text-no-wrap">
+                  <v-tooltip text="Customer">
+                    <template #activator="{ props: tooltipProps }">
+                      <v-btn
+                        v-bind="tooltipProps"
+                        icon="mdi-account-check-outline"
+                        size="small"
+                        variant="text"
+                        :data-testid="`customer-lookup-action-${row.id}`"
+                        aria-label="Customer"
+                        @click.stop="chooseCustomer(row)"
+                      />
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip text="Customer + Remarks">
+                    <template #activator="{ props: tooltipProps }">
+                      <v-btn
+                        v-bind="tooltipProps"
+                        icon="mdi-account-check"
+                        size="small"
+                        variant="text"
+                        :data-testid="`customer-lookup-action-remarks-${row.id}`"
+                        aria-label="Customer + Remarks"
+                        @click.stop="chooseCustomerWithRemarks(row)"
+                      />
+                    </template>
+                  </v-tooltip>
+                </td>
+              </tr>
+              <tr v-if="results.length === 0 && !busy">
+                <td colspan="7" class="text-medium-emphasis">No matching customers.</td>
+              </tr>
+            </tbody>
+          </v-table>
         </div>
 
-        <v-table density="compact" height="300" fixed-header data-testid="customer-lookup-results">
-          <thead>
-            <tr>
-              <th style="width: 44px" />
-              <th>Home Phone</th>
-              <th>Work Phone</th>
-              <th>Name</th>
-              <th>Home Address</th>
-              <th>VIP Code</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="row in results"
-              :key="row.id"
-              :data-testid="`customer-lookup-row-${row.id}`"
-              class="cursor-pointer"
-              @click="selectedId = row.id"
-              @dblclick="selectedId = row.id; copy()"
-            >
-              <td>
-                <v-radio
-                  :model-value="selectedId === row.id"
-                  density="compact"
-                  hide-details
-                  :data-testid="`customer-lookup-select-${row.id}`"
-                  @click="selectedId = row.id"
-                />
-              </td>
-              <td>{{ row.homePhone ?? '' }}</td>
-              <td>{{ row.bizPhone ?? '' }}</td>
-              <td>{{ row.fullName }}</td>
-              <td>{{ row.homeAddress ?? '' }}</td>
-              <td>{{ row.vipCode ?? '' }}</td>
-            </tr>
-            <tr v-if="results.length === 0 && !busy">
-              <td colspan="6" class="text-medium-emphasis">No matching customers.</td>
-            </tr>
-          </tbody>
-        </v-table>
-        <div class="d-flex align-center justify-end ga-2 mt-2">
-          <v-btn size="small" variant="text" :disabled="pageIndex === 0 || busy"
-            data-testid="customer-lookup-prev" @click="previousPage">Previous</v-btn>
-          <span class="text-caption">Page {{ pageIndex + 1 }}</span>
-          <v-btn size="small" variant="text" :disabled="!nextCursor || busy"
-            data-testid="customer-lookup-next" @click="nextPage">Next</v-btn>
+        <div class="d-flex flex-wrap align-center ga-3 mt-3" data-testid="customer-lookup-pagination">
+          <v-select v-model="pageSize" :items="PAGE_SIZE_OPTIONS" density="compact"
+            hide-details style="max-width: 100px" label="Rows"
+            data-testid="customer-lookup-page-size" @update:model-value="changePageSize" />
+          <v-pagination v-model="page" :length="pageCount"
+            density="compact" size="small" data-testid="customer-lookup-pages"
+            @update:model-value="changePage" />
+          <span class="text-caption text-medium-emphasis">
+            {{ total ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, total) }}
+            of {{ total }} customer(s)
+          </span>
         </div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn data-testid="customer-lookup-close" @click="close">Close</v-btn>
+        <v-btn color="primary" data-testid="customer-lookup-add" @click="newCustomerOpen = true">
+          NEW CUSTOMER
+        </v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
+
+  <CustomerCodingDialog v-model="newCustomerOpen" @saved="onCustomerSaved" />
 </template>
 
 <style scoped>

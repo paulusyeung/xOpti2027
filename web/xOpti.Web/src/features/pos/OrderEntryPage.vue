@@ -130,6 +130,11 @@ function selectDeliverOn(value: unknown): void {
 }
 const particular = ref('')
 const originalOrderNumber = ref('')
+
+function applyCustomerWithRemarks(chosen: CustomerRecord): void {
+  customer.value = chosen
+  particular.value = chosen.remarks ?? ''
+}
 const service = reactive({ mail: false, msd: false, redo: false, warranty: false })
 
 const lines = ref<OrderLine[]>([])
@@ -1615,7 +1620,7 @@ onMounted(async () => {
 
     <OrderNumberLookupDialog v-model="orderLookupOpen" @confirm="confirmOrderLookup" />
     <CustomerLookupDialog v-model="customerLookupOpen" @select="customer = $event"
-      @add="router.push('/admin/customers')" />
+      @select-with-remarks="applyCustomerWithRemarks" />
     <SkuLookupDialog v-model="skuLookupOpen" @select="applySku($event, selectedLineIndex ?? undefined)"
       @add="router.push('/admin/catalogue')" />
     <PriceWizardDialog v-model="priceWizardOpen" @apply="handlePriceWizard" />

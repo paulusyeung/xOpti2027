@@ -191,7 +191,7 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
     private static CustomerSummaryDto ToSummary(Customer row) => new(
         row.Id, row.VipCode, row.FullName, row.HomePhone ?? row.Cellular, row.Email,
         row.HomeCity.ToString(), row.VipCode, row.FirstName, row.LastName, row.BizPhone,
-        row.Cellular, row.HomeAddress);
+        row.Cellular, row.HomeAddress, row.Remarks);
 
     public async Task<IReadOnlyList<CustomerDuplicateDto>> FindDuplicatesAsync(
         CustomerInput input, int? excludeCustomerId, CancellationToken ct)

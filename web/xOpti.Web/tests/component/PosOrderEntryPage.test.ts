@@ -114,7 +114,20 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
         resolvedFrom: customer.id,
       })
     }
-    if (url.includes('/api/v1/customers')) return json({ items: [customer], nextCursor: null })
+    if (url.includes('/api/v1/customers/coding-options')) {
+      return json({ cities: [], provinces: [], countries: [], doctors: [] })
+    }
+    if (url.includes('/api/v1/customers') && method === 'POST') {
+      const input = (body as { input: Record<string, unknown> }).input
+      return json({
+        customer: {
+          ...customer, ...input, id: 700002,
+          fullName: `${input.firstName} ${input.lastName}`,
+        },
+        resolvedFrom: null,
+      }, 201)
+    }
+    if (url.includes('/api/v1/customers')) return json({ items: [customer], nextCursor: null, totalCount: 1 })
     if (url.includes('/api/v1/sales/customers')) return json([customer])
     if (url.includes('/api/v1/sales/items')) {
       return json([{ sku: catalogueSku.sku, name: catalogueSku.name, retailPrice: 50, taxCode: 'B', qtyOnHand: 12 }])
@@ -284,13 +297,10 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await flushPromises()
     await wrapper.get('[data-testid="lookup-customer"]').trigger('click')
     await flushPromises()
-    await dialogField('customer-lookup-name').setValue('POS')
-    ;(dialogElement('customer-lookup-find-name') as HTMLElement).click()
+    await dialogField('customer-lookup-search').setValue('POS')
+    ;(dialogElement('customer-lookup-find') as HTMLElement).click()
     await flushPromises()
-    ;(dialogElement('customer-lookup-row-700001') as HTMLElement).click()
-    await flushPromises()
-    expect((dialogElement('customer-lookup-copy') as HTMLButtonElement).disabled).toBe(false)
-    ;(dialogElement('customer-lookup-copy') as HTMLElement).click()
+    ;(dialogElement('customer-lookup-action-700001') as HTMLElement).click()
     await flushPromises()
     expect(wrapper.get('[data-testid="customer-name"] input').element)
       .toHaveProperty('value', 'POS Customer')
@@ -332,6 +342,71 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
       fields: { tenders: [{ method: 'CA', tenderAmount: 20, exchangeRate: 1, localAmount: 20 }] },
     })
     expect(calls.some((call) => call.method === 'POST' && call.url.includes('/deposits'))).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('uses stock-take paging, shows customer remarks, and returns customer with remarks into Particular', async () => {
+    const { calls } = stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="lookup-customer"]').trigger('click')
+    await flushPromises()
+    await dialogField('customer-lookup-search').setValue('POS')
+    ;(dialogElement('customer-lookup-find') as HTMLElement).click()
+    await flushPromises()
+
+    const table = new DOMWrapper(document.body.querySelector('[data-testid="customer-lookup-results"]')!)
+    const headings = table.findAll('thead th').map((th) => th.text())
+    expect(headings).toContain('Remarks')
+    expect(headings).toContain('Action')
+    expect(table.text()).toContain('Prefers blue frames')
+    expect(dialogElement('customer-lookup-search')).not.toBeNull()
+    expect(dialogElement('customer-lookup-phone')).toBeNull()
+    expect(dialogElement('customer-lookup-name')).toBeNull()
+    expect(dialogElement('customer-lookup-page-size')).not.toBeNull()
+    expect(dialogElement('customer-lookup-pages')).not.toBeNull()
+    expect(dialogElement('customer-lookup-prev')).toBeNull()
+    expect(dialogElement('customer-lookup-next')).toBeNull()
+
+    expect(dialogElement('customer-lookup-action-700001')).not.toBeNull()
+    expect(dialogElement('customer-lookup-action-remarks-700001')).not.toBeNull()
+    expect(dialogElement('customer-lookup-action-700001')?.getAttribute('aria-label')).toBe('Customer')
+    expect(dialogElement('customer-lookup-action-remarks-700001')?.getAttribute('aria-label'))
+      .toBe('Customer + Remarks')
+
+    ;(dialogElement('customer-lookup-action-remarks-700001') as HTMLElement).click()
+    await flushPromises()
+    expect(wrapper.get('[data-testid="customer-name"] input').element)
+      .toHaveProperty('value', 'POS Customer')
+    expect((wrapper.get('[data-testid="particular"] textarea').element as HTMLTextAreaElement).value)
+      .toBe('Prefers blue frames')
+    expect(calls.filter((call) => call.url.includes('/api/v1/customers?'))).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('opens the Coding > Customer new-customer dialog from Lookup Customer', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="lookup-customer"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('customer-lookup-add') as HTMLElement).click()
+    await flushPromises()
+
+    const editor = new DOMWrapper(document.body.querySelector('[data-testid="customer-coding-dialog"]')!)
+    expect(editor.text()).toContain('New Customer')
+    await editor.get('[data-testid="customer-coding-first-name"] input').setValue('NEW')
+    await editor.get('[data-testid="customer-coding-last-name"] input').setValue('CLIENT')
+    await editor.get('[data-testid="customer-coding-save"]').trigger('click')
+    await flushPromises()
+
+    expect((dialogElement('customer-lookup-row-700002') as HTMLElement).textContent).toContain('NEW CLIENT')
+    expect(dialogElement('customer-lookup-action-700002')).not.toBeNull()
+    expect(dialogElement('customer-lookup-action-remarks-700002')).not.toBeNull()
     wrapper.unmount()
   })
 

@@ -12955,6 +12955,7 @@ export interface components {
             bizPhone?: null | string;
             cellular?: null | string;
             homeAddress?: null | string;
+            remarks?: null | string;
         };
         CustomerViewDto: {
             customer: components["schemas"]["CustomerDetailDto"];

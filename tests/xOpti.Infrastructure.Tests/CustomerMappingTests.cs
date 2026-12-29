@@ -114,6 +114,14 @@ public class CustomerPiiDtoTests
 
         Assert.Equal("***", masked.FirstName);
         Assert.Equal("***", masked.LastName);
+        var summary = new xOpti.Application.Customers.CustomerSummaryDto(
+            1, "V1", "Ada Lens", "6045550100", "ada@example.test", "1", "V1",
+            "Ada", "Lens", null, null, "1 Main", "note");
+
+        var maskedSummary = summary.WithoutPii();
+
+        Assert.Null(maskedSummary.Remarks);
+        Assert.Null(maskedSummary.HomePhone);
         Assert.Equal("***", masked.FullName);
         Assert.Null(masked.HomePhone);
         Assert.Null(masked.Email);

@@ -103,6 +103,7 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
             .Single(row => row.GetProperty("id").GetInt32() == id);
         Assert.Equal(name, hit.GetProperty("displayName").GetString());
         Assert.Equal(phone, hit.GetProperty("homePhone").GetString());
+        Assert.Equal("private note", hit.GetProperty("remarks").GetString());
 
         var view = await BodyAsync(await manager.GetAsync($"/api/v1/customers/{id}"),
             factory, HttpStatusCode.OK);

@@ -59,6 +59,7 @@ export interface CustomerRecord {
   homePhone?: string | null
   bizPhone?: string | null
   homeAddress?: string | null
+  remarks?: string | null
 }
 
 export interface OrderTotals {
