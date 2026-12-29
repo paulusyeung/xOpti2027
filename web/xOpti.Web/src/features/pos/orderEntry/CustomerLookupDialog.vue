@@ -131,8 +131,11 @@ function onCustomerSaved(event: CustomerSavedEvent): void {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card class="draggable-dialog" rounded="lg" data-testid="customer-lookup-dialog">
-      <v-card-title class="dialog-drag-handle" @mousedown="drag.onDragStart">
-        Lookup Customer
+      <v-card-title class="dialog-drag-handle d-flex align-center" @mousedown="drag.onDragStart">
+        <span>Lookup Customer</span>
+        <v-spacer />
+        <v-btn icon="mdi-close" variant="text" density="compact" aria-label="Close"
+          data-testid="customer-lookup-close-icon" @mousedown.stop @click.stop="close" />
       </v-card-title>
       <v-card-text>
         <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3">

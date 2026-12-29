@@ -194,6 +194,14 @@ function dialogField(testId: string): DOMWrapper<Element> {
   return new DOMWrapper(element)
 }
 
+async function closeDialogWithIcon(testId: string, dialogTestId: string): Promise<void> {
+  const closeButton = dialogElement(testId)
+  expect(closeButton?.getAttribute('aria-label'), testId).toBe('Close')
+  ;(closeButton as HTMLElement).click()
+  await flushPromises()
+  expect(dialogOpen(dialogTestId), dialogTestId).toBe(false)
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -407,6 +415,63 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     expect((dialogElement('customer-lookup-row-700002') as HTMLElement).textContent).toContain('NEW CLIENT')
     expect(dialogElement('customer-lookup-action-700002')).not.toBeNull()
     expect(dialogElement('customer-lookup-action-remarks-700002')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('shows customer lookup and new-customer tooltips and assigns a newly created customer', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+
+    expect(dialogElement('lookup-customer')?.getAttribute('aria-label')).toBe('Lookup Customer')
+    expect(dialogElement('customer-new')?.getAttribute('aria-label')).toBe('New Customer')
+    ;(dialogElement('customer-new') as HTMLElement).click()
+    await flushPromises()
+
+    const editor = new DOMWrapper(document.body.querySelector('[data-testid="customer-coding-dialog"]')!)
+    expect(editor.text()).toContain('New Customer')
+    await editor.get('[data-testid="customer-coding-first-name"] input').setValue('FRESH')
+    await editor.get('[data-testid="customer-coding-last-name"] input').setValue('CLIENT')
+    await editor.get('[data-testid="customer-coding-save"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="customer-name"] input').element)
+      .toHaveProperty('value', 'FRESH CLIENT')
+    wrapper.unmount()
+  })
+
+  it('shows a working top-right close icon in all Order Entry dialogs', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await closeDialogWithIcon('order-lookup-close-icon', 'order-lookup-dialog')
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+
+    const dialogs = [
+      { open: 'lookup-customer', close: 'customer-lookup-close-icon', dialog: 'customer-lookup-dialog' },
+      { open: 'mini-lookup-sku', close: 'sku-lookup-close-icon', dialog: 'sku-lookup-dialog' },
+      { open: 'mini-price-wizard', close: 'price-wizard-close-icon', dialog: 'price-wizard-dialog' },
+      { open: 'details-frame', close: 'frame-close-icon', dialog: 'frame-dialog' },
+      { open: 'details-lens', close: 'lens-close-icon', dialog: 'lens-dialog' },
+      { open: 'details-contact', close: 'contact-close-icon', dialog: 'contact-lens-dialog' },
+      { open: 'details-remarks', close: 'remarks-close-icon', dialog: 'remarks-dialog' },
+    ]
+
+    for (const item of dialogs) {
+      await wrapper.get(`[data-testid="${item.open}"]`).trigger('click')
+      await flushPromises()
+      await closeDialogWithIcon(item.close, item.dialog)
+    }
+
     wrapper.unmount()
   })
 

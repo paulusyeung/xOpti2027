@@ -105,8 +105,11 @@ onMounted(() => {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card class="draggable-dialog" rounded="lg" data-testid="contact-lens-dialog">
-      <v-card-title class="dialog-drag-handle" @mousedown="drag.onDragStart">
-        Order Details - Contact Lens/Disposal Lens
+      <v-card-title class="dialog-drag-handle d-flex align-center" @mousedown="drag.onDragStart">
+        <span>Order Details - Contact Lens/Disposal Lens</span>
+        <v-spacer />
+        <v-btn icon="mdi-close" variant="text" density="compact" aria-label="Close"
+          data-testid="contact-close-icon" @mousedown.stop @click.stop="close" />
       </v-card-title>
       <v-card-text class="contact-body">
         <div class="contact-content">

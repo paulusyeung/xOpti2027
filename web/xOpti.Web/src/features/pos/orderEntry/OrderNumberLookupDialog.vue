@@ -88,8 +88,11 @@ function selectOrder(txNumber: string): void {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card class="draggable-dialog" rounded="lg" data-testid="order-lookup-dialog">
-      <v-card-title class="dialog-drag-handle" @mousedown="drag.onDragStart">
-        Order Number Lookup
+      <v-card-title class="dialog-drag-handle d-flex align-center" @mousedown="drag.onDragStart">
+        <span>Order Number Lookup</span>
+        <v-spacer />
+        <v-btn icon="mdi-close" variant="text" density="compact" aria-label="Close"
+          data-testid="order-lookup-close-icon" @mousedown.stop @click.stop="close" />
       </v-card-title>
       <v-card-text>
         <p class="text-body-1 mb-2">Which Order Number to Lookup?</p>

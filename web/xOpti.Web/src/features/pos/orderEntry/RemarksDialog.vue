@@ -153,8 +153,11 @@ async function save(): Promise<void> {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card class="draggable-dialog" rounded="lg" data-testid="remarks-dialog">
-      <v-card-title class="dialog-drag-handle" @mousedown="drag.onDragStart">
-        Customer - Remarks
+      <v-card-title class="dialog-drag-handle d-flex align-center" @mousedown="drag.onDragStart">
+        <span>Customer - Remarks</span>
+        <v-spacer />
+        <v-btn icon="mdi-close" variant="text" density="compact" aria-label="Close"
+          data-testid="remarks-close-icon" @mousedown.stop @click.stop="close" />
       </v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-3">{{ customerName }}</p>

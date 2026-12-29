@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { api, unwrap } from '@/api/client'
 import { AppError } from '@/api/problems'
 import { openPdfPreview } from '@/features/admin/printPrompts'
+import CustomerCodingDialog, { type CustomerSavedEvent } from '@/features/customers/CustomerCodingDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import OrderNumberLookupDialog from './orderEntry/OrderNumberLookupDialog.vue'
 import CustomerLookupDialog from './orderEntry/CustomerLookupDialog.vue'
@@ -135,6 +136,19 @@ function applyCustomerWithRemarks(chosen: CustomerRecord): void {
   customer.value = chosen
   particular.value = chosen.remarks ?? ''
 }
+
+function onNewCustomerSaved(event: CustomerSavedEvent): void {
+  if (event.action !== 'create') return
+  customer.value = {
+    id: event.id,
+    fullName: event.fullName ?? '',
+    vipCode: event.vipCode,
+    homePhone: event.homePhone,
+    bizPhone: event.bizPhone,
+    homeAddress: event.homeAddress,
+    remarks: event.remarks,
+  }
+}
 const service = reactive({ mail: false, msd: false, redo: false, warranty: false })
 
 const lines = ref<OrderLine[]>([])
@@ -148,6 +162,7 @@ const contactDetails = ref<ContactDetails | null>(null)
 
 const orderLookupOpen = ref(false)
 const customerLookupOpen = ref(false)
+const newCustomerOpen = ref(false)
 const skuLookupOpen = ref(false)
 const priceWizardOpen = ref(false)
 const frameOpen = ref(false)
@@ -1306,10 +1321,20 @@ onMounted(async () => {
               density="compact" :hide-details="!validation.customer"
               :error-messages="validation.customer ? [validation.customer] : []"
               readonly data-testid="customer-name" />
-            <v-btn icon="mdi-magnify" size="small" variant="tonal" aria-label="Lookup customer"
-              data-testid="lookup-customer" @click="customerLookupOpen = true" />
-            <v-btn icon="mdi-account-plus" size="small" variant="tonal" aria-label="Customer remarks"
-              data-testid="customer-default" @click="remarksOpen = true" />
+            <v-tooltip text="Lookup Customer" location="top">
+              <template #activator="{ props: tooltipProps }">
+                <v-btn v-bind="tooltipProps" icon="mdi-magnify" size="small" variant="tonal"
+                  aria-label="Lookup Customer" data-testid="lookup-customer"
+                  @click="customerLookupOpen = true" />
+              </template>
+            </v-tooltip>
+            <v-tooltip text="New Customer" location="top">
+              <template #activator="{ props: tooltipProps }">
+                <v-btn v-bind="tooltipProps" icon="mdi-account-plus" size="small" variant="tonal"
+                  aria-label="New Customer" data-testid="customer-new"
+                  @click="newCustomerOpen = true" />
+              </template>
+            </v-tooltip>
           </div>
         </v-col>
 
@@ -1621,6 +1646,7 @@ onMounted(async () => {
     <OrderNumberLookupDialog v-model="orderLookupOpen" @confirm="confirmOrderLookup" />
     <CustomerLookupDialog v-model="customerLookupOpen" @select="customer = $event"
       @select-with-remarks="applyCustomerWithRemarks" />
+    <CustomerCodingDialog v-model="newCustomerOpen" @saved="onNewCustomerSaved" />
     <SkuLookupDialog v-model="skuLookupOpen" @select="applySku($event, selectedLineIndex ?? undefined)"
       @add="router.push('/admin/catalogue')" />
     <PriceWizardDialog v-model="priceWizardOpen" @apply="handlePriceWizard" />
