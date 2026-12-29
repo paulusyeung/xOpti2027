@@ -27,7 +27,8 @@ public sealed class EfAvailabilityStore(XOptiDbContext context) : IAvailabilityS
                 row.QtyPurchased, row.QtyUsed, row.QtyOnHand))
             .ToListAsync(ct);
 
-        return new SkuAvailabilityDto(sku, inventory.QtyTotalOnHand, 0, 0, branches, lots);
+        return new SkuAvailabilityDto(sku, inventory.QtyTotalOnHand,
+            inventory.QtySaleOrder ?? 0, inventory.QtyPurchaseOrder ?? 0, branches, lots);
     }
 
     public async Task<IReadOnlyList<MovementDto>> PageMovementsAsync(

@@ -29,6 +29,8 @@ function blankForm() {
     supplierCode: '', brandCode: '', materialCode: '', model: '', color: '', size: '',
     bridge: 0, temple: 0, sphere: 0, cylinder: 0, diameter: 0, baseCurve: 0,
     remarks: '', reorderLevel: 0, reorderQty: 0, qtyOnHand: 0,
+    qtySaleOrder: 0, qtyPurchaseOrder: 0, qtyHolded: 0,
+    averageCost: 0, dateLastIssued: null as string | null, dateLastReceived: null as string | null,
     retailPrice: 0, retailMarkdownAmount: 0, leastSellingPrice: 0,
     lotTracked: false, retailPriceFlag: false, wholesalePriceFlag: false,
   }
@@ -120,6 +122,10 @@ function codePart(value: string): string {
   return value.includes('/') ? value.split('/').at(-1) ?? '' : value
 }
 
+function displayDate(value: string | null): string {
+  return value?.slice(0, 10) ?? ''
+}
+
 function applyDetail(detail: Record<string, unknown>, prices: SkuPrices): void {
   Object.assign(form, blankForm(), {
     sku: String(detail.sku ?? ''),
@@ -143,6 +149,12 @@ function applyDetail(detail: Record<string, unknown>, prices: SkuPrices): void {
     reorderLevel: Number(detail.reorderLevel ?? 0),
     reorderQty: Number(detail.reorderQty ?? 0),
     qtyOnHand: Number(detail.qtyOnHand ?? 0),
+    qtySaleOrder: Number(detail.qtySaleOrder ?? 0),
+    qtyPurchaseOrder: Number(detail.qtyPurchaseOrder ?? 0),
+    qtyHolded: Number(detail.qtyHolded ?? 0),
+    averageCost: Number(detail.averageCost ?? 0),
+    dateLastIssued: (detail.dateLastIssued as string | null) ?? null,
+    dateLastReceived: (detail.dateLastReceived as string | null) ?? null,
     retailPrice: Number(prices.retailPrice ?? 0),
     retailMarkdownAmount: Number(prices.retailMarkdownAmount ?? 0),
     leastSellingPrice: Number(prices.leastSellingPrice ?? 0),
@@ -246,17 +258,23 @@ watch([visible, () => props.sku], ([open, sku]) => {
               </v-col>
               <v-col cols="12" md="3">
                 <v-text-field readonly :model-value="String(form.qtyOnHand)" label="Onhand" />
-                <v-text-field readonly label="Need by Sales Order" />
-                <v-text-field readonly label="To be Received" />
-                <v-text-field readonly label="Reserved" />
+                <v-text-field readonly v-model.number="form.qtySaleOrder" label="Need by Sales Order"
+                  data-testid="sku-info-qty-sale-order" />
+                <v-text-field readonly v-model.number="form.qtyPurchaseOrder" label="To be Received"
+                  data-testid="sku-info-qty-purchase-order" />
+                <v-text-field readonly v-model.number="form.qtyHolded" label="Reserved"
+                  data-testid="sku-info-qty-holded" />
               </v-col>
               <v-col cols="12" md="3">
-                <v-text-field readonly label="Last Issued" />
-                <v-text-field readonly label="Last Received" />
+                <v-text-field readonly :model-value="displayDate(form.dateLastIssued)" label="Last Issued"
+                  data-testid="sku-info-date-last-issued" />
+                <v-text-field readonly :model-value="displayDate(form.dateLastReceived)" label="Last Received"
+                  data-testid="sku-info-date-last-received" />
               </v-col>
               <v-col cols="12" md="3">
-                <v-text-field readonly label="Average Cost" />
-                <v-text-field readonly label="Least Selling Price" />
+                <v-text-field readonly v-model.number="form.averageCost" label="Average Cost"
+                  data-testid="sku-info-average-cost" />
+                <v-text-field readonly v-model.number="form.leastSellingPrice" label="Least Selling Price" />
               </v-col>
             </v-row>
           </v-window-item>

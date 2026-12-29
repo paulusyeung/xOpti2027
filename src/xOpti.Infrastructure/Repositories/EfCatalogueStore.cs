@@ -347,7 +347,9 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
         names.Categories.GetValueOrDefault($"{row.DepartmentCode}/{row.ClassCode}/{row.CategoryCode}"),
         names.Suppliers.GetValueOrDefault(row.SupplierCode),
         names.Brands.GetValueOrDefault(row.BrandCode),
-        names.Materials.GetValueOrDefault(row.MaterialCode ?? string.Empty));
+        names.Materials.GetValueOrDefault(row.MaterialCode ?? string.Empty),
+        row.QtySaleOrder ?? 0, row.QtyPurchaseOrder ?? 0, row.QtyHolded ?? 0,
+        row.AverageCost.Amount, row.DateLastIssued, row.DateLastReceived);
 
     private sealed record SkuNames(
         Dictionary<string, string?> Departments,

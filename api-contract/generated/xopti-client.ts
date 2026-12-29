@@ -12145,6 +12145,30 @@ export interface components {
             supplierName?: null | string;
             brandDescription?: null | string;
             materialDescription?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            qtySaleOrder: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            qtyPurchaseOrder: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            qtyHolded: number | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            averageCost: number | string;
+            /** Format: date-time */
+            dateLastIssued?: null | string;
+            /** Format: date-time */
+            dateLastReceived?: null | string;
         };
         ChangeRoleRequest: {
             role: string;

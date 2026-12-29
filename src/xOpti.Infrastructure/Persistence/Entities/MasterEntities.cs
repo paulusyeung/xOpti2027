@@ -48,6 +48,14 @@ public class Inventory
 
     public int QtyTotalOnHand { get; set; }
 
+    public int? QtySaleOrder { get; set; }
+
+    public int? QtyPurchaseOrder { get; set; }
+
+    public int? QtyHolded { get; set; }
+
+    public int? QtyInTransit { get; set; }
+
     public DateTimeOffset? DateLastIssued { get; set; }
 
     public DateTimeOffset? DateLastReceived { get; set; }

@@ -26,7 +26,9 @@ public sealed record CatalogueItemDto(
     int? ReorderLevel = null, int? ReorderQty = null,
     string? DepartmentName = null, string? ClassName = null, string? CategoryName = null,
     string? SupplierName = null, string? BrandDescription = null,
-    string? MaterialDescription = null);
+    string? MaterialDescription = null,
+    int QtySaleOrder = 0, int QtyPurchaseOrder = 0, int QtyHolded = 0,
+    decimal AverageCost = 0, DateTimeOffset? DateLastIssued = null, DateTimeOffset? DateLastReceived = null);
 
 public sealed record SkuPricesDto(
     string Sku,

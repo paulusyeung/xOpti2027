@@ -23,6 +23,8 @@ const detail = {
   model: 'Frame 1', color: 'BLK', size: '52', bridge: 18, temple: 145,
   sphere: -2.5, cylinder: -0.75, diameter: 42, baseCurve: 8.6,
   remarks: 'note', reorderLevel: 5, reorderQty: 10, qtyOnHand: 12,
+  qtySaleOrder: 3, qtyPurchaseOrder: 4, qtyHolded: 2, averageCost: 45.67,
+  dateLastIssued: '2025-03-02T00:00:00Z', dateLastReceived: '2025-04-15T00:00:00Z',
   lotTracked: false, retailPriceFlag: true, wholesalePriceFlag: true,
 }
 const prices = {
@@ -123,6 +125,18 @@ describe('SkuInfoPage', () => {
     await flushPromises()
     expect(dialog.text()).toContain('Retail Price')
     expect(dialog.text()).toContain('Onhand')
+    expect((dialog.get('[data-testid="sku-info-qty-sale-order"] input').element as HTMLInputElement).value)
+      .toBe('3')
+    expect((dialog.get('[data-testid="sku-info-qty-purchase-order"] input').element as HTMLInputElement).value)
+      .toBe('4')
+    expect((dialog.get('[data-testid="sku-info-qty-holded"] input').element as HTMLInputElement).value)
+      .toBe('2')
+    expect((dialog.get('[data-testid="sku-info-date-last-issued"] input').element as HTMLInputElement).value)
+      .toBe('2025-03-02')
+    expect((dialog.get('[data-testid="sku-info-date-last-received"] input').element as HTMLInputElement).value)
+      .toBe('2025-04-15')
+    expect((dialog.get('[data-testid="sku-info-average-cost"] input').element as HTMLInputElement).value)
+      .toBe('45.67')
 
     await dialog.get('[data-testid="sku-info-tab-general"]').trigger('click')
     await flushPromises()

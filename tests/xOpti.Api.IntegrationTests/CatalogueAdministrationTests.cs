@@ -260,11 +260,31 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
         });
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
 
+        await using (var seed = fixture.NewContext())
+        {
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE public.inventory
+                SET qty_sale_order = 3, qty_purchase_order = 4, qty_holded = 2,
+                    average_cost = 45.67,
+                    date_last_issued = '2025-03-02 00:00:00+00',
+                    date_last_received = '2025-04-15 00:00:00+00'
+                WHERE sku = {sku};
+                """);
+        }
+
         var detail = await BodyAsync(await manager.GetAsync($"/api/v1/admin/skus/{sku}"));
         Assert.Equal("Model A", detail.GetProperty("model").GetString());
         Assert.Equal(18, detail.GetProperty("bridge").GetInt32());
         Assert.Equal(8.6, detail.GetProperty("baseCurve").GetDouble());
         Assert.Equal(10, detail.GetProperty("reorderQty").GetInt32());
+        Assert.Equal(3, detail.GetProperty("qtySaleOrder").GetInt32());
+        Assert.Equal(4, detail.GetProperty("qtyPurchaseOrder").GetInt32());
+        Assert.Equal(2, detail.GetProperty("qtyHolded").GetInt32());
+        Assert.Equal(45.67m, detail.GetProperty("averageCost").GetDecimal());
+        Assert.Equal(new DateTimeOffset(2025, 3, 2, 0, 0, 0, TimeSpan.Zero),
+            detail.GetProperty("dateLastIssued").GetDateTimeOffset());
+        Assert.Equal(new DateTimeOffset(2025, 4, 15, 0, 0, 0, TimeSpan.Zero),
+            detail.GetProperty("dateLastReceived").GetDateTimeOffset());
 
         var update = await manager.PutAsync($"/api/v1/admin/skus/{sku}", new
         {

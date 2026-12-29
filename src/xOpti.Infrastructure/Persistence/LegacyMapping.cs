@@ -113,6 +113,10 @@ public static class LegacyMapping
             e.Property(x => x.Name).HasColumnName("name");
             MoneyProp(e, x => x.AverageCost, "average_cost");
             e.Property(x => x.QtyTotalOnHand).HasColumnName("qty_total_on_hand");
+            e.Property(x => x.QtySaleOrder).HasColumnName("qty_sale_order");
+            e.Property(x => x.QtyPurchaseOrder).HasColumnName("qty_purchase_order");
+            e.Property(x => x.QtyHolded).HasColumnName("qty_holded");
+            e.Property(x => x.QtyInTransit).HasColumnName("qty_in_transit");
             e.Property(x => x.DateLastIssued).HasColumnName("date_last_issued").HasConversion(Converters.UtcTimestampNullable);
             e.Property(x => x.DateLastReceived).HasColumnName("date_last_received").HasConversion(Converters.UtcTimestampNullable);
             e.Property(x => x.RetailPriceFlag).HasColumnName("retail_price_flag");

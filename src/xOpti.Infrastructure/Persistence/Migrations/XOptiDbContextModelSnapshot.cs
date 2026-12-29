@@ -2305,6 +2305,22 @@ namespace xOpti.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<int?>("QtyHolded")
+                        .HasColumnType("integer")
+                        .HasColumnName("qty_holded");
+
+                    b.Property<int?>("QtyInTransit")
+                        .HasColumnType("integer")
+                        .HasColumnName("qty_in_transit");
+
+                    b.Property<int?>("QtyPurchaseOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("qty_purchase_order");
+
+                    b.Property<int?>("QtySaleOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("qty_sale_order");
+
                     b.Property<int>("QtyTotalOnHand")
                         .HasColumnType("integer")
                         .HasColumnName("qty_total_on_hand");

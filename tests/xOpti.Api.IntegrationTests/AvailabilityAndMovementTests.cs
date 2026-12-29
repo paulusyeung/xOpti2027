@@ -25,8 +25,10 @@ public sealed class AvailabilityAndMovementTests(ApiPostgresFixture fixture)
             await context.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO public.inventory (sku, department_code, class_code, category_code,
                     supplier_code, brand_code, name, qty_total_on_hand,
+                    qty_sale_order, qty_purchase_order, qty_holded,
                     inventory_lot_flag, retail_price_flag, whole_sale_price_flag)
-                VALUES ({sku}, '01', '01', '01', '0001', '0001', 'Availability Probe', 8, true, false, false);
+                VALUES ({sku}, '01', '01', '01', '0001', '0001', 'Availability Probe', 8,
+                    3, 4, 2, true, false, false);
 
                 INSERT INTO public.branch_inventory (branch_code, sku, qty_on_hand)
                 VALUES ('01', {sku}, 5), ('02', {sku}, 3);
@@ -50,6 +52,8 @@ public sealed class AvailabilityAndMovementTests(ApiPostgresFixture fixture)
         Assert.Equal(HttpStatusCode.OK, availability.StatusCode);
         using var availabilityBody = JsonDocument.Parse(await availability.Content.ReadAsStringAsync());
         Assert.Equal(8, availabilityBody.RootElement.GetProperty("qtyTotalOnHand").GetInt32());
+        Assert.Equal(3, availabilityBody.RootElement.GetProperty("qtySaleOrder").GetInt32());
+        Assert.Equal(4, availabilityBody.RootElement.GetProperty("qtyPurchaseOrder").GetInt32());
         Assert.Equal(2, availabilityBody.RootElement.GetProperty("branches").GetArrayLength());
         Assert.Equal("LOT-A", Assert.Single(
             availabilityBody.RootElement.GetProperty("lots").EnumerateArray())
