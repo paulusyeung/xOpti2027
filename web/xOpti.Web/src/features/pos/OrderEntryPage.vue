@@ -1419,18 +1419,18 @@ onMounted(async () => {
           <table class="order-grid">
             <thead>
               <tr>
-                <th style="width: 68px">Line No.</th>
+                <th style="width: 24px">#</th>
                 <th style="width: 110px">SKU</th>
                 <th style="width: 120px">Supplier</th>
                 <th style="width: 110px">Brand</th>
                 <th style="width: 150px">Model / Style</th>
-                <th style="width: 58px">OH</th>
+                <th style="width: 36px">OH</th>
                 <th style="width: 110px">Material</th>
-                <th style="width: 90px">Color</th>
-                <th style="width: 76px">Size</th>
+                <th style="width: 80px">Color</th>
+                <th style="width: 80px">Size</th>
                 <th style="width: 80px">Sphere</th>
-                <th style="width: 86px">Cylinder</th>
-                <th style="width: 92px">Base Curve</th>
+                <th style="width: 80px">Cylinder</th>
+                <th style="width: 80px">Base Curve</th>
               </tr>
             </thead>
             <tbody>
@@ -1443,14 +1443,19 @@ onMounted(async () => {
                     :item-title="skuTitle" density="compact" variant="plain"
                     :hide-details="!validation.lines[index]?.sku && !skuLookupError"
                     :loading="skuLoading" :readonly="!canEditDetails"
+                    placeholder="Scan or enter SKU" persistent-placeholder
                     :error-messages="validation.lines[index]?.sku || (skuLookupError ? [skuLookupError] : [])"
                     :data-testid="`order-line-${index}-sku`"
                     @update:search="onSkuSearch(index, $event)"
                     @update:model-value="selectSkuCell(index, $event)"
                     @blur="fillLineFromSku(index)"
-                    @keydown="onGridKeydown($event, index, 'sku')" />
+                    @keydown="onGridKeydown($event, index, 'sku')">
+                    <template #selection="{ item }">
+                      <span>{{ item.value }}</span>
+                    </template>
+                  </v-autocomplete>
                 </td>
-                <td>{{ line.supplier }}</td>
+                <td class="text-truncate" >{{ line.supplier }}</td>
                 <td>{{ line.brand }}</td>
                 <td>{{ line.model }}</td>
                 <td class="text-right">{{ line.oh }}</td>
@@ -1475,10 +1480,10 @@ onMounted(async () => {
                 <th style="width: 36px" title="Select for Price Wizard" />
                 <th style="width: 76px"
                   title="N: no tax · B: GST + PST · G: GST only · P: PST only · g: GST included · p: PST on GST">Tax</th>
-                <th style="width: 68px">Qty</th>
-                <th style="width: 104px">Unit Price</th>
-                <th style="width: 100px">Markdown</th>
-                <th style="width: 104px">Amount</th>
+                <th class="text-right" style="width: 48px">Qty</th>
+                <th class="text-right" style="width: 80px">Unit Price</th>
+                <th class="text-right" style="width: 80px">Markdown</th>
+                <th class="text-right" style="width: 80px">Amount</th>
                 <th style="width: 34px" />
               </tr>
             </thead>
@@ -1498,24 +1503,24 @@ onMounted(async () => {
                     variant="plain" :readonly="!canEditDetails" :data-testid="`order-line-${index}-tax`"
                     @keydown="onGridKeydown($event, index, 'tax')" />
                 </td>
-                <td>
+                <td class="text-right">
                   <v-text-field v-model.number="line.qty" type="number" density="compact"
                     :hide-details="!validation.lines[index]?.qty"
-                    variant="plain" :readonly="!canEditDetails"
+                    variant="plain" class="order-grid-numeric" :readonly="!canEditDetails"
                     :error-messages="validation.lines[index]?.qty ? [validation.lines[index]!.qty!] : []"
                     :data-testid="`pos-line-${index}-qty`" @change="recalcLine(index)"
                     @keydown="onGridKeydown($event, index, 'qty')" />
                 </td>
-                <td>
+                <td class="text-right">
                   <v-text-field v-model.number="line.unitPrice" type="number" density="compact"
-                    hide-details variant="plain" :readonly="!canEditDetails"
+                    hide-details variant="plain" class="order-grid-numeric" :readonly="!canEditDetails"
                     :data-testid="`pos-line-${index}-price`" @change="recalcLine(index)"
                     @keydown="onGridKeydown($event, index, 'unitPrice')" />
                 </td>
-                <td>
+                <td class="text-right">
                   <v-text-field v-model.number="line.markdown" type="number" density="compact"
                     :hide-details="!validation.lines[index]?.markdown"
-                    variant="plain" :readonly="!canEditDetails"
+                    variant="plain" class="order-grid-numeric" :readonly="!canEditDetails"
                     :error-messages="validation.lines[index]?.markdown ? [validation.lines[index]!.markdown!] : []"
                     :data-testid="`pos-line-${index}-discount`" @change="recalcLine(index)"
                     @keydown="onGridKeydown($event, index, 'markdown')" />
@@ -1793,6 +1798,21 @@ onMounted(async () => {
   font-size: 0.85rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.order-grid-numeric :deep(input) {
+  text-align: right;
+}
+
+.order-grid-numeric :deep(input[type='number']) {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.order-grid-numeric :deep(input[type='number']::-webkit-inner-spin-button),
+.order-grid-numeric :deep(input[type='number']::-webkit-outer-spin-button) {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .order-grid-row--selected td {

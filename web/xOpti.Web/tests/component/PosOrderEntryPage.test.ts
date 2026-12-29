@@ -999,6 +999,15 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await wrapper.get('[data-testid="order-add"]').trigger('click')
     await wrapper.get('[data-testid="order-add-line"]').trigger('click')
     const input = wrapper.get('[data-testid="order-line-0-sku"] input')
+    for (const testId of [
+      'pos-line-0-qty',
+      'pos-line-0-price',
+      'pos-line-0-discount',
+    ]) {
+      const field = wrapper.get(`[data-testid="${testId}"]`)
+      expect(field.classes()).toContain('order-grid-numeric')
+      expect(field.element.closest('td')?.classList.contains('text-right')).toBe(true)
+    }
     await input.trigger('focus')
     await input.setValue('9900')
     await new Promise((resolve) => window.setTimeout(resolve, 250))
@@ -1009,6 +1018,9 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     expect(option?.textContent ?? '').toContain('99000001')
     option!.click()
     await flushPromises()
+    const skuField = wrapper.get('[data-testid="order-line-0-sku"]')
+    expect(skuField.text()).toContain('99000001')
+    expect(skuField.text()).not.toContain('POS Frame')
     expect(wrapper.get('[data-testid="pos-line-0-amount"]').text()).toBe('45.00')
     wrapper.unmount()
   })
