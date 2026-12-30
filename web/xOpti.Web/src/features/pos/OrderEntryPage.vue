@@ -1558,13 +1558,13 @@ onMounted(async () => {
               <table class="order-grid">
                 <thead>
                   <tr>
-                    <th style="width: 70px">Line No.</th>
-                    <th style="width: 160px">Type</th>
-                    <th style="width: 150px">Card Number</th>
-                    <th style="width: 110px">Tender</th>
-                    <th v-if="showTenderExchange" style="width: 100px">Exchange</th>
-                    <th v-if="showTenderExchange" style="width: 130px">Local Currency</th>
-                    <th style="width: 150px">Approval / Reference</th>
+                    <th style="width: 24px">#</th>
+                    <th style="width: 120px">Type</th>
+                    <th style="width: 120px">Card Number</th>
+                    <th style="width: 80px">Tender</th>
+                    <th v-if="showTenderExchange" style="width: 80px">Exchange</th>
+                    <th v-if="showTenderExchange" style="width: 80px">Local Currency</th>
+                    <th style="width: 120px">Approval / Reference</th>
                     <th style="width: 34px" />
                   </tr>
                 </thead>
@@ -1783,7 +1783,7 @@ onMounted(async () => {
 
 .order-grid th {
   text-align: left;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 700;
   padding: 6px 8px;
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
