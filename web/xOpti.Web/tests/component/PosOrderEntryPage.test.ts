@@ -937,9 +937,53 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await wrapper.get('[data-testid="pos-line-0-discount"] input').setValue('60')
     await flushPromises()
     expect(wrapper.get('[data-testid="pos-line-0-qty"]').text()).toContain('Qty must be greater than zero.')
+    expect(wrapper.get('[data-testid="pos-line-0-discount"] .v-field').classes()).toContain('v-field--error')
     expect(wrapper.get('[data-testid="pos-line-0-discount"]').text())
-      .toContain('Markdown must be between 0 and unit price.')
+      .not.toContain('Markdown must be between 0 and unit price.')
     expect((wrapper.get('[data-testid="pos-save"]').element as HTMLButtonElement).disabled).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows the full Markdown validation in the chat bubble when Save is attempted', async () => {
+    const { calls } = stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    const orderNumber = wrapper.get('[data-testid="order-number"] input')
+    await orderNumber.setValue('00001002')
+    await orderNumber.trigger('blur')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="lookup-customer"]').trigger('click')
+    await flushPromises()
+    await dialogField('customer-lookup-search').setValue('POS')
+    ;(dialogElement('customer-lookup-find') as HTMLElement).click()
+    await flushPromises()
+    ;(dialogElement('customer-lookup-action-700001') as HTMLElement).click()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add-line"]').trigger('click')
+    const skuInput = wrapper.get('[data-testid="order-line-0-sku"] input')
+    await skuInput.trigger('focus')
+    await skuInput.setValue('9900')
+    await new Promise((resolve) => window.setTimeout(resolve, 250))
+    await flushPromises()
+    const option = document.body.querySelector('.v-overlay--active .v-list-item') as HTMLElement | null
+    option!.click()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="pos-line-0-discount"] input').setValue('-1')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="pos-line-0-discount"] .v-field').classes()).toContain('v-field--error')
+    expect((wrapper.get('[data-testid="pos-save"]').element as HTMLButtonElement).disabled).toBe(false)
+
+    await wrapper.get('[data-testid="pos-save"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="pos-error"]')?.textContent)
+      .toContain('Line 1: Markdown must be between 0 and unit price.')
+    expect(calls.some((call) => call.method === 'POST'
+      && call.url.endsWith('/api/v1/sales/orders'))).toBe(false)
     wrapper.unmount()
   })
 

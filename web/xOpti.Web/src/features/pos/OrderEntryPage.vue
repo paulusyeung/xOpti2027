@@ -192,6 +192,8 @@ type EditableColumn = typeof editableColumns[number]
 const busy = ref(false)
 const forbidden = ref(false)
 const error = ref<string | null>(null)
+const markdownSaveError = ref<string | null>(null)
+const displayError = computed(() => markdownSaveError.value ?? error.value)
 const notice = ref<string | null>(null)
 const noticeOpen = ref(false)
 
@@ -205,6 +207,11 @@ const taxCodeItems: string[] = [...TAX_CODES]
 function setMode(next: OrderMode): void {
   lastMode.value = mode.value
   mode.value = next
+}
+
+function dismissError(): void {
+  error.value = null
+  markdownSaveError.value = null
 }
 
 function handleError(caught: unknown): void {
@@ -305,7 +312,7 @@ const canSave = computed(() =>
   && lines.value.length > 0
   && lines.value.every((_, index) => {
     const row = validation.value.lines[index]!
-    return !row.sku && !row.qty && !row.markdown
+    return !row.sku && !row.qty
   }),
 )
 
@@ -632,6 +639,7 @@ function resetForm(): void {
   skuOptions.value = []
   skuLookupError.value = null
   error.value = null
+  markdownSaveError.value = null
   captureSnapshot()
 }
 
@@ -865,6 +873,13 @@ async function useNextOrderNumber(): Promise<void> {
 
 async function saveOrder(): Promise<void> {
   if (mode.value === 'add' && !(await checkNewOrderNumber())) return
+  const invalidMarkdownIndex = validation.value.lines.findIndex((row) => row.markdown)
+  if (invalidMarkdownIndex >= 0) {
+    markdownSaveError.value =
+      `Line ${invalidMarkdownIndex + 1}: ${validation.value.lines[invalidMarkdownIndex]!.markdown}`
+    return
+  }
+  markdownSaveError.value = null
   if (!canSave.value || !customer.value) {
     error.value = 'Enter an available order number, select a sales person and customer, and add at least one valid line.'
     return
@@ -1280,7 +1295,8 @@ onMounted(async () => {
     <v-alert v-if="forbidden" type="error" variant="tonal" class="mt-3" data-testid="pos-forbidden">
       You do not have permission to take sale orders.
     </v-alert>
-    <AppChatBubble v-else-if="error" :message="error" tone="error" test-id="pos-error" @dismiss="error = null" />
+    <AppChatBubble v-else-if="displayError" :message="displayError ?? ''" tone="error"
+      test-id="pos-error" @dismiss="dismissError" />
     <AppChatBubble v-if="noticeOpen && notice" :message="notice" tone="success"
       test-id="pos-notice" @dismiss="noticeOpen = false" />
 
@@ -1519,10 +1535,11 @@ onMounted(async () => {
                 </td>
                 <td class="text-right">
                   <v-text-field v-model.number="line.markdown" type="number" density="compact"
-                    :hide-details="!validation.lines[index]?.markdown"
+                    hide-details
                     variant="plain" class="order-grid-numeric" :readonly="!canEditDetails"
-                    :error-messages="validation.lines[index]?.markdown ? [validation.lines[index]!.markdown!] : []"
+                    :error="Boolean(validation.lines[index]?.markdown)"
                     :data-testid="`pos-line-${index}-discount`" @change="recalcLine(index)"
+                    @update:model-value="markdownSaveError = null"
                     @keydown="onGridKeydown($event, index, 'markdown')" />
                 </td>
                 <td class="text-right" :data-testid="`pos-line-${index}-amount`">
@@ -1798,6 +1815,13 @@ onMounted(async () => {
   font-size: 0.85rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.order-grid :deep(.v-field),
+.order-grid :deep(.v-field__input),
+.order-grid :deep(.v-select__selection-text),
+.order-grid :deep(input) {
+  font-size: 0.85rem;
 }
 
 .order-grid-numeric :deep(input) {
