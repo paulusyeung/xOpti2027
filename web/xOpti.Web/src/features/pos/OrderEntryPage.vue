@@ -196,6 +196,7 @@ const markdownSaveError = ref<string | null>(null)
 const displayError = computed(() => markdownSaveError.value ?? error.value)
 const notice = ref<string | null>(null)
 const noticeOpen = ref(false)
+const keyboardHintOpen = ref(true)
 
 watch(notice, (message) => {
   if (message) noticeOpen.value = true
@@ -205,6 +206,7 @@ const selectedLineIndex = ref<number | null>(null)
 const taxCodeItems: string[] = [...TAX_CODES]
 
 function setMode(next: OrderMode): void {
+  if (next !== 'idle') keyboardHintOpen.value = false
   lastMode.value = mode.value
   mode.value = next
 }
@@ -1262,12 +1264,10 @@ onMounted(async () => {
 <template>
   <div class="order-entry-page" data-testid="pos-order-page">
     <div class="d-flex align-center ga-3 mb-2">
-      <v-chip size="small" color="primary" variant="tonal" data-testid="order-mode">
+      <v-chip v-if="mode !== 'idle' && mode !== 'lookup'" size="small" color="primary"
+        variant="tonal" data-testid="order-mode">
         {{ modeLabel }}
       </v-chip>
-      <span class="text-caption text-medium-emphasis">
-        Arrow keys move between detail cells
-      </span>
       <v-spacer />
       <v-chip v-if="isDirty" size="small" color="warning" variant="tonal" data-testid="order-dirty">
         Unsaved changes
@@ -1299,6 +1299,9 @@ onMounted(async () => {
       test-id="pos-error" @dismiss="dismissError" />
     <AppChatBubble v-if="noticeOpen && notice" :message="notice" tone="success"
       test-id="pos-notice" @dismiss="noticeOpen = false" />
+    <AppChatBubble v-if="keyboardHintOpen && modeLabel === 'Idle' && !displayError && !(noticeOpen && notice)"
+      message="Idle — Arrow keys move between detail cells." tone="info"
+      test-id="pos-keyboard-hint" @dismiss="keyboardHintOpen = false" />
 
     <!-- Header -->
     <v-card variant="outlined" class="mt-3 pa-3">

@@ -214,6 +214,9 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/', pinia: loggedInClerkPinia() })
     await flushPromises()
 
+    expect(wrapper.get('[data-testid="pos-keyboard-hint"]').text())
+      .toContain('Idle — Arrow keys move between detail cells.')
+    expect(wrapper.find('[data-testid="order-mode"]').exists()).toBe(false)
     for (const id of [
       'order-add', 'order-lookup', 'order-change', 'pos-save', 'order-void',
       'order-bill', 'order-undo', 'order-print',
@@ -233,7 +236,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
 
     const scrollableHeader = wrapper.get('[data-testid="order-details-scrollable"] thead').text()
     const fixedHeader = wrapper.get('[data-testid="order-details-fixed"] thead').text()
-    for (const column of ['Line No.', 'SKU', 'Supplier', 'Brand', 'Model / Style', 'OH',
+    for (const column of ['#', 'SKU', 'Supplier', 'Brand', 'Model / Style', 'OH',
       'Material', 'Color', 'Size', 'Sphere', 'Cylinder', 'Base Curve']) {
       expect(scrollableHeader).toContain(column)
     }
@@ -263,6 +266,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
       .toHaveProperty('value', '00001001')
     expect(wrapper.get('[data-testid="customer-name"] input').element)
       .toHaveProperty('value', 'POS Customer')
+    expect(wrapper.find('[data-testid="order-mode"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="order-line-0-sku"]').text())
       .toContain('99000001')
     expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('Acme Optical')
@@ -921,7 +925,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="order-mode"]').text()).toBe('Idle')
+    expect(wrapper.find('[data-testid="order-mode"]').exists()).toBe(false)
     await wrapper.get('[data-testid="order-add"]').trigger('click')
     await flushPromises()
 
@@ -1015,7 +1019,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await wrapper.get('[data-testid="order-undo"]').trigger('click')
     await flushPromises()
     expect(dialogOpen('order-unsaved-dialog')).toBe(false)
-    expect(wrapper.get('[data-testid="order-mode"]').text()).toBe('Idle')
+    expect(wrapper.find('[data-testid="order-mode"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -1041,7 +1045,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     ;(dialogElement('order-unsaved-discard') as HTMLElement).click()
     await flushPromises()
     expect(wrapper.find('[data-testid="order-dirty"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="order-mode"]').text()).toBe('Idle')
+    expect(wrapper.find('[data-testid="order-mode"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
