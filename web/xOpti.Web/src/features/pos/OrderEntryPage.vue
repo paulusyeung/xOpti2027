@@ -1274,19 +1274,19 @@ onMounted(async () => {
       </v-chip>
     </div>
     <div class="order-ribbon" role="toolbar" aria-label="Sale Order Entry">
-      <v-btn :disabled="!buttons.add" prepend-icon="mdi-file-plus-outline"
+      <v-btn :disabled="!buttons.add" prepend-icon="mdi-file-document-plus-outline"
         data-testid="order-add" @click="handleAdd">Add</v-btn>
-      <v-btn :disabled="!buttons.lookup" prepend-icon="mdi-magnify"
+      <v-btn :disabled="!buttons.lookup" prepend-icon="mdi-text-box-search-outline"
         data-testid="order-lookup" @click="orderLookupOpen = true">Lookup</v-btn>
-      <v-btn :disabled="!buttons.change" prepend-icon="mdi-pencil-outline"
+      <v-btn :disabled="!buttons.change" prepend-icon="mdi-file-document-edit-outline"
         data-testid="order-change" @click="setMode('change')">Change</v-btn>
       <v-btn :disabled="!buttons.save || !canSave" prepend-icon="mdi-content-save"
         data-testid="pos-save" @click="saveOrder">Save</v-btn>
-      <v-btn :disabled="!buttons.void" prepend-icon="mdi-cancel"
+      <v-btn :disabled="!buttons.void" prepend-icon="mdi-file-document-remove-outline"
         data-testid="order-void" @click="handleVoid">Void</v-btn>
-      <v-btn :disabled="!buttons.bill" prepend-icon="mdi-receipt-text-outline"
+      <v-btn :disabled="!buttons.bill" prepend-icon="mdi-file-document-multiple"
         data-testid="order-bill" @click="handleBill">Bill</v-btn>
-      <v-btn :disabled="!buttons.undo" prepend-icon="mdi-undo"
+      <v-btn :disabled="!buttons.undo" prepend-icon="mdi-file-document-refresh-outline"
         data-testid="order-undo" @click="handleUndo">Undo</v-btn>
       <v-btn :disabled="!buttons.print" prepend-icon="mdi-printer"
         data-testid="order-print" @click="handlePrint">Print</v-btn>
