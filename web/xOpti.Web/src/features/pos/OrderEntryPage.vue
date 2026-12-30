@@ -1409,12 +1409,20 @@ onMounted(async () => {
     <!-- Mini tools + Order details toolbar -->
     <div class="d-flex flex-wrap align-center ga-2 mt-3">
       <div class="d-flex align-center ga-4">
-        <v-btn icon="mdi-lightbulb-on-outline" variant="outlined" density="compact"
-          data-testid="mini-price-wizard" title="Price Wizard" aria-label="Price Wizard"
-          @click="priceWizardOpen = true" />
-        <v-btn icon="mdi-barcode-scan" variant="outlined" density="compact"
-          data-testid="mini-lookup-sku" title="Lookup SKU" aria-label="Lookup SKU"
-          @click="skuLookupOpen = true" />
+        <v-tooltip text="Price Wizard" location="top">
+          <template #activator="{ props: tooltipProps }">
+            <v-btn v-bind="tooltipProps" icon="mdi-lightbulb-on-outline" variant="outlined" density="compact"
+              data-testid="mini-price-wizard" aria-label="Price Wizard"
+              @click="priceWizardOpen = true" />
+          </template>
+        </v-tooltip>
+        <v-tooltip text="Lookup SKU" location="top">
+          <template #activator="{ props: tooltipProps }">
+            <v-btn v-bind="tooltipProps" icon="mdi-barcode-scan" variant="outlined" density="compact"
+              data-testid="mini-lookup-sku" aria-label="Lookup SKU"
+              @click="skuLookupOpen = true" />
+          </template>
+        </v-tooltip>
       </div>
       <v-btn-group variant="outlined" density="compact" divided>
         <v-btn data-testid="details-frame" @click="frameOpen = true">Frame</v-btn>
