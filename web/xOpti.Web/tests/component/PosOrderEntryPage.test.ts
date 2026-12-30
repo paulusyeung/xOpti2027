@@ -383,6 +383,16 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     expect(dialogElement('customer-lookup-action-700001')?.getAttribute('aria-label')).toBe('Customer')
     expect(dialogElement('customer-lookup-action-remarks-700001')?.getAttribute('aria-label'))
       .toBe('Customer + Remarks')
+    expect(dialogElement('customer-lookup-action-details-700001')?.getAttribute('aria-label'))
+      .toBe('Customer Details')
+
+    ;(dialogElement('customer-lookup-action-details-700001') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('customer-info-dialog')).toBe(true)
+    expect(dialogElement('customer-info-dialog')?.textContent).toContain('Customer 700001')
+    ;(dialogElement('customer-info-close') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('customer-lookup-dialog')).toBe(true)
 
     ;(dialogElement('customer-lookup-action-remarks-700001') as HTMLElement).click()
     await flushPromises()

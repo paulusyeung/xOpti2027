@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { useDialogDrag } from '@/composables/useDialogDrag'
 import CustomerCodingDialog, { type CustomerSavedEvent } from '@/features/customers/CustomerCodingDialog.vue'
+import CustomerInfoDialog from '@/features/customers/CustomerInfoDialog.vue'
 import type { CustomerRecord } from './types'
 
 const props = defineProps<{ modelValue: boolean }>()
@@ -23,6 +24,8 @@ const pageSize = ref(50)
 const page = ref(1)
 const total = ref(0)
 const newCustomerOpen = ref(false)
+const customerInfoOpen = ref(false)
+const customerInfoId = ref<number | null>(null)
 
 interface CustomerSummary {
   id: number
@@ -49,6 +52,11 @@ watch(() => props.modelValue, (open) => {
 
 function close(): void {
   emit('update:modelValue', false)
+}
+
+function showCustomerDetails(customer: CustomerRecord): void {
+  customerInfoId.value = customer.id
+  customerInfoOpen.value = true
 }
 
 function mapRows(rows: CustomerSummary[]): CustomerRecord[] {
@@ -210,6 +218,19 @@ function onCustomerSaved(event: CustomerSavedEvent): void {
                       />
                     </template>
                   </v-tooltip>
+                  <v-tooltip text="Customer Details">
+                    <template #activator="{ props: tooltipProps }">
+                      <v-btn
+                        v-bind="tooltipProps"
+                        icon="mdi-account-details-outline"
+                        size="small"
+                        variant="text"
+                        :data-testid="`customer-lookup-action-details-${row.id}`"
+                        aria-label="Customer Details"
+                        @click.stop="showCustomerDetails(row)"
+                      />
+                    </template>
+                  </v-tooltip>
                 </td>
               </tr>
               <tr v-if="results.length === 0 && !busy">
@@ -243,6 +264,7 @@ function onCustomerSaved(event: CustomerSavedEvent): void {
   </v-dialog>
 
   <CustomerCodingDialog v-model="newCustomerOpen" @saved="onCustomerSaved" />
+  <CustomerInfoDialog v-model="customerInfoOpen" :customer-id="customerInfoId" />
 </template>
 
 <style scoped>
