@@ -30,7 +30,14 @@ public sealed record OrderComputedLine(
 public sealed record CustomerLookupDto(int Id, string? FullName, string? VipCode);
 
 public sealed record SalesItemLookupDto(
-    string Sku, string? Name, decimal? RetailPrice, string? TaxCode, int QtyOnHand);
+    string Sku, string? Name, decimal? RetailPrice, string? TaxCode, int QtyOnHand,
+    string? SupplierCode, string? SupplierName, string? BrandCode, string? BrandDescription);
+
+public sealed record PosLookupOptionDto(string Code, string Name);
+
+public sealed record PosItemFilterOptionsDto(
+    IReadOnlyList<PosLookupOptionDto> Suppliers,
+    IReadOnlyList<PosLookupOptionDto> Brands);
 
 public sealed record PosContextDto(double TaxARate, double TaxBRate);
 
@@ -83,7 +90,8 @@ public interface IOrderStore
         string? search, int limit, CancellationToken ct);
     Task<IReadOnlyList<PosStaffOptionDto>> StaffOptionsAsync(CancellationToken ct);
     Task<IReadOnlyList<SalesItemLookupDto>> SearchItemsAsync(
-        string? search, int limit, CancellationToken ct);
+        string? search, int limit, string? supplierCode, string? brandCode, CancellationToken ct);
+    Task<PosItemFilterOptionsDto> ItemFilterOptionsAsync(CancellationToken ct);
     Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct);
     Task<IReadOnlyDictionary<string, decimal?>> RetailPricesAsync(
         IEnumerable<string> skus, CancellationToken ct);
@@ -538,7 +546,8 @@ public sealed class SearchPosCustomersHandler(IOrderStore store)
         store.SearchCustomersAsync(request.Search, Math.Clamp(request.Limit, 1, 50), ct);
 }
 
-public sealed record SearchPosItemsQuery(string? Search, int Limit)
+public sealed record SearchPosItemsQuery(
+    string? Search, int Limit, string? SupplierCode, string? BrandCode)
     : IQuery<IReadOnlyList<SalesItemLookupDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
@@ -549,7 +558,21 @@ public sealed class SearchPosItemsHandler(IOrderStore store)
 {
     public Task<IReadOnlyList<SalesItemLookupDto>> Handle(
         SearchPosItemsQuery request, CancellationToken ct) =>
-        store.SearchItemsAsync(request.Search, Math.Clamp(request.Limit, 1, 50), ct);
+        store.SearchItemsAsync(request.Search, Math.Clamp(request.Limit, 1, 50),
+            request.SupplierCode, request.BrandCode, ct);
+}
+
+public sealed record GetPosItemFilterOptionsQuery : IQuery<PosItemFilterOptionsDto>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class GetPosItemFilterOptionsHandler(IOrderStore store)
+    : IRequestHandler<GetPosItemFilterOptionsQuery, PosItemFilterOptionsDto>
+{
+    public Task<PosItemFilterOptionsDto> Handle(
+        GetPosItemFilterOptionsQuery request, CancellationToken ct) =>
+        store.ItemFilterOptionsAsync(ct);
 }
 
 public sealed record GetPosContextQuery : IQuery<PosContextDto>, IHasPermissions

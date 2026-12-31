@@ -5,6 +5,15 @@ import { AppError } from '@/api/problems'
 import DataGridPanel, { type GridColumn } from '@/components/grid/DataGridPanel.vue'
 import AppChatBubble from '@/components/AppChatBubble.vue'
 
+const props = withDefaults(defineProps<{
+  dialogOnly?: boolean
+  createOnMount?: boolean
+}>(), {
+  dialogOnly: false,
+  createOnMount: false,
+})
+const emit = defineEmits<{ close: [] }>()
+
 interface InventoryRow {
   sku: string
   name?: string | null
@@ -86,6 +95,9 @@ const pagination = ref({
 })
 
 const dialogOpen = ref(false)
+watch(dialogOpen, (open, wasOpen) => {
+  if (!open && wasOpen && props.dialogOnly) emit('close')
+})
 const retireOpen = ref(false)
 const retireReason = ref('')
 const selected = ref<InventoryRow | null>(null)
@@ -318,7 +330,10 @@ function loadOptions(): Promise<void> {
   })()
   return optionsPromise
 }
-onMounted(() => { void loadOptions() })
+onMounted(() => {
+  void loadOptions()
+  if (props.createOnMount) void openCreate()
+})
 
 function applyDetail(row: InventoryRow, prices: SkuPrices, detail: Record<string, unknown>): void {
   Object.assign(form, blankForm(), {
@@ -468,7 +483,7 @@ async function save(): Promise<void> {
     }))
     notice.value = `SKU ${sku} ${creating.value ? 'created' : 'saved'}.`
     dialogOpen.value = false
-    await load()
+    if (!props.dialogOnly) await load()
   } catch (caught) {
     handleError(caught)
   } finally {
@@ -494,7 +509,7 @@ async function retire(): Promise<void> {
     notice.value = `SKU ${selected.value.sku} retired.`
     retireOpen.value = false
     dialogOpen.value = false
-    await load()
+    if (!props.dialogOnly) await load()
   } catch (caught) {
     handleError(caught)
   } finally {
@@ -505,10 +520,11 @@ async function retire(): Promise<void> {
 
 <template>
   <div data-testid="inventory-coding-page">
-    <AppChatBubble v-if="error" :message="error" tone="error" test-id="inventory-coding-error" @dismiss="error = null" />
-    <AppChatBubble v-if="notice" :message="notice" tone="success" test-id="inventory-coding-notice" @dismiss="notice = null" />
+    <AppChatBubble v-if="!props.dialogOnly && error" :message="error" tone="error" test-id="inventory-coding-error" @dismiss="error = null" />
+    <AppChatBubble v-if="!props.dialogOnly && notice" :message="notice" tone="success" test-id="inventory-coding-notice" @dismiss="notice = null" />
 
     <DataGridPanel
+      v-if="!props.dialogOnly"
       view-id="inventory-coding"
       :columns="columns"
       :items="items"

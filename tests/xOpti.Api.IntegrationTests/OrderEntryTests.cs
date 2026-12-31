@@ -178,6 +178,26 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
             HttpStatusCode.OK, factory);
         var item = items.EnumerateArray().Single(row => row.GetProperty("sku").GetString() == "99000001");
         Assert.Equal("B", item.GetProperty("taxCode").GetString());
+        var itemSupplierCode = item.GetProperty("supplierCode").GetString()!;
+        Assert.False(string.IsNullOrWhiteSpace(itemSupplierCode));
+        Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("brandCode").GetString()));
+        var supplierFilteredItems = await ExpectAsync(
+            await manager.GetAsync(
+                $"/api/v1/sales/items?supplierCode={Uri.EscapeDataString(itemSupplierCode)}"),
+            HttpStatusCode.OK, factory);
+        Assert.Contains(supplierFilteredItems.EnumerateArray(),
+            row => row.GetProperty("sku").GetString() == "99000001");
+        var itemFilterOptions = await ExpectAsync(
+            await manager.GetAsync("/api/v1/sales/items/filter-options"),
+            HttpStatusCode.OK, factory);
+        foreach (var listName in new[] { "suppliers", "brands" })
+        {
+            var names = itemFilterOptions.GetProperty(listName).EnumerateArray()
+                .Select(option => option.GetProperty("name").GetString()!)
+                .ToArray();
+            Assert.NotEmpty(names);
+            Assert.Equal(names.OrderBy(name => name, StringComparer.OrdinalIgnoreCase), names);
+        }
         var orderNumber = order.GetProperty("txNumber").GetString()!;
         Assert.Equal($"SA{requestedOrderNumber}", orderNumber);
         Assert.Equal("Order", order.GetProperty("kind").GetString());

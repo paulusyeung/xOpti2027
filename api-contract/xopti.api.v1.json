@@ -9757,6 +9757,20 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "supplierCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9769,6 +9783,25 @@
                   "items": {
                     "$ref": "#/components/schemas/SalesItemLookupDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/items/filter-options": {
+      "get": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosItemFilterOptionsDto"
                 }
               }
             }
@@ -23977,6 +24010,42 @@
           }
         }
       },
+      "PosItemFilterOptionsDto": {
+        "required": [
+          "suppliers",
+          "brands"
+        ],
+        "type": "object",
+        "properties": {
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosLookupOptionDto"
+            }
+          },
+          "brands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosLookupOptionDto"
+            }
+          }
+        }
+      },
+      "PosLookupOptionDto": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "PosStaffOptionDto": {
         "required": [
           "code",
@@ -27370,7 +27439,11 @@
           "name",
           "retailPrice",
           "taxCode",
-          "qtyOnHand"
+          "qtyOnHand",
+          "supplierCode",
+          "supplierName",
+          "brandCode",
+          "brandDescription"
         ],
         "type": "object",
         "properties": {
@@ -27405,6 +27478,30 @@
               "string"
             ],
             "format": "int32"
+          },
+          "supplierCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "brandCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "brandDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

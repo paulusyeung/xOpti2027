@@ -51,9 +51,13 @@ public sealed class EfOrderStore(
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<SalesItemLookupDto>> SearchItemsAsync(
-        string? search, int limit, CancellationToken ct)
+        string? search, int limit, string? supplierCode, string? brandCode, CancellationToken ct)
     {
         var query = context.InventoryItems.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(supplierCode))
+            query = query.Where(row => row.SupplierCode == supplierCode);
+        if (!string.IsNullOrWhiteSpace(brandCode))
+            query = query.Where(row => row.BrandCode == brandCode);
         var term = search?.Trim() ?? string.Empty;
         if (term.Length > 0)
         {
@@ -72,8 +76,43 @@ public sealed class EfOrderStore(
                         && category.ClassCode == row.ClassCode
                         && category.CategoryCode == row.CategoryCode)
                     .Select(category => category.TaxMethod).FirstOrDefault(),
-                row.QtyTotalOnHand))
+                row.QtyTotalOnHand,
+                row.SupplierCode,
+                context.Suppliers.Where(supplier => supplier.SupplierCode == row.SupplierCode)
+                    .Select(supplier => supplier.SupplierName).FirstOrDefault(),
+                row.BrandCode,
+                context.Brands.Where(brand => brand.BrandCode == row.BrandCode)
+                    .Select(brand => brand.BrandDescription).FirstOrDefault()))
             .ToListAsync(ct);
+    }
+
+    public async Task<PosItemFilterOptionsDto> ItemFilterOptionsAsync(CancellationToken ct)
+    {
+        var supplierRows = await context.Suppliers.AsNoTracking()
+            .Select(row => new { row.SupplierCode, row.SupplierName })
+            .ToListAsync(ct);
+        var brandRows = await context.Brands.AsNoTracking()
+            .Select(row => new { row.BrandCode, row.BrandDescription })
+            .ToListAsync(ct);
+
+        var suppliers = supplierRows
+            .Where(row => !string.IsNullOrWhiteSpace(row.SupplierCode))
+            .Select(row => new PosLookupOptionDto(
+                row.SupplierCode,
+                string.IsNullOrWhiteSpace(row.SupplierName) ? row.SupplierCode : row.SupplierName))
+            .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(row => row.Code, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var brands = brandRows
+            .Where(row => !string.IsNullOrWhiteSpace(row.BrandCode))
+            .Select(row => new PosLookupOptionDto(
+                row.BrandCode,
+                string.IsNullOrWhiteSpace(row.BrandDescription) ? row.BrandCode : row.BrandDescription))
+            .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(row => row.Code, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        return new PosItemFilterOptionsDto(suppliers, brands);
     }
 
     public async Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct)

@@ -129,8 +129,26 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
     }
     if (url.includes('/api/v1/customers')) return json({ items: [customer], nextCursor: null, totalCount: 1 })
     if (url.includes('/api/v1/sales/customers')) return json([customer])
+    if (url.includes('/api/v1/sales/items/filter-options')) {
+      return json({
+        suppliers: [
+          { code: 'SUP2', name: 'Zeta Optical' },
+          { code: 'CARTIA', name: 'CARTIA' },
+          { code: 'SUP1', name: 'Acme Optical' },
+          { code: 'SUP3', name: 'HONG KONG OPTI. CEN. CO. LTD.' },
+        ],
+        brands: [
+          { code: 'BR2', name: 'RayLine' },
+          { code: 'BR1', name: 'Acme' },
+        ],
+      })
+    }
     if (url.includes('/api/v1/sales/items')) {
-      return json([{ sku: catalogueSku.sku, name: catalogueSku.name, retailPrice: 50, taxCode: 'B', qtyOnHand: 12 }])
+      return json([{
+        sku: catalogueSku.sku, name: catalogueSku.name, retailPrice: 50, taxCode: 'B',
+        qtyOnHand: 12, supplierCode: catalogueSku.supplierCode, supplierName: catalogueSku.supplierName,
+        brandCode: catalogueSku.brandCode, brandDescription: catalogueSku.brandDescription,
+      }])
     }
     if (url.includes('/api/v1/sales/orders/recent')) {
       return json([
@@ -301,7 +319,27 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     wrapper.unmount()
   })
 
-  it('copies a customer from the Lookup Customer dialog and a SKU from Lookup PLU, then saves', async () => {
+  it('clears the Sales Person selection safely', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, {
+      path: '/', pinia: loggedInClerkPinia(),
+    })
+    await flushPromises()
+
+    const salesPerson = wrapper.findComponent('[data-testid="sales-person"]') as unknown as {
+      vm: { $emit: (event: string, value?: unknown) => void }
+      props: (key: string) => unknown
+    }
+    expect(salesPerson.props('modelValue')).toBe('Clerk One')
+    salesPerson.vm.$emit('update:modelValue', null)
+    await flushPromises()
+
+    expect(salesPerson.props('modelValue')).toBeNull()
+    expect(wrapper.text()).not.toContain('Cannot read properties of null')
+    wrapper.unmount()
+  })
+
+  it('copies a customer from Lookup Customer and selects a SKU from Lookup SKU, then saves', async () => {
     const { calls } = stubApi((call) =>
       call.method === 'POST' && call.url.endsWith('/api/v1/sales/orders')
         ? json({ ...openOrder, txNumber: `SA${(call.body as { orderNumber: string }).orderNumber}`,
@@ -326,12 +364,14 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
 
     await wrapper.get('[data-testid="mini-lookup-sku"]').trigger('click')
     await flushPromises()
+    expect(dialogElement('sku-lookup-dialog')?.textContent).toContain('Lookup SKU')
+    expect(dialogElement('sku-lookup-copy')).toBeNull()
     ;(dialogElement('sku-lookup-find') as HTMLElement).click()
     await flushPromises()
-    ;(dialogElement('sku-lookup-row-99000001') as HTMLElement).click()
-    await flushPromises()
-    expect((dialogElement('sku-lookup-copy') as HTMLButtonElement).disabled).toBe(false)
-    ;(dialogElement('sku-lookup-copy') as HTMLElement).click()
+    expect(dialogElement('sku-lookup-pagination')).not.toBeNull()
+    expect(dialogElement('sku-lookup-page-size')).not.toBeNull()
+    expect(dialogElement('sku-lookup-info-99000001')).not.toBeNull()
+    ;(dialogElement('sku-lookup-select-99000001') as HTMLElement).click()
     await flushPromises()
 
     expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('Acme Optical')
@@ -361,6 +401,119 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
       fields: { tenders: [{ method: 'CA', tenderAmount: 20, exchangeRate: 1, localAmount: 20 }] },
     })
     expect(calls.some((call) => call.method === 'POST' && call.url.includes('/deposits'))).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('opens SKU Info and the New Inventory editor from Lookup SKU', async () => {
+    stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/', pinia: loggedInClerkPinia() })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="mini-lookup-sku"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('sku-lookup-find') as HTMLElement).click()
+    await flushPromises()
+
+    ;(dialogElement('sku-lookup-info-99000001') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('sku-info-dialog')).toBe(true)
+    expect(dialogElement('sku-info-dialog')?.textContent).toContain('SKU 99000001')
+    ;(dialogElement('sku-info-close') as HTMLElement).click()
+    await flushPromises()
+
+    ;(dialogElement('sku-lookup-new-inventory') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('inventory-coding-dialog')).toBe(true)
+    expect(dialogElement('inventory-coding-dialog')?.textContent).toContain('New Inventory')
+    ;(dialogElement('inventory-coding-close') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogOpen('inventory-coding-dialog')).toBe(false)
+    expect(dialogOpen('sku-lookup-dialog')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('keeps supplier SKUs from other categories visible in Frame lookup mode', async () => {
+    const cartiaSku = {
+      ...catalogueSku,
+      sku: '99000002',
+      supplierCode: 'CARTIA',
+      supplierName: 'CARTIA',
+      categoryName: 'Lens',
+    }
+    const { calls } = stubApi((call) =>
+      call.method === 'GET'
+      && call.url.includes('/api/v1/admin/skus?')
+      && call.url.includes('supplierCode=CARTIA')
+        ? json({ items: [cartiaSku], totalCount: 1 })
+        : undefined)
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/', pinia: loggedInClerkPinia() })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="mini-lookup-sku"]').trigger('click')
+    await flushPromises()
+
+    const supplierSelect = wrapper.findComponent('[data-testid="sku-supplier"]') as unknown as {
+      vm: { $emit: (event: string, value?: unknown) => void }
+    }
+    supplierSelect.vm.$emit('update:modelValue', 'CARTIA')
+    await flushPromises()
+    ;(dialogElement('sku-lookup-find') as HTMLElement).click()
+    await flushPromises()
+
+    expect(calls.some((call) =>
+      call.url.includes('/api/v1/admin/skus?') && call.url.includes('supplierCode=CARTIA'))).toBe(true)
+    expect(dialogElement('sku-lookup-row-99000002')?.textContent).toContain('CARTIA')
+    wrapper.unmount()
+  })
+
+  it('populates Supplier and Brand selectors for POS-only SKU lookup users', async () => {
+    const { calls } = stubApi((call) => call.url.includes('/api/v1/admin/skus?') && call.method === 'GET'
+      ? json({ title: 'Forbidden', status: 403 }, 403)
+      : undefined)
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/', pinia: loggedInClerkPinia() })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="mini-lookup-sku"]').trigger('click')
+    await flushPromises()
+    expect(calls.some((call) => call.url.includes('/api/v1/admin/skus?')
+      || call.url.includes('/api/v1/sales/items?'))).toBe(false)
+    expect(dialogElement('sku-lookup-row-99000001')).toBeNull()
+
+    const supplierSelect = wrapper.findComponent('[data-testid="sku-supplier"]')
+    const brandSelect = wrapper.findComponent('[data-testid="sku-brand"]')
+    const supplierOptions = (supplierSelect as unknown as { props: (key: string) => unknown }).props('items')
+    const brandOptions = (brandSelect as unknown as { props: (key: string) => unknown }).props('items')
+    expect(calls.some((call) => call.url.includes('/api/v1/sales/items/filter-options'))).toBe(true)
+    expect((supplierSelect as unknown as { props: (key: string) => unknown }).props('clearable')).toBe(true)
+    expect((brandSelect as unknown as { props: (key: string) => unknown }).props('clearable')).toBe(true)
+    expect(supplierOptions).toEqual([
+      { value: 'SUP1', title: 'Acme Optical' },
+      { value: 'CARTIA', title: 'CARTIA' },
+      { value: 'SUP3', title: 'HONG KONG OPTI. CEN. CO. LTD.' },
+      { value: 'SUP2', title: 'Zeta Optical' },
+    ])
+    expect(brandOptions).toEqual([
+      { value: 'BR1', title: 'Acme' },
+      { value: 'BR2', title: 'RayLine' },
+    ])
+    const supplierSelectWrapper = supplierSelect as unknown as {
+      vm: { $emit: (event: string, value?: unknown) => void }
+      props: (key: string) => unknown
+    }
+    supplierSelectWrapper.vm.$emit('update:modelValue', 'SUP1')
+    await flushPromises()
+    expect(supplierSelectWrapper.props('modelValue')).toBe('SUP1')
+    ;(dialogElement('sku-lookup-find') as HTMLElement).click()
+    await flushPromises()
+    expect(calls.some((call) =>
+      call.url.includes('/api/v1/sales/items?') && call.url.includes('supplierCode=SUP1'))).toBe(true)
+    expect(dialogElement('sku-lookup-row-99000001')?.textContent).toContain('99000001')
+    const itemLookupCount = calls.filter((call) => call.url.includes('/api/v1/sales/items?')).length
+    supplierSelectWrapper.vm.$emit('update:modelValue', null)
+    await flushPromises()
+    expect(supplierSelectWrapper.props('modelValue')).toBeNull()
+    expect(calls.filter((call) => call.url.includes('/api/v1/sales/items?')).length)
+      .toBe(itemLookupCount)
     wrapper.unmount()
   })
 

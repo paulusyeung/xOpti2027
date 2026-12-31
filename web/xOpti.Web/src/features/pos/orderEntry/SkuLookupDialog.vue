@@ -2,29 +2,44 @@
 import { computed, ref, watch } from 'vue'
 import { api, unwrap } from '@/api/client'
 import { useDialogDrag } from '@/composables/useDialogDrag'
+import InventoryCodingPage from '@/features/admin/InventoryCodingPage.vue'
+import SkuInfoDialog from '@/features/admin/SkuInfoDialog.vue'
 import type { CatalogueSku } from './types'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   select: [sku: CatalogueSku]
-  add: []
 }>()
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 type Group = 'Frame' | 'Lens' | 'Contact Lens' | 'All Category'
+interface SkuFilterOption {
+  value: string
+  title: string
+}
 const drag = useDialogDrag()
 const group = ref<Group>('Frame')
-const supplier = ref('')
-const brand = ref('')
+const supplier = ref<string | null>(null)
+const brand = ref<string | null>(null)
 const criteria = ref(['', '', '', ''])
 const results = ref<CatalogueSku[]>([])
-const selectedSku = ref<string | null>(null)
+const lookupRows = ref<CatalogueSku[]>([])
 const busy = ref(false)
 const error = ref<string | null>(null)
-const cursors: Array<string | null> = [null]
-const pageIndex = ref(0)
-const nextCursor = ref<string | null>(null)
+const pageSize = ref(50)
+const page = ref(1)
+const total = ref(0)
 const fallbackMode = ref(false)
+const supplierOptions = ref<SkuFilterOption[]>([])
+const brandOptions = ref<SkuFilterOption[]>([])
+const filterOptionsLoaded = ref(false)
+const skuInfoOpen = ref(false)
+const skuInfoSku = ref<string | null>(null)
+const newInventoryOpen = ref(false)
+const pageCount = computed(() => fallbackMode.value
+  ? 1
+  : Math.max(1, Math.ceil(total.value / pageSize.value)))
 
 const criteriaLabels = computed(() => {
   switch (group.value) {
@@ -35,55 +50,40 @@ const criteriaLabels = computed(() => {
   }
 })
 
-const groupCategory: Record<Group, string | null> = {
-  Frame: 'Frame',
-  Lens: 'Lens',
-  'Contact Lens': 'Contact Lens',
-  'All Category': null,
-}
-
 watch(() => props.modelValue, (open) => {
   if (!open) return
   group.value = 'Frame'
-  supplier.value = ''
-  brand.value = ''
+  supplier.value = null
+  brand.value = null
   criteria.value = ['', '', '', '']
   results.value = []
-  selectedSku.value = null
+  lookupRows.value = []
   error.value = null
-  cursors.splice(0, cursors.length, null)
-  pageIndex.value = 0
-  nextCursor.value = null
+  pageSize.value = 50
+  page.value = 1
+  total.value = 0
   fallbackMode.value = false
   drag.reset()
+  if (!filterOptionsLoaded.value) void fetchFilterOptions()
 })
 
 function close(): void {
   emit('update:modelValue', false)
 }
 
-function copy(): void {
-  const chosen = results.value.find((row) => row.sku === selectedSku.value)
-  if (!chosen) return
+function chooseSku(chosen: CatalogueSku): void {
   emit('select', chosen)
   close()
 }
 
-function add(): void {
-  close()
-  emit('add')
+function showSkuInfo(sku: string): void {
+  skuInfoSku.value = sku
+  skuInfoOpen.value = true
 }
 
 function matchesCriteria(row: CatalogueSku): boolean {
-  const wantedCategory = groupCategory[group.value]
-  if (wantedCategory && row.categoryName
-    && row.categoryName.toLowerCase() !== wantedCategory.toLowerCase()) return false
-  const supplierTerm = supplier.value.trim().toLowerCase()
-  if (supplierTerm && !((row.supplierCode ?? '').toLowerCase().includes(supplierTerm)
-    || (row.supplierName ?? '').toLowerCase().includes(supplierTerm))) return false
-  const brandTerm = brand.value.trim().toLowerCase()
-  if (brandTerm && !((row.brandCode ?? '').toLowerCase().includes(brandTerm)
-    || (row.brandDescription ?? '').toLowerCase().includes(brandTerm))) return false
+  if (supplier.value && row.supplierCode !== supplier.value) return false
+  if (brand.value && row.brandCode !== brand.value) return false
   const terms = criteria.value.map((value) => value.trim().toLowerCase()).filter(Boolean)
   const haystack = [
     row.model, row.color, row.size, row.cylinder, row.sphere, row.baseCurve,
@@ -92,43 +92,119 @@ function matchesCriteria(row: CatalogueSku): boolean {
 }
 
 function searchTerm(): string {
-  const terms = [supplier.value.trim(), brand.value.trim(), ...criteria.value.map((v) => v.trim())]
-    .filter(Boolean)
+  const terms = criteria.value.map((value) => value.trim()).filter(Boolean)
   return terms[0] ?? ''
 }
 
-async function fetchPage(cursor: string | null): Promise<void> {
+function sortOptions(options: SkuFilterOption[]): SkuFilterOption[] {
+  return options.sort((left, right) =>
+    left.title.localeCompare(right.title, undefined, { sensitivity: 'base' })
+      || left.value.localeCompare(right.value, undefined, { sensitivity: 'base' }))
+}
+
+function optionsFromRows(): { suppliers: SkuFilterOption[]; brands: SkuFilterOption[] } {
+  const suppliers = new Map<string, SkuFilterOption>()
+  const brands = new Map<string, SkuFilterOption>()
+  for (const row of lookupRows.value) {
+    if (row.supplierCode) suppliers.set(row.supplierCode, {
+      value: row.supplierCode,
+      title: row.supplierName?.trim() || row.supplierCode,
+    })
+    if (row.brandCode) brands.set(row.brandCode, {
+      value: row.brandCode,
+      title: row.brandDescription?.trim() || row.brandCode,
+    })
+  }
+  return {
+    suppliers: sortOptions([...suppliers.values()]),
+    brands: sortOptions([...brands.values()]),
+  }
+}
+
+async function fetchFilterOptions(): Promise<void> {
+  try {
+    const options = await unwrap(await api.client.GET('/api/v1/sales/items/filter-options'))
+    supplierOptions.value = sortOptions(options.suppliers.map((item) => ({
+      value: item.code,
+      title: item.name,
+    })))
+    brandOptions.value = sortOptions(options.brands.map((item) => ({
+      value: item.code,
+      title: item.name,
+    })))
+    filterOptionsLoaded.value = true
+  } catch {
+    const fallback = optionsFromRows()
+    supplierOptions.value = fallback.suppliers
+    brandOptions.value = fallback.brands
+  }
+}
+
+async function fetchPage(targetPage: number): Promise<void> {
   busy.value = true
   error.value = null
   try {
-    const page = await unwrap(await api.client.GET('/api/v1/admin/skus', {
-      params: { query: { pageSize: 50, ...(searchTerm() ? { search: searchTerm() } : {}), ...(cursor ? { cursor } : {}) } },
+    const response = await unwrap(await api.client.GET('/api/v1/admin/skus', {
+      params: { query: {
+        page: targetPage,
+        pageSize: pageSize.value,
+        ...(searchTerm() ? { search: searchTerm() } : {}),
+        ...(supplier.value ? { supplierCode: supplier.value } : {}),
+        ...(brand.value ? { brandCode: brand.value } : {}),
+      } },
     }))
-    const rows = Array.isArray(page) ? page : (page as { items?: CatalogueSku[] }).items ?? []
+    const rows = Array.isArray(response)
+      ? response
+      : (response as { items?: CatalogueSku[] }).items ?? []
+    lookupRows.value = rows
     results.value = rows.filter(matchesCriteria)
-    nextCursor.value = (page as { nextCursor?: string | null }).nextCursor ?? null
+    if (!supplierOptions.value.length || !brandOptions.value.length) {
+      const fallback = optionsFromRows()
+      if (!supplierOptions.value.length) supplierOptions.value = fallback.suppliers
+      if (!brandOptions.value.length) brandOptions.value = fallback.brands
+    }
+    total.value = Number((response as { totalCount?: number }).totalCount ?? rows.length)
     fallbackMode.value = false
-    selectedSku.value = null
   } catch {
     // A POS-only user may not hold inventory:adjust; fall back to the lean sales lookup.
     try {
       const items = await unwrap(await api.client.GET('/api/v1/sales/items', {
-        params: { query: { search: searchTerm() || undefined, limit: 50 } },
-      })) as Array<{ sku: string; name: string | null; retailPrice: number | null; taxCode: string | null; qtyOnHand: number }>
-      results.value = items.map((item) => ({
+        params: { query: {
+          search: searchTerm() || undefined,
+          limit: pageSize.value,
+          ...(supplier.value ? { supplierCode: supplier.value } : {}),
+          ...(brand.value ? { brandCode: brand.value } : {}),
+        } },
+      })) as Array<{
+        sku: string; name: string | null; retailPrice: number | null; taxCode: string | null;
+        qtyOnHand: number; supplierCode?: string | null; supplierName?: string | null;
+        brandCode?: string | null; brandDescription?: string | null;
+      }>
+      lookupRows.value = items.map((item) => ({
         sku: item.sku,
         name: item.name,
         qtyOnHand: item.qtyOnHand,
         retailPrice: item.retailPrice,
         taxCode: item.taxCode,
-      })).filter(matchesCriteria)
-      nextCursor.value = null
+        supplierCode: item.supplierCode,
+        supplierName: item.supplierName,
+        brandCode: item.brandCode,
+        brandDescription: item.brandDescription,
+      }))
+      results.value = lookupRows.value.filter(matchesCriteria)
+      if (!supplierOptions.value.length || !brandOptions.value.length) {
+        const fallback = optionsFromRows()
+        if (!supplierOptions.value.length) supplierOptions.value = fallback.suppliers
+        if (!brandOptions.value.length) brandOptions.value = fallback.brands
+      }
+      total.value = results.value.length
+      page.value = 1
       fallbackMode.value = true
-      selectedSku.value = null
     } catch {
       error.value = 'The SKU lookup failed.'
       results.value = []
-      nextCursor.value = null
+      lookupRows.value = []
+      total.value = 0
     }
   } finally {
     busy.value = false
@@ -136,22 +212,19 @@ async function fetchPage(cursor: string | null): Promise<void> {
 }
 
 function search(): void {
-  cursors.splice(0, cursors.length, null)
-  pageIndex.value = 0
-  void fetchPage(null)
+  page.value = 1
+  void fetchPage(1)
 }
 
-function nextPage(): void {
-  if (!nextCursor.value) return
-  cursors[pageIndex.value + 1] = nextCursor.value
-  pageIndex.value += 1
-  void fetchPage(nextCursor.value)
+function changePage(targetPage: number): void {
+  page.value = targetPage
+  void fetchPage(targetPage)
 }
 
-function previousPage(): void {
-  if (pageIndex.value === 0) return
-  pageIndex.value -= 1
-  void fetchPage(cursors[pageIndex.value] ?? null)
+function changePageSize(size: number): void {
+  pageSize.value = size
+  page.value = 1
+  void fetchPage(1)
 }
 </script>
 
@@ -163,7 +236,7 @@ function previousPage(): void {
   >
     <v-card class="draggable-dialog" rounded="lg" data-testid="sku-lookup-dialog">
       <v-card-title class="dialog-drag-handle d-flex align-center" @mousedown="drag.onDragStart">
-        <span>Lookup PLU</span>
+        <span>Lookup SKU</span>
         <v-spacer />
         <v-btn icon="mdi-close" variant="text" density="compact" aria-label="Close"
           data-testid="sku-lookup-close-icon" @mousedown.stop @click.stop="close" />
@@ -189,20 +262,22 @@ function previousPage(): void {
               <div class="text-caption text-medium-emphasis mb-2">Select Value</div>
               <v-row dense align="center">
                 <v-col cols="12" sm="4">
-                  <v-select v-model="supplier" label="Supplier" density="compact" hide-details
-                    variant="outlined" :items="[...new Set(results.map((r) => r.supplierName).filter(Boolean))]"
-                    data-testid="sku-supplier" />
+                  <v-autocomplete v-model="supplier" label="Supplier" density="compact" hide-details
+                    variant="outlined" clearable :items="supplierOptions"
+                    item-title="title" item-value="value" data-testid="sku-supplier" />
                 </v-col>
                 <v-col cols="12" sm="4">
-                  <v-select v-model="brand" label="Brand" density="compact" hide-details
-                    variant="outlined" :items="[...new Set(results.map((r) => r.brandDescription).filter(Boolean))]"
-                    data-testid="sku-brand" />
+                  <v-autocomplete v-model="brand" label="Brand" density="compact" hide-details
+                    variant="outlined" clearable :items="brandOptions"
+                    item-title="title" item-value="value" data-testid="sku-brand" />
                 </v-col>
                 <v-col cols="12" sm="4" class="d-flex ga-2 justify-end">
-                  <v-btn color="primary" :loading="busy" data-testid="sku-lookup-find" @click="search">Find</v-btn>
-                  <v-btn variant="outlined" :disabled="selectedSku === null"
-                    data-testid="sku-lookup-copy" @click="copy">Copy</v-btn>
-                  <v-btn variant="outlined" data-testid="sku-lookup-add" @click="add">Add</v-btn>
+                  <v-tooltip text="Find" location="top">
+                    <template #activator="{ props: tooltipProps }">
+                      <v-btn v-bind="tooltipProps" icon="mdi-magnify" color="primary" variant="tonal"
+                        :loading="busy" aria-label="Find" data-testid="sku-lookup-find" @click="search" />
+                    </template>
+                  </v-tooltip>
                 </v-col>
               </v-row>
               <v-row dense>
@@ -223,11 +298,10 @@ function previousPage(): void {
           </v-col>
         </v-row>
 
-        <v-table density="compact" height="280" fixed-header :loading="busy"
+        <v-table class="sku-lookup-results" density="compact" height="280" fixed-header :loading="busy"
           data-testid="sku-lookup-results">
           <thead>
             <tr>
-              <th style="width: 44px" />
               <th>SKU</th>
               <th>Category</th>
               <th>Supplier</th>
@@ -242,26 +316,15 @@ function previousPage(): void {
               <th class="text-right">Price</th>
               <th class="text-right">LSP</th>
               <th class="text-right">OnHand Qty</th>
+              <th class="text-center">Action</th>
             </tr>
           </thead>
           <tbody>
             <tr
               v-for="row in results"
               :key="row.sku"
-              class="cursor-pointer"
               :data-testid="`sku-lookup-row-${row.sku}`"
-              @click="selectedSku = row.sku"
-              @dblclick="selectedSku = row.sku; copy()"
             >
-              <td>
-                <v-radio
-                  :model-value="selectedSku === row.sku"
-                  density="compact"
-                  hide-details
-                  :data-testid="`sku-lookup-select-${row.sku}`"
-                  @click="selectedSku = row.sku"
-                />
-              </td>
               <td>{{ row.sku }}</td>
               <td>{{ row.categoryName ?? '' }}</td>
               <td>{{ row.supplierName ?? '' }}</td>
@@ -276,31 +339,102 @@ function previousPage(): void {
               <td class="text-right">{{ row.retailPrice ?? '' }}</td>
               <td class="text-right">{{ row.leastSellingPrice ?? '' }}</td>
               <td class="text-right">{{ row.qtyOnHand ?? 0 }}</td>
+              <td class="text-center text-no-wrap">
+                <v-tooltip text="Select SKU">
+                  <template #activator="{ props: tooltipProps }">
+                    <v-btn v-bind="tooltipProps" icon="mdi-check-circle-outline" size="small" variant="text"
+                      :data-testid="`sku-lookup-select-${row.sku}`" aria-label="Select SKU"
+                      @click.stop="chooseSku(row)" />
+                  </template>
+                </v-tooltip>
+                <v-tooltip text="SKU Info">
+                  <template #activator="{ props: tooltipProps }">
+                    <v-btn v-bind="tooltipProps" icon="mdi-help-circle-outline" size="small" variant="text"
+                      :data-testid="`sku-lookup-info-${row.sku}`" aria-label="SKU Info"
+                      @click.stop="showSkuInfo(row.sku)" />
+                  </template>
+                </v-tooltip>
+              </td>
             </tr>
             <tr v-if="results.length === 0 && !busy">
               <td colspan="15" class="text-medium-emphasis">No matching SKUs.</td>
             </tr>
           </tbody>
         </v-table>
-        <div class="d-flex align-center justify-end ga-2 mt-2">
-          <v-btn size="small" variant="text" :disabled="pageIndex === 0 || busy"
-            data-testid="sku-lookup-prev" @click="previousPage">Previous</v-btn>
-          <span class="text-caption">Page {{ pageIndex + 1 }}</span>
-          <v-btn size="small" variant="text" :disabled="!nextCursor || busy"
-            data-testid="sku-lookup-next" @click="nextPage">Next</v-btn>
+        <div class="d-flex flex-wrap align-center ga-3 mt-3" data-testid="sku-lookup-pagination">
+          <v-select v-model="pageSize" :items="PAGE_SIZE_OPTIONS" density="compact"
+            hide-details style="max-width: 100px" label="Rows"
+            data-testid="sku-lookup-page-size" @update:model-value="changePageSize" />
+          <v-pagination v-model="page" :length="pageCount"
+            density="compact" size="small" data-testid="sku-lookup-pages"
+            :disabled="busy || fallbackMode" @update:model-value="changePage" />
+          <span class="text-caption text-medium-emphasis">
+            {{ total ? (page - 1) * pageSize + 1 : 0 }}–{{ Math.min(page * pageSize, total) }}
+            of {{ total }} SKU(s)
+          </span>
         </div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn data-testid="sku-lookup-close" @click="close">Close</v-btn>
+        <v-btn color="primary" prepend-icon="mdi-plus" data-testid="sku-lookup-new-inventory"
+          @click="newInventoryOpen = true">NEW INVENTORY</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
+  <SkuInfoDialog v-model="skuInfoOpen" :sku="skuInfoSku" />
+  <InventoryCodingPage v-if="newInventoryOpen" dialog-only create-on-mount
+    @close="newInventoryOpen = false" />
 </template>
 
 <style scoped>
 .dialog-drag-handle {
   cursor: move;
   user-select: none;
+}
+
+.sku-lookup-results :deep(table) {
+  min-width: 1500px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.sku-lookup-results :deep(th:nth-child(n + 12)),
+.sku-lookup-results :deep(td:nth-child(n + 12)) {
+  position: sticky;
+  z-index: 1;
+  background: rgb(var(--v-theme-surface));
+}
+
+.sku-lookup-results :deep(th:nth-child(12)),
+.sku-lookup-results :deep(td:nth-child(12)) {
+  right: 296px;
+  width: 90px;
+  min-width: 90px;
+}
+
+.sku-lookup-results :deep(th:nth-child(13)),
+.sku-lookup-results :deep(td:nth-child(13)) {
+  right: 206px;
+  width: 90px;
+  min-width: 90px;
+}
+
+.sku-lookup-results :deep(th:nth-child(14)),
+.sku-lookup-results :deep(td:nth-child(14)) {
+  right: 96px;
+  width: 110px;
+  min-width: 110px;
+}
+
+.sku-lookup-results :deep(th:nth-child(15)),
+.sku-lookup-results :deep(td:nth-child(15)) {
+  right: 0;
+  width: 96px;
+  min-width: 96px;
+}
+
+.sku-lookup-results :deep(th:nth-child(n + 12)) {
+  z-index: 2;
 }
 </style>

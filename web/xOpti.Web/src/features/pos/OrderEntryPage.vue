@@ -109,7 +109,7 @@ watch(orderNumber, () => {
   orderNumberCheckId++
 })
 
-const salesPerson = ref('')
+const salesPerson = ref<string | null>('')
 const staffOptions = ref<StaffOption[]>([])
 const staffNames = computed(() => staffOptions.value.map((option) => option.name))
 const customer = ref<CustomerRecord | null>(null)
@@ -226,7 +226,7 @@ function handleError(caught: unknown): void {
 }
 
 const staffCode = computed(() => {
-  const value = salesPerson.value.trim()
+  const value = (salesPerson.value ?? '').trim()
   return staffOptions.value.find((entry) => entry.name === value)?.code ?? ''
 })
 
@@ -1680,8 +1680,7 @@ onMounted(async () => {
     <CustomerLookupDialog v-model="customerLookupOpen" @select="customer = $event"
       @select-with-remarks="applyCustomerWithRemarks" />
     <CustomerCodingDialog v-model="newCustomerOpen" @saved="onNewCustomerSaved" />
-    <SkuLookupDialog v-model="skuLookupOpen" @select="applySku($event, selectedLineIndex ?? undefined)"
-      @add="router.push('/admin/catalogue')" />
+    <SkuLookupDialog v-model="skuLookupOpen" @select="applySku($event, selectedLineIndex ?? undefined)" />
     <PriceWizardDialog v-model="priceWizardOpen" @apply="handlePriceWizard" />
     <FrameDialog v-model="frameOpen" :initial="frameDetails" @apply="handleApplyFrame" />
     <LensDialog v-model="lensOpen" :initial="lensDetails" @apply="handleApplyLens"

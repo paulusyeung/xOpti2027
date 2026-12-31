@@ -9764,6 +9764,8 @@ export interface paths {
                 query?: {
                     search?: string;
                     limit?: number | string;
+                    supplierCode?: string;
+                    brandCode?: string;
                 };
                 header?: never;
                 path?: never;
@@ -9778,6 +9780,41 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["SalesItemLookupDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/items/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PosItemFilterOptionsDto"];
                     };
                 };
             };
@@ -14427,6 +14464,14 @@ export interface components {
             /** Format: double */
             taxBRate: number | string;
         };
+        PosItemFilterOptionsDto: {
+            suppliers: components["schemas"]["PosLookupOptionDto"][];
+            brands: components["schemas"]["PosLookupOptionDto"][];
+        };
+        PosLookupOptionDto: {
+            code: string;
+            name: string;
+        };
         PosStaffOptionDto: {
             code: string;
             name: string;
@@ -15207,6 +15252,10 @@ export interface components {
             taxCode: null | string;
             /** Format: int32 */
             qtyOnHand: number | string;
+            supplierCode: null | string;
+            supplierName: null | string;
+            brandCode: null | string;
+            brandDescription: null | string;
         };
         SalesReportDto: {
             /** Format: date */

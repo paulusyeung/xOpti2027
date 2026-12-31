@@ -3711,15 +3711,26 @@ public static class Endpoints
         .Produces<IReadOnlyList<CustomerLookupDto>>();
 
         v1.MapGet("/sales/items", async (
-            string? search, int? limit, IRequestDispatcher dispatcher,
+            string? search, int? limit, string? supplierCode, string? brandCode,
+            IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new SearchPosItemsQuery(search, limit ?? 20), cancellationToken);
+                new SearchPosItemsQuery(search, limit ?? 20, supplierCode, brandCode), cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
         .Produces<IReadOnlyList<SalesItemLookupDto>>();
+
+        v1.MapGet("/sales/items/filter-options", async (
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new GetPosItemFilterOptionsQuery(), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<PosItemFilterOptionsDto>();
 
         v1.MapGet("/sales/order-entry/context", async (
             IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
