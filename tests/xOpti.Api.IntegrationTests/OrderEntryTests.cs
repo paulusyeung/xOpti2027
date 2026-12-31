@@ -152,6 +152,11 @@ public sealed class OrderEntryTests(ApiPostgresFixture fixture)
             },
         }, idempotencyKey: "ord-" + Guid.NewGuid().ToString("N"));
         var order = await ExpectAsync(create, HttpStatusCode.Created, factory);
+        var recentOrders = await ExpectAsync(
+            await manager.GetAsync("/api/v1/sales/orders/recent?limit=10"),
+            HttpStatusCode.OK, factory);
+        Assert.Contains(recentOrders.EnumerateArray(),
+            row => row.GetProperty("txNumber").GetString() == order.GetProperty("txNumber").GetString());
 
         await using (var counters = fixture.NewContext())
             Assert.Equal(saCounterBefore,

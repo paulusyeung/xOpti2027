@@ -232,6 +232,26 @@ public sealed class EfOrderStore(
         return results;
     }
 
+    public async Task<IReadOnlyList<SalesDocumentDto>> RecentOrdersAsync(int limit, CancellationToken ct)
+    {
+        var numbers = await context.TxHeaders.AsNoTracking()
+            .Where(row => row.TxType == TransactionType.SalesOrder)
+            .OrderByDescending(row => row.DateOfEntry)
+            .ThenByDescending(row => row.TxNumber)
+            .Take(limit)
+            .Select(row => row.TxNumber)
+            .ToListAsync(ct);
+
+        var results = new List<SalesDocumentDto>(numbers.Count);
+        foreach (var number in numbers)
+        {
+            var document = await documents.GetAsync(number, ct);
+            if (document is not null) results.Add(document);
+        }
+
+        return results;
+    }
+
     public async Task<SalesDocumentDto?> GetInvoiceAsync(string invoiceNumber, CancellationToken ct) =>
         await documents.GetAsync(invoiceNumber, ct);
 

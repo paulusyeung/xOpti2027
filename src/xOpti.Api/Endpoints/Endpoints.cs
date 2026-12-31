@@ -3668,6 +3668,16 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
         .Produces<IReadOnlyList<OrderPlannerItemDto>>();
 
+        v1.MapGet("/sales/orders/recent", async (
+            int? limit, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            var result = await dispatcher.DispatchAsync(
+                new ListRecentOrdersQuery(Math.Clamp(limit ?? 50, 1, 100)), cancellationToken);
+            return Results.Json(result);
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces<IReadOnlyList<SalesDocumentDto>>();
+
         v1.MapGet("/sales/orders", async (
             int? customerId, string? status, string? cursor, int? pageSize,
             IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>

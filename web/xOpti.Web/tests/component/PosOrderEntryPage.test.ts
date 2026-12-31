@@ -132,6 +132,13 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
     if (url.includes('/api/v1/sales/items')) {
       return json([{ sku: catalogueSku.sku, name: catalogueSku.name, retailPrice: 50, taxCode: 'B', qtyOnHand: 12 }])
     }
+    if (url.includes('/api/v1/sales/orders/recent')) {
+      return json([
+        { ...openOrder, txNumber: 'SA00001002', customerName: 'Zeta Customer',
+          dateOfEntry: '2026-12-25T00:00:00Z', secondDate: '2026-12-24T00:00:00Z', totalAmount: 75 },
+        { ...openOrder, secondDate: '2026-12-22T00:00:00Z' },
+      ])
+    }
     if (url.includes('/api/v1/sales/documents/')) {
       const requestedNumber = decodeURIComponent(url.split('/').at(-1) ?? '')
       return requestedNumber === openOrder.txNumber
@@ -1084,20 +1091,62 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
   })
 
   it('browses recent orders in the Order Number Lookup dialog', async () => {
-    stubApi()
+    const { calls } = stubApi()
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
     await flushPromises()
 
     await wrapper.get('[data-testid="order-lookup"]').trigger('click')
     await flushPromises()
     expect(dialogOpen('order-lookup-dialog')).toBe(true)
-    expect(dialogElement('order-lookup-list')?.textContent).toContain('SA00001001')
+    expect(dialogElement('order-lookup-ok')?.classList.contains('order-lookup-action')).toBe(true)
+    expect(dialogElement('order-lookup-cancel')?.classList.contains('order-lookup-action')).toBe(true)
+    expect(dialogElement('order-lookup-loading')).toBeNull()
+    const list = dialogElement('order-lookup-list')!
+    expect(list.textContent).toContain('Ordered On')
+    expect(list.textContent).toContain('2026-12-22')
+    expect(list.textContent).toContain('SA00001001')
+    expect(calls.some((call) => call.url.includes('/api/v1/sales/orders/recent?limit=50'))).toBe(true)
+    expect((dialogElement('order-lookup-option-SA00001002') as HTMLElement)
+      .compareDocumentPosition(dialogElement('order-lookup-option-SA00001001') as Node)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    ;(dialogElement('order-lookup-sort-tx-number') as HTMLElement).click()
+    await flushPromises()
+    expect((dialogElement('order-lookup-option-SA00001001') as HTMLElement)
+      .compareDocumentPosition(dialogElement('order-lookup-option-SA00001002') as Node)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     ;(dialogElement('order-lookup-option-SA00001001') as HTMLElement).click()
     await flushPromises()
 
     expect(wrapper.get('[data-testid="order-number"] input').element)
       .toHaveProperty('value', '00001001')
     expect(wrapper.get('[data-testid="order-total-gross"]').text()).toBe('50.40')
+    wrapper.unmount()
+  })
+
+  it('shows a spinner while the recent-order list is loading', async () => {
+    const { fetchMock } = stubApi()
+    let finishRecentRequest!: (response: Response) => void
+    const recentRequest = new Promise<Response>((resolve) => {
+      finishRecentRequest = resolve
+    })
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input)
+      return url.includes('/api/v1/sales/orders/recent')
+        ? recentRequest
+        : fetchMock(input, init)
+    }))
+
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+
+    expect(dialogElement('order-lookup-loading')).not.toBeNull()
+    expect(dialogElement('order-lookup-list')).toBeNull()
+    finishRecentRequest(json([{ ...openOrder, secondDate: '2026-12-22T00:00:00Z' }]))
+    await flushPromises()
+    expect(dialogElement('order-lookup-loading')).toBeNull()
+    expect(dialogElement('order-lookup-list')?.textContent).toContain('SA00001001')
     wrapper.unmount()
   })
 

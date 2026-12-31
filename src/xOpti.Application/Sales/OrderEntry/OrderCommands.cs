@@ -100,6 +100,7 @@ public interface IOrderStore
     Task<SalesDocumentDto?> GetOrderAsync(string txNumber, CancellationToken ct);
     Task<IReadOnlyList<SalesDocumentDto>> PageOrdersAsync(
         int? customerId, string? status, string? afterTxNumber, int limit, CancellationToken ct);
+    Task<IReadOnlyList<SalesDocumentDto>> RecentOrdersAsync(int limit, CancellationToken ct);
     Task<ConversionOutcome?> ConvertAsync(
         string txNumber, IReadOnlyList<TenderInput> tenders, long? sessionId, string? actor,
         DateOnly? deliverOn, CancellationToken ct);
@@ -508,6 +509,19 @@ public sealed class ListOrdersHandler(IOrderStore store)
         return new PagedResult<SalesDocumentDto>(page,
             hasMore ? KeysetCursor.Encode(page[^1].TxNumber) : null);
     }
+}
+
+public sealed record ListRecentOrdersQuery(int Limit)
+    : IQuery<IReadOnlyList<SalesDocumentDto>>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class ListRecentOrdersHandler(IOrderStore store)
+    : IRequestHandler<ListRecentOrdersQuery, IReadOnlyList<SalesDocumentDto>>
+{
+    public Task<IReadOnlyList<SalesDocumentDto>> Handle(ListRecentOrdersQuery request, CancellationToken ct) =>
+        store.RecentOrdersAsync(Math.Clamp(request.Limit, 1, 100), ct);
 }
 
 public sealed record SearchPosCustomersQuery(string? Search, int Limit)
