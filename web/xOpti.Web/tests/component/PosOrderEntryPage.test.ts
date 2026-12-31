@@ -98,6 +98,31 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
     if (url.includes('/api/v1/admin/reference/Doctor')) return json({ items: [{ kind: 'Doctor', key: '1', name: 'DR. LIU' }], nextCursor: null })
     if (url.includes('/api/v1/admin/reference/Category')) return json({ items: [{ kind: 'Category', key: '01', name: 'Single Vision' }], nextCursor: null })
     if (url.includes('/api/v1/admin/reference/Add')) return json({ items: [{ kind: 'Add', key: 'AR', name: 'AR Coating' }], nextCursor: null })
+    if (url.includes('/api/v1/customers/') && url.includes('/prescription-coding')) {
+      if (method === 'PUT') return new Response(null, { status: 204 })
+      return json({
+        lens: {
+          issuedOn: '2024-08-19T00:00:00Z', issuedByDr: 1, prescriberName: 'DR. LIU',
+          rightSphere: -8.25, rightCylinder: -0.5, rightAxis: 180,
+          rightPdDist: 31.5, rightPdNear: 30, rightPrism: 0.25, rightAdd: 1,
+          rightPupil: 0,
+          leftSphere: -8.5, leftCylinder: -0.75, leftAxis: 175,
+          leftPdDist: 31, leftPdNear: 29.5, leftPrism: 0, leftAdd: 1,
+          leftPupil: 0,
+        },
+        contact: {
+          issuedOn: '2024-03-21T00:00:00Z', issuedByDr: 1, prescriberName: 'DR. LIU',
+          rightPower: -2.25, rightCylinder: -0.5, rightAxis: 90,
+          rightKReadingV: 42, rightKReadingH: 43, rightPalp: 1, rightCorn: 2,
+          rightPupil: 3,
+          leftPower: -2.5, leftCylinder: -0.75, leftAxis: 85,
+          leftKReadingV: 42.5, leftKReadingH: 43.5, leftPalp: 1.5, leftCorn: 2.5,
+          leftPupil: 3.5,
+          history: 'WEARER', medical: 'DRY EYE', allergy: 'NONE',
+          reason: 'CHECK', evaluation: 'PASS', test: 'FIT',
+        },
+      })
+    }
     if (url.includes('/api/v1/sales/payment-methods')) {
       return json([{ code: 'CA', nameShort: 'CA', nameLong: 'Cash', exchangeRate: 1 },
         { code: 'VI', nameShort: 'VI', nameLong: 'Visa', exchangeRate: 1 }])
@@ -167,8 +192,24 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
       return json({
         txNumber: 'SA00001001',
         frames: [{ lineNumber: 1, supply: true, color: 'Black', eyeSize: '52' }],
-        lenses: [{ lineNumber: 1, type: 'Single Vision', right: { sphere: -5 } }],
-        contacts: [{ lineNumber: 1, history: 'WEARER' }],
+        lenses: [{
+          lineNumber: 1, type: 'Single Vision', issuedOn: '2025-05-12T00:00:00Z',
+          issuedByDoctorId: 1,
+          issuedByDoctor: 'DR. LIU', right: { sphere: -5 },
+        }],
+        contacts: [{
+          lineNumber: 1, issuedOn: '2025-03-20T00:00:00Z', issuedByDoctorId: 1,
+          issuedByDoctor: 'DR. LIU',
+          right: {
+            sphere: -1.25, cylinder: -0.25, axis: 90, kReadingV: 41, kReadingH: 42,
+            palp: 1, corn: 2, pupil: 3,
+          },
+          left: {
+            sphere: -1.5, cylinder: -0.5, axis: 85, kReadingV: 41.5, kReadingH: 42.5,
+            palp: 1.5, corn: 2.5, pupil: 3.5,
+          },
+          history: 'WEARER',
+        }],
         events: [],
       })
     }
@@ -277,7 +318,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
   })
 
   it('looks up an order by number and populates header, details, tender and totals', async () => {
-    stubApi()
+    const { calls } = stubApi()
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
     await flushPromises()
 
@@ -297,6 +338,71 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('Acme Optical')
     expect(wrapper.get('[data-testid="pos-line-0-amount"]').text()).toBe('45.00')
     expect(wrapper.get('[data-testid="order-total-gross"]').text()).toBe('50.40')
+    await wrapper.get('[data-testid="details-lens"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('lens-refresh') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogField('lens-issued-on').element).toHaveProperty('value', '2025-05-12')
+    expect(dialogElement('lens-dialog')?.textContent).toContain('DR. LIU')
+    ;(dialogElement('lens-retrieve') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogField('lens-issued-on').element).toHaveProperty('value', '2024-08-19')
+    expect(dialogField('lens-right-sphere').element).toHaveProperty('value', '-8.25')
+    expect(dialogElement('lens-dialog')?.textContent).toContain('DR. LIU')
+    ;(dialogElement('lens-store') as HTMLElement).click()
+    await flushPromises()
+    const stored = calls.find((call) =>
+      call.method === 'PUT' && call.url.includes('/prescription-coding'))
+    expect(stored?.body).toMatchObject({
+      issuedByDr: 1, rightSphere: -8.25, leftSphere: -8.5,
+    })
+    ;(dialogElement('lens-ok') as HTMLElement).click()
+    await flushPromises()
+    expect(calls.filter((call) =>
+      call.method === 'PUT' && call.url.includes('/prescription-coding'))).toHaveLength(2)
+    expect(calls.some((call) => call.method === 'PUT' && call.url.includes('/optical'))).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('retrieves and stores Contact Lens prescription fields and order details', async () => {
+    const { calls } = stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-lookup"]').trigger('click')
+    await flushPromises()
+    await dialogField('order-lookup-number').setValue('00001001')
+    ;(dialogElement('order-lookup-ok') as HTMLElement).click()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="details-contact"]').trigger('click')
+    await flushPromises()
+    ;(dialogElement('contact-refresh') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogField('contact-issued-on').element).toHaveProperty('value', '2025-03-20')
+    expect(dialogField('contact-right-kReadingV').element).toHaveProperty('value', '41')
+    expect(dialogField('contact-left-pupil').element).toHaveProperty('value', '3.5')
+
+    ;(dialogElement('contact-retrieve') as HTMLElement).click()
+    await flushPromises()
+    expect(dialogField('contact-issued-on').element).toHaveProperty('value', '2024-03-21')
+    expect(dialogField('contact-right-sphere').element).toHaveProperty('value', '-2.25')
+    expect(dialogField('contact-left-kReadingH').element).toHaveProperty('value', '43.5')
+    expect(dialogField('contact-history').element).toHaveProperty('value', 'WEARER')
+    expect(dialogElement('contact-lens-dialog')?.textContent).toContain('DR. LIU')
+
+    ;(dialogElement('contact-store') as HTMLElement).click()
+    await flushPromises()
+    const stored = calls.find((call) =>
+      call.method === 'PUT' && call.url.includes('/prescription-coding/contact'))
+    expect(stored?.body).toMatchObject({
+      issuedByDr: 1, rightPower: -2.25, rightKReadingV: 42, leftPupil: 3.5,
+      history: 'WEARER', evaluation: 'PASS',
+    })
+
+    ;(dialogElement('contact-ok') as HTMLElement).click()
+    await flushPromises()
+    expect(noticeText()).toContain('Contact lens details saved.')
     wrapper.unmount()
   })
 

@@ -28,7 +28,7 @@ export function emptyFrame(): FrameDetails {
 
 export function emptyLens(): LensDetails {
   return {
-    issuedOn: todayIso(), issuedByDoctor: '',
+    issuedOn: todayIso(), issuedByDoctorId: null, issuedByDoctor: '',
     right: emptyEye(), left: emptyEye(),
     type: '', coating: '', hardening: '', tint: '', material: '', others: '',
     hardCoat: false, arCoat: false, uv: false,
@@ -37,7 +37,7 @@ export function emptyLens(): LensDetails {
 
 export function emptyContact(): ContactDetails {
   return {
-    issuedOn: todayIso(), issuedByDoctor: '',
+    issuedOn: todayIso(), issuedByDoctorId: null, issuedByDoctor: '',
     right: emptyEye(), left: emptyEye(),
     history: '', medical: '', allergy: '', reason: '', evaluation: '', test: '',
     specialInstruction: '',

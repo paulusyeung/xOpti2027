@@ -94,6 +94,88 @@ public sealed class GetCustomerPrescriptionCodingHandler(ICustomerStore store)
         store.GetPrescriptionCodingAsync(request.CustomerId, ct);
 }
 
+public sealed record StoreCustomerLensPrescriptionCommand(
+    int CustomerId, LegacyLensPrescriptionInput Lens, string Reason)
+    : ICommand<bool>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class StoreCustomerLensPrescriptionCommandValidator
+    : AbstractValidator<StoreCustomerLensPrescriptionCommand>
+{
+    public StoreCustomerLensPrescriptionCommandValidator()
+    {
+        RuleFor(x => x.CustomerId).GreaterThan(0);
+        RuleFor(x => x.Lens).SetValidator(new LegacyLensPrescriptionValidator());
+        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+    }
+}
+
+public sealed class StoreCustomerLensPrescriptionHandler(
+    IUnitOfWork unitOfWork, ICustomerStore store, IAuditRecorder audit)
+    : IRequestHandler<StoreCustomerLensPrescriptionCommand, bool>
+{
+    public Task<bool> Handle(StoreCustomerLensPrescriptionCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var canonical = await store.ResolveCanonicalIdAsync(request.CustomerId, token)
+                ?? throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("CustomerId", "not-found", "Customer was not found."),
+                });
+            await store.SaveLensPrescriptionCodingAsync(canonical, request.Lens, token);
+            await audit.RecordAsync(new AuditRecord("customer.prescription.store", "Customer",
+                canonical.ToString(), JsonSerializer.Serialize(new
+                {
+                    reason = request.Reason,
+                    type = "spectacle",
+                })), token);
+            return true;
+        }, ct);
+}
+
+public sealed record StoreCustomerContactPrescriptionCommand(
+    int CustomerId, LegacyContactPrescriptionInput Contact, string Reason)
+    : ICommand<bool>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
+}
+
+public sealed class StoreCustomerContactPrescriptionCommandValidator
+    : AbstractValidator<StoreCustomerContactPrescriptionCommand>
+{
+    public StoreCustomerContactPrescriptionCommandValidator()
+    {
+        RuleFor(x => x.CustomerId).GreaterThan(0);
+        RuleFor(x => x.Contact).SetValidator(new LegacyContactPrescriptionValidator());
+        RuleFor(x => x.Reason).NotEmpty().MinimumLength(3).MaximumLength(500);
+    }
+}
+
+public sealed class StoreCustomerContactPrescriptionHandler(
+    IUnitOfWork unitOfWork, ICustomerStore store, IAuditRecorder audit)
+    : IRequestHandler<StoreCustomerContactPrescriptionCommand, bool>
+{
+    public Task<bool> Handle(StoreCustomerContactPrescriptionCommand request, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var canonical = await store.ResolveCanonicalIdAsync(request.CustomerId, token)
+                ?? throw new ValidationFailedException(new[]
+                {
+                    new ValidationFieldError("CustomerId", "not-found", "Customer was not found."),
+                });
+            await store.SaveContactPrescriptionCodingAsync(canonical, request.Contact, token);
+            await audit.RecordAsync(new AuditRecord("customer.prescription.store", "Customer",
+                canonical.ToString(), JsonSerializer.Serialize(new
+                {
+                    reason = request.Reason,
+                    type = "contact",
+                })), token);
+            return true;
+        }, ct);
+}
+
 public sealed record SearchCustomersQuery(
     string? Search,
     string? Cursor,

@@ -28,6 +28,13 @@ public sealed class EfOpticalOrderStore(XOptiDbContext context) : IOpticalOrderS
             .Where(row => row.TxNumber == txNumber).OrderBy(row => row.LineNumber).ToListAsync(ct);
         var contacts = await context.TxSOrderConts.AsNoTracking()
             .Where(row => row.TxNumber == txNumber).OrderBy(row => row.LineNumber).ToListAsync(ct);
+        var doctorIds = lenses.Select(row => row.IssuedBy)
+            .Concat(contacts.Select(row => row.IssuedBy))
+            .Where(id => id != 0).Distinct().ToArray();
+        var doctorNames = doctorIds.Length == 0
+            ? new Dictionary<int, string?>()
+            : await context.Doctors.AsNoTracking().Where(row => doctorIds.Contains(row.Id))
+                .ToDictionaryAsync(row => row.Id, row => row.DoctorName, ct);
         var events = await context.OpticalOrderEvents.AsNoTracking()
             .Where(row => row.TxNumber == txNumber).OrderBy(row => row.OccurredAt)
             .Select(row => new OpticalEventDto(row.Id, row.Status, row.OccurredAt,
@@ -41,6 +48,7 @@ public sealed class EfOpticalOrderStore(XOptiDbContext context) : IOpticalOrderS
             lenses.Select(row => new LensDetailDto((int)row.LineNumber,
                 rx.FirstOrDefault(link => link.LineNumber == row.LineNumber
                     && link.PrescriptionType == "spectacle")?.PrescriptionVersionId,
+                row.IssuedOn, row.IssuedBy, doctorNames.GetValueOrDefault(row.IssuedBy),
                 Eye(row.RightSphere, row.RightCylinder, row.RightAxis, row.RightPdDist,
                     row.RightAdd, row.RightPrism, row.RightBase, row.RightSegHt,
                     row.RightOc, row.RightVd),
@@ -53,10 +61,13 @@ public sealed class EfOpticalOrderStore(XOptiDbContext context) : IOpticalOrderS
             contacts.Select(row => new ContactDetailDto((int)row.LineNumber,
                 rx.FirstOrDefault(link => link.LineNumber == row.LineNumber
                     && link.PrescriptionType == "contact")?.PrescriptionVersionId,
-                Eye(row.RightSphere, row.RightCylinder, row.RightAxis, null, null, null,
-                    null, null, null, null),
-                Eye(row.LeftSphere, row.LeftCylinder, row.LeftAxis, null, null, null,
-                    null, null, null, null),
+                row.IssuedOn, row.IssuedBy, doctorNames.GetValueOrDefault(row.IssuedBy),
+                ContactEye(row.RightSphere, row.RightCylinder, row.RightAxis,
+                    row.RightKReadingV, row.RightKReadingH, row.RightPalp, row.RightCorn,
+                    row.RightPupil),
+                ContactEye(row.LeftSphere, row.LeftCylinder, row.LeftAxis,
+                    row.LeftKReadingV, row.LeftKReadingH, row.LeftPalp, row.LeftCorn,
+                    row.LeftPupil),
                 row.History, row.Medical, row.Allergy, row.Reason, row.Evaluation,
                 row.Test, row.SpecialInstruction)).ToList(),
             events, events.LastOrDefault()?.Status ?? "entered");
@@ -99,6 +110,7 @@ public sealed class EfOpticalOrderStore(XOptiDbContext context) : IOpticalOrderS
             context.TxSOrderLenses.Add(new TxSOrderLens
             {
                 TxNumber = txNumber, LineNumber = lens.LineNumber,
+                IssuedOn = lens.IssuedOn, IssuedBy = lens.IssuedByDoctorId,
                 RightSphere = (double)(lens.Right.Sphere ?? 0),
                 RightCylinder = (double)(lens.Right.Cylinder ?? 0),
                 RightAxis = lens.Right.Axis ?? 0,
@@ -133,12 +145,23 @@ public sealed class EfOpticalOrderStore(XOptiDbContext context) : IOpticalOrderS
             context.TxSOrderConts.Add(new TxSOrderCont
             {
                 TxNumber = txNumber, LineNumber = contact.LineNumber,
+                IssuedOn = contact.IssuedOn, IssuedBy = contact.IssuedByDoctorId,
                 RightSphere = (double)(contact.Right.Sphere ?? 0),
                 RightCylinder = (double)(contact.Right.Cylinder ?? 0),
                 RightAxis = contact.Right.Axis ?? 0,
+                RightKReadingV = (double)(contact.Right.KReadingV ?? 0),
+                RightKReadingH = (double)(contact.Right.KReadingH ?? 0),
+                RightPalp = (double)(contact.Right.Palp ?? 0),
+                RightCorn = (double)(contact.Right.Corn ?? 0),
+                RightPupil = (double)(contact.Right.Pupil ?? 0),
                 LeftSphere = (double)(contact.Left.Sphere ?? 0),
                 LeftCylinder = (double)(contact.Left.Cylinder ?? 0),
                 LeftAxis = contact.Left.Axis ?? 0,
+                LeftKReadingV = (double)(contact.Left.KReadingV ?? 0),
+                LeftKReadingH = (double)(contact.Left.KReadingH ?? 0),
+                LeftPalp = (double)(contact.Left.Palp ?? 0),
+                LeftCorn = (double)(contact.Left.Corn ?? 0),
+                LeftPupil = (double)(contact.Left.Pupil ?? 0),
                 History = contact.History, Medical = contact.Medical, Allergy = contact.Allergy,
                 Reason = contact.Reason, Evaluation = contact.Evaluation, Test = contact.Test,
                 SpecialInstruction = contact.SpecialInstruction,
@@ -234,4 +257,9 @@ public sealed class EfOpticalOrderStore(XOptiDbContext context) : IOpticalOrderS
             @base is null ? null : (decimal)@base,
             segHeight is null ? null : (decimal)segHeight,
             oc is null ? null : (decimal)oc, vd is null ? null : (decimal)vd);
+
+    private static ContactEyeValues ContactEye(double sphere, double cylinder, int axis,
+        double kReadingV, double kReadingH, double palp, double corn, double pupil) =>
+        new((decimal)sphere, (decimal)cylinder, axis, (decimal)kReadingV, (decimal)kReadingH,
+            (decimal)palp, (decimal)corn, (decimal)pupil);
 }

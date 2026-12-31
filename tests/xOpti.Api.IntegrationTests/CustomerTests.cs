@@ -337,6 +337,25 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
         Assert.Equal(-7.25, coding.GetProperty("contact").GetProperty("rightPower").GetDouble());
         Assert.Equal("updated history", coding.GetProperty("contact").GetProperty("history").GetString());
 
+        var storedLens = await manager.PutAsync(
+            $"/api/v1/customers/{id}/prescription-coding?reason=order-entry%20store", new
+            {
+                issuedOn = "2026-04-15T00:00:00Z", issuedByDr = 9,
+                rightSphere = -6.25, rightCylinder = -0.75, rightAxis = 90,
+                rightPdDist = 31.5, rightPdNear = 0, rightPrism = 0, rightAdd = 1.25,
+                rightPupil = 0,
+                leftSphere = -6.5, leftCylinder = -1, leftAxis = 85,
+                leftPdDist = 31, leftPdNear = 0, leftPrism = 0, leftAdd = 1.25,
+                leftPupil = 0,
+            });
+        Assert.Equal(HttpStatusCode.NoContent, storedLens.StatusCode);
+        coding = await BodyAsync(await manager.GetAsync($"/api/v1/customers/{id}/prescription-coding"),
+            factory, HttpStatusCode.OK);
+        Assert.Equal(-6.25, coding.GetProperty("lens").GetProperty("rightSphere").GetDouble());
+        Assert.Equal("2026-04-15",
+            coding.GetProperty("lens").GetProperty("issuedOn").GetDateTimeOffset().ToString("yyyy-MM-dd"));
+        Assert.Equal(9, coding.GetProperty("lens").GetProperty("issuedByDr").GetInt32());
+
         var invalid = await manager.PutAsync($"/api/v1/customers/{id}", new
         {
             input = Input(name, phone),
@@ -345,6 +364,81 @@ public sealed class CustomerTests(ApiPostgresFixture fixture)
             prescriptionCoding = PrescriptionCoding(-25),
         });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
+    public async Task OrderEntryCanStoreCustomerLensPrescriptionWithoutReplacingContactPrescription()
+    {
+        var token = Guid.NewGuid().ToString("N")[..6];
+        var name = "Order Entry Lens Rx " + token;
+        var phone = "604" + Random.Shared.Next(1000000, 9999999);
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        await manager.SignInAsync("manager", SeedData.Password);
+
+        var created = await BodyAsync(await manager.PostAsync("/api/v1/customers",
+            Write(name, phone)), factory, HttpStatusCode.Created);
+        var id = created.GetProperty("customer").GetProperty("id").GetInt32();
+        var stored = await manager.PutAsync(
+            $"/api/v1/customers/{id}/prescription-coding?reason=order-entry%20store", new
+            {
+                issuedOn = "2026-04-15T00:00:00Z", issuedByDr = 9,
+                rightSphere = -6.25, rightCylinder = -0.75, rightAxis = 90,
+                rightPdDist = 31.5, rightPdNear = 0, rightPrism = 0, rightAdd = 1.25,
+                rightPupil = 0,
+                leftSphere = -6.5, leftCylinder = -1, leftAxis = 85,
+                leftPdDist = 31, leftPdNear = 0, leftPrism = 0, leftAdd = 1.25,
+                leftPupil = 0,
+            });
+        Assert.Equal(HttpStatusCode.NoContent, stored.StatusCode);
+
+        var coding = await BodyAsync(await manager.GetAsync(
+            $"/api/v1/customers/{id}/prescription-coding"), factory, HttpStatusCode.OK);
+        Assert.Equal(JsonValueKind.Null, coding.GetProperty("contact").ValueKind);
+        Assert.Equal(-6.25, coding.GetProperty("lens").GetProperty("rightSphere").GetDouble());
+        Assert.Equal("2026-04-15",
+            coding.GetProperty("lens").GetProperty("issuedOn").GetDateTimeOffset().ToString("yyyy-MM-dd"));
+        Assert.Equal(9, coding.GetProperty("lens").GetProperty("issuedByDr").GetInt32());
+    }
+
+    [Fact]
+    public async Task OrderEntryCanStoreCustomerContactPrescriptionWithoutReplacingLensPrescription()
+    {
+        var token = Guid.NewGuid().ToString("N")[..6];
+        var name = "Order Entry Contact Rx " + token;
+        var phone = "604" + Random.Shared.Next(1000000, 9999999);
+        var factory = new XOptiApiFactory(fixture);
+        using var manager = new TestClient(factory);
+        await manager.FetchCsrfTokenAsync();
+        await manager.SignInAsync("manager", SeedData.Password);
+
+        var created = await BodyAsync(await manager.PostAsync("/api/v1/customers",
+            Write(name, phone)), factory, HttpStatusCode.Created);
+        var id = created.GetProperty("customer").GetProperty("id").GetInt32();
+        var stored = await manager.PutAsync(
+            $"/api/v1/customers/{id}/prescription-coding/contact?reason=order-entry%20store", new
+            {
+                issuedOn = "2024-03-21T00:00:00Z", issuedByDr = 9,
+                rightPower = -2.25, rightCylinder = -0.5, rightAxis = 90,
+                rightKReadingV = 42, rightKReadingH = 43, rightPalp = 1, rightCorn = 2,
+                rightPupil = 3,
+                leftPower = -2.5, leftCylinder = -0.75, leftAxis = 85,
+                leftKReadingV = 42.5, leftKReadingH = 43.5, leftPalp = 1.5, leftCorn = 2.5,
+                leftPupil = 3.5,
+                history = "WEARER", medical = "DRY EYE", allergy = "NONE",
+                reason = "CHECK", evaluation = "PASS", test = "FIT",
+            });
+        Assert.Equal(HttpStatusCode.NoContent, stored.StatusCode);
+
+        var coding = await BodyAsync(await manager.GetAsync(
+            $"/api/v1/customers/{id}/prescription-coding"), factory, HttpStatusCode.OK);
+        Assert.Equal(JsonValueKind.Null, coding.GetProperty("lens").ValueKind);
+        Assert.Equal(-2.25, coding.GetProperty("contact").GetProperty("rightPower").GetDouble());
+        Assert.Equal(42.0, coding.GetProperty("contact").GetProperty("rightKReadingV").GetDouble());
+        Assert.Equal("2024-03-21",
+            coding.GetProperty("contact").GetProperty("issuedOn").GetDateTimeOffset().ToString("yyyy-MM-dd"));
+        Assert.Equal("FIT", coding.GetProperty("contact").GetProperty("test").GetString());
     }
 
     [Fact]
@@ -477,6 +571,12 @@ public class CustomerPiiAuditTests
             int customerId, CancellationToken ct) => throw new NotSupportedException();
         public Task SavePrescriptionCodingAsync(int customerId,
             xOpti.Application.Customers.LegacyPrescriptionCodingInput input, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task SaveLensPrescriptionCodingAsync(int customerId,
+            xOpti.Application.Customers.LegacyLensPrescriptionInput input, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task SaveContactPrescriptionCodingAsync(int customerId,
+            xOpti.Application.Customers.LegacyContactPrescriptionInput input, CancellationToken ct) =>
             throw new NotSupportedException();
         public Task MergeAsync(int sourceId, int targetId, string? phone, string? email,
             string? fullName, string reason, string? actor, CancellationToken ct) =>

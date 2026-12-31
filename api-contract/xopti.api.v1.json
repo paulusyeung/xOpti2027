@@ -8254,6 +8254,86 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegacyLensPrescriptionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/customers/{customerId}/prescription-coding/contact": {
+      "put": {
+        "tags": [
+          "xOpti.Api"
+        ],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegacyContactPrescriptionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
       }
     },
     "/api/v1/customers/{customerId}/retire": {
@@ -14085,10 +14165,68 @@
           }
         }
       },
+      "ContactEyeValues": {
+        "required": [
+          "sphere",
+          "cylinder",
+          "axis",
+          "kReadingV",
+          "kReadingH",
+          "palp",
+          "corn",
+          "pupil"
+        ],
+        "type": "object",
+        "properties": {
+          "sphere": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          },
+          "cylinder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          },
+          "axis": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["null", "integer", "string"],
+            "format": "int32"
+          },
+          "kReadingV": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          },
+          "kReadingH": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          },
+          "palp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          },
+          "corn": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          },
+          "pupil": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": ["null", "number", "string"],
+            "format": "double"
+          }
+        }
+      },
       "ContactDetailDto": {
         "required": [
           "lineNumber",
           "prescriptionVersionId",
+          "issuedOn",
+          "issuedByDoctorId",
+          "issuedByDoctor",
           "right",
           "left",
           "history",
@@ -14118,11 +14256,23 @@
             ],
             "format": "int64"
           },
+          "issuedOn": {
+            "type": ["null", "string"],
+            "format": "date-time"
+          },
+          "issuedByDoctorId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
+          "issuedByDoctor": {
+            "type": ["null", "string"]
+          },
           "right": {
-            "$ref": "#/components/schemas/OpticalEyeValues"
+            "$ref": "#/components/schemas/ContactEyeValues"
           },
           "left": {
-            "$ref": "#/components/schemas/OpticalEyeValues"
+            "$ref": "#/components/schemas/ContactEyeValues"
           },
           "history": {
             "type": [
@@ -14172,6 +14322,8 @@
         "required": [
           "lineNumber",
           "prescriptionVersionId",
+          "issuedOn",
+          "issuedByDoctorId",
           "right",
           "left",
           "history",
@@ -14201,11 +14353,20 @@
             ],
             "format": "int64"
           },
+          "issuedOn": {
+            "type": ["null", "string"],
+            "format": "date-time"
+          },
+          "issuedByDoctorId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
+          },
           "right": {
-            "$ref": "#/components/schemas/OpticalEyeValues"
+            "$ref": "#/components/schemas/ContactEyeValues"
           },
           "left": {
-            "$ref": "#/components/schemas/OpticalEyeValues"
+            "$ref": "#/components/schemas/ContactEyeValues"
           },
           "history": {
             "type": [
@@ -21137,6 +21298,9 @@
         "required": [
           "lineNumber",
           "prescriptionVersionId",
+          "issuedOn",
+          "issuedByDoctorId",
+          "issuedByDoctor",
           "right",
           "left",
           "rightStyle",
@@ -21169,6 +21333,27 @@
               "string"
             ],
             "format": "int64"
+          },
+          "issuedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "issuedByDoctorId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "issuedByDoctor": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "right": {
             "$ref": "#/components/schemas/OpticalEyeValues"
@@ -21239,6 +21424,8 @@
         "required": [
           "lineNumber",
           "prescriptionVersionId",
+          "issuedOn",
+          "issuedByDoctorId",
           "right",
           "left",
           "rightStyle",
@@ -21271,6 +21458,15 @@
               "string"
             ],
             "format": "int64"
+          },
+          "issuedOn": {
+            "type": ["null", "string"],
+            "format": "date-time"
+          },
+          "issuedByDoctorId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": ["integer", "string"],
+            "format": "int32"
           },
           "right": {
             "$ref": "#/components/schemas/OpticalEyeValues"

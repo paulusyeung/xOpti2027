@@ -373,6 +373,84 @@ public sealed class EfCustomerStore(XOptiDbContext context) : ICustomerStore
         await context.SaveChangesAsync(ct);
     }
 
+    public async Task SaveLensPrescriptionCodingAsync(
+        int customerId, LegacyLensPrescriptionInput input, CancellationToken ct)
+    {
+        if (!await context.Customers.AnyAsync(row => row.Id == customerId, ct))
+            throw Validation("CustomerId", "not-found", "Customer was not found.");
+
+        var lens = await context.CustomerPresLenses.SingleOrDefaultAsync(
+            row => row.CustomerId == customerId, ct);
+        if (lens is null)
+        {
+            lens = new CustomerPresLens { CustomerId = customerId };
+            context.CustomerPresLenses.Add(lens);
+        }
+
+        lens.IssuedOn = input.IssuedOn;
+        lens.IssuedByDr = input.IssuedByDr;
+        lens.RightSphere = input.RightSphere;
+        lens.RightCylinder = input.RightCylinder;
+        lens.RightAxis = input.RightAxis;
+        lens.RightPdDist = input.RightPdDist;
+        lens.RightPdNear = input.RightPdNear;
+        lens.RightPrism = input.RightPrism;
+        lens.RightAdd = input.RightAdd;
+        lens.RightPupil = input.RightPupil;
+        lens.LeftSphere = input.LeftSphere;
+        lens.LeftCylinder = input.LeftCylinder;
+        lens.LeftAxis = input.LeftAxis;
+        lens.LeftPdDist = input.LeftPdDist;
+        lens.LeftPdNear = input.LeftPdNear;
+        lens.LeftPrism = input.LeftPrism;
+        lens.LeftAdd = input.LeftAdd;
+        lens.LeftPupil = input.LeftPupil;
+
+        await context.SaveChangesAsync(ct);
+    }
+
+    public async Task SaveContactPrescriptionCodingAsync(
+        int customerId, LegacyContactPrescriptionInput input, CancellationToken ct)
+    {
+        if (!await context.Customers.AnyAsync(row => row.Id == customerId, ct))
+            throw Validation("CustomerId", "not-found", "Customer was not found.");
+
+        var contact = await context.CustomerPresContacts.SingleOrDefaultAsync(
+            row => row.CustomerId == customerId, ct);
+        if (contact is null)
+        {
+            contact = new CustomerPresContact { CustomerId = customerId };
+            context.CustomerPresContacts.Add(contact);
+        }
+
+        contact.IssuedOn = input.IssuedOn;
+        contact.IssuedByDr = input.IssuedByDr;
+        contact.RightSphere = input.RightPower;
+        contact.RightCylinder = input.RightCylinder;
+        contact.RightAxis = input.RightAxis;
+        contact.RightKReadingV = input.RightKReadingV;
+        contact.RightKReadingH = input.RightKReadingH;
+        contact.RightPalp = input.RightPalp;
+        contact.RightCorn = input.RightCorn;
+        contact.RightPupil = input.RightPupil;
+        contact.LeftSphere = input.LeftPower;
+        contact.LeftCylinder = input.LeftCylinder;
+        contact.LeftAxis = input.LeftAxis;
+        contact.LeftKReadingV = input.LeftKReadingV;
+        contact.LeftKReadingH = input.LeftKReadingH;
+        contact.LeftPalp = input.LeftPalp;
+        contact.LeftCorn = input.LeftCorn;
+        contact.LeftPupil = input.LeftPupil;
+        contact.History = input.History;
+        contact.Medical = input.Medical;
+        contact.Allergy = input.Allergy;
+        contact.Reason = input.Reason;
+        contact.Evaluation = input.Evaluation;
+        contact.Test = input.Test;
+
+        await context.SaveChangesAsync(ct);
+    }
+
     public async Task MergeAsync(int sourceId, int targetId, string? phone, string? email,
         string? fullName, string reason, string? actor, CancellationToken ct)
     {

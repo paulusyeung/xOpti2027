@@ -254,6 +254,10 @@ public interface ICustomerStore
     Task UpdateAsync(int customerId, CustomerInput input, CancellationToken ct);
     Task<LegacyPrescriptionCodingDto> GetPrescriptionCodingAsync(int customerId, CancellationToken ct);
     Task SavePrescriptionCodingAsync(int customerId, LegacyPrescriptionCodingInput input, CancellationToken ct);
+    Task SaveLensPrescriptionCodingAsync(
+        int customerId, LegacyLensPrescriptionInput input, CancellationToken ct);
+    Task SaveContactPrescriptionCodingAsync(
+        int customerId, LegacyContactPrescriptionInput input, CancellationToken ct);
     Task MergeAsync(int sourceId, int targetId, string? phone, string? email, string? fullName,
         string reason, string? actor, CancellationToken ct);
 

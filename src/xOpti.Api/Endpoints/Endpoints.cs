@@ -3185,6 +3185,30 @@ public static class Endpoints
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
         .Produces<LegacyPrescriptionCodingDto>();
 
+        v1.MapPut("/customers/{customerId:int}/prescription-coding", async (
+            int customerId, LegacyLensPrescriptionInput request, string? reason,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            await dispatcher.DispatchAsync(new StoreCustomerLensPrescriptionCommand(
+                customerId, request, reason ?? "store lens prescription from order entry"),
+                cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces(StatusCodes.Status204NoContent);
+
+        v1.MapPut("/customers/{customerId:int}/prescription-coding/contact", async (
+            int customerId, LegacyContactPrescriptionInput request, string? reason,
+            IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
+        {
+            await dispatcher.DispatchAsync(new StoreCustomerContactPrescriptionCommand(
+                customerId, request, reason ?? "store contact prescription from order entry"),
+                cancellationToken);
+            return Results.NoContent();
+        })
+        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .Produces(StatusCodes.Status204NoContent);
+
         v1.MapPost("/customers", async (
             CustomerWriteRequest request, IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>

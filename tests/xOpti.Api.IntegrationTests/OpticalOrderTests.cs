@@ -15,9 +15,10 @@ public sealed class OpticalOrderTests(ApiPostgresFixture fixture)
         @base = 0m, segHeight = 0m, oc = 0m, vd = 12m,
     };
 
-    private static object Lens(long? versionId) => new
+    private static object Lens(long? versionId, int issuedByDoctorId = 0) => new
     {
         lineNumber = 1, prescriptionVersionId = versionId,
+        issuedOn = "2025-05-12T00:00:00Z", issuedByDoctorId,
         right = Eye(1.25m, -0.5m, 90), left = Eye(-1.75m, -1.25m, 85),
         rightStyle = "SV", leftStyle = "SV", type = "Single vision",
         hardening = "Standard", material = "CR", coating = "AR", tint = "Clear",
@@ -29,6 +30,25 @@ public sealed class OpticalOrderTests(ApiPostgresFixture fixture)
         lineNumber = 1, supply = true, enclosed = false, follow = false, lenses = true,
         mode = "Full rim", color = "Black", eyeSize = "52", bridge = 18, temple = 140,
         r1 = "", r2 = "", r3 = "", a = "52", b = "40", specialInstruction = "lab note",
+    };
+
+    private static object Contact(int issuedByDoctorId) => new
+    {
+        lineNumber = 1, prescriptionVersionId = (long?)null,
+        issuedOn = "2024-03-21T00:00:00Z", issuedByDoctorId,
+        right = new
+        {
+            sphere = -2.25m, cylinder = -0.5m, axis = 90,
+            kReadingV = 42m, kReadingH = 43m, palp = 1m, corn = 2m, pupil = 3m,
+        },
+        left = new
+        {
+            sphere = -2.5m, cylinder = -0.75m, axis = 85,
+            kReadingV = 42.5m, kReadingH = 43.5m, palp = 1.5m, corn = 2.5m, pupil = 3.5m,
+        },
+        history = "WEARER", medical = "DRY EYE", allergy = "NONE",
+        reason = "CHECK", evaluation = "PASS", test = "FIT",
+        specialInstruction = "use daily",
     };
 
     private async Task<(TestClient Client, XOptiApiFactory Factory, int CustomerId, string Sku)>
@@ -161,6 +181,24 @@ public sealed class OpticalOrderTests(ApiPostgresFixture fixture)
                 contacts = Array.Empty<object>(), reason = "frame and lens with rx",
             }), factory, HttpStatusCode.OK);
 
+        var doctorId = Random.Shared.Next(1_000_000, 2_000_000);
+        var issuedOn = new DateTimeOffset(2025, 5, 12, 0, 0, 0, TimeSpan.Zero);
+        await using (var seed = fixture.NewContext())
+        {
+            seed.Doctors.Add(new Doctor { Id = doctorId, DoctorName = "DR. OPTICAL REGRESSION" });
+            var lens = await seed.TxSOrderLenses.SingleAsync(
+                row => row.TxNumber == orderNumber && row.LineNumber == 1);
+            lens.IssuedOn = issuedOn;
+            lens.IssuedBy = doctorId;
+            await seed.SaveChangesAsync();
+        }
+        var opticalDetails = await BodyAsync(await client.GetAsync(
+            $"/api/v1/sales/orders/{orderNumber}/optical"), factory, HttpStatusCode.OK);
+        var opticalLens = Assert.Single(opticalDetails.GetProperty("lenses").EnumerateArray());
+        Assert.StartsWith("2025-05-12", opticalLens.GetProperty("issuedOn").GetString());
+        Assert.Equal("DR. OPTICAL REGRESSION",
+            opticalLens.GetProperty("issuedByDoctor").GetString());
+
         foreach (var status in new[] { "ordered", "received", "dispensed" })
         {
             var updated = await BodyAsync(await client.PostAsync(
@@ -191,6 +229,59 @@ public sealed class OpticalOrderTests(ApiPostgresFixture fixture)
             }, idempotencyKey: "optical-convert-ok-" + Guid.NewGuid().ToString("N")),
             factory, HttpStatusCode.OK);
         Assert.Equal("Invoice", converted.GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public async Task ContactOpticalDetails_RoundTripIssuedFieldsAndEveryEyeValue()
+    {
+        var (client, factory, customerId, sku) = await SetupAsync();
+        using var manager = client;
+        var orderNumber = await CreateOrderAsync(client, factory, customerId, sku);
+        var doctorId = Random.Shared.Next(1_000_000, 2_000_000);
+        await using (var seed = fixture.NewContext())
+        {
+            seed.Doctors.Add(new Doctor { Id = doctorId, DoctorName = "DR. CONTACT REGRESSION" });
+            await seed.SaveChangesAsync();
+        }
+
+        await BodyAsync(await client.PutAsync(
+            $"/api/v1/sales/orders/{orderNumber}/optical", new
+            {
+                frames = Array.Empty<object>(), lenses = Array.Empty<object>(),
+                contacts = new[] { Contact(doctorId) }, reason = "contact lens details",
+            }), factory, HttpStatusCode.OK);
+
+        var details = await BodyAsync(await client.GetAsync(
+            $"/api/v1/sales/orders/{orderNumber}/optical"), factory, HttpStatusCode.OK);
+        var contact = Assert.Single(details.GetProperty("contacts").EnumerateArray());
+        Assert.StartsWith("2024-03-21", contact.GetProperty("issuedOn").GetString());
+        Assert.Equal(doctorId, contact.GetProperty("issuedByDoctorId").GetInt32());
+        Assert.Equal("DR. CONTACT REGRESSION", contact.GetProperty("issuedByDoctor").GetString());
+        var right = contact.GetProperty("right");
+        Assert.Equal(-2.25m, right.GetProperty("sphere").GetDecimal());
+        Assert.Equal(-0.5m, right.GetProperty("cylinder").GetDecimal());
+        Assert.Equal(90, right.GetProperty("axis").GetInt32());
+        Assert.Equal(42m, contact.GetProperty("right").GetProperty("kReadingV").GetDecimal());
+        Assert.Equal(43m, right.GetProperty("kReadingH").GetDecimal());
+        Assert.Equal(1m, right.GetProperty("palp").GetDecimal());
+        Assert.Equal(2m, right.GetProperty("corn").GetDecimal());
+        Assert.Equal(3m, right.GetProperty("pupil").GetDecimal());
+        var left = contact.GetProperty("left");
+        Assert.Equal(-2.5m, left.GetProperty("sphere").GetDecimal());
+        Assert.Equal(-0.75m, left.GetProperty("cylinder").GetDecimal());
+        Assert.Equal(85, left.GetProperty("axis").GetInt32());
+        Assert.Equal(42.5m, left.GetProperty("kReadingV").GetDecimal());
+        Assert.Equal(43.5m, contact.GetProperty("left").GetProperty("kReadingH").GetDecimal());
+        Assert.Equal(1.5m, left.GetProperty("palp").GetDecimal());
+        Assert.Equal(2.5m, left.GetProperty("corn").GetDecimal());
+        Assert.Equal(3.5m, left.GetProperty("pupil").GetDecimal());
+        Assert.Equal("WEARER", contact.GetProperty("history").GetString());
+        Assert.Equal("DRY EYE", contact.GetProperty("medical").GetString());
+        Assert.Equal("NONE", contact.GetProperty("allergy").GetString());
+        Assert.Equal("CHECK", contact.GetProperty("reason").GetString());
+        Assert.Equal("PASS", contact.GetProperty("evaluation").GetString());
+        Assert.Equal("FIT", contact.GetProperty("test").GetString());
+        Assert.Equal("use daily", contact.GetProperty("specialInstruction").GetString());
     }
 
     [Fact]

@@ -8,19 +8,22 @@ import type { ContactDetails } from './types'
 const props = defineProps<{
   modelValue: boolean
   initial: ContactDetails | null
+  customerId: number | null
 }>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   apply: [details: ContactDetails]
-  retrieve: []
+  retrieve: [found: boolean]
   store: [details: ContactDetails]
 }>()
 
 const drag = useDialogDrag()
 const loaded = ref(false)
 const dateMenu = ref(false)
+const actionError = ref<string | null>(null)
 const form = reactive<ContactDetails>(emptyContact())
 const doctorOptions = ref<string[]>([])
+const doctorIdsByName = new Map<string, number>()
 const sides = ['right', 'left'] as const
 const rxColumns = ['Sphere', 'Cylinder', 'Axis', 'K-reading V', 'K-reading H', 'Palp', 'Corn', 'Pupil']
 const rxFields = [
@@ -42,14 +45,26 @@ async function loadDoctorOptions(): Promise<void> {
     const page = await unwrap(await api.client.GET('/api/v1/admin/reference/{kind}', {
       params: { path: { kind: 'Doctor' }, query: { pageSize: 100 } },
     }))
-    doctorOptions.value = (page.items as Array<{ name: string }>).map((item) => item.name).filter(Boolean)
+    const doctors = page.items as Array<{ key: string; name: string }>
+    doctorIdsByName.clear()
+    for (const doctor of doctors) {
+      const id = Number(doctor.key)
+      if (doctor.name && Number.isInteger(id) && id > 0) doctorIdsByName.set(doctor.name, id)
+    }
+    doctorOptions.value = doctors.map((item) => item.name).filter(Boolean)
   } catch {
     doctorOptions.value = []
+    doctorIdsByName.clear()
   }
 }
 
 function withCurrent(options: string[], current: string): string[] {
   return current && !options.includes(current) ? [current, ...options] : options
+}
+
+function updateDoctor(name: string | null): void {
+  form.issuedByDoctor = name ?? ''
+  form.issuedByDoctorId = name ? doctorIdsByName.get(name) ?? null : null
 }
 
 function selectIssuedOn(value: unknown): void {
@@ -93,6 +108,47 @@ function store(): void {
   emit('store', JSON.parse(JSON.stringify(form)) as ContactDetails)
 }
 
+async function retrieve(): Promise<void> {
+  actionError.value = null
+  if (!props.customerId) {
+    actionError.value = 'Select a customer before retrieving a prescription.'
+    return
+  }
+  try {
+    const coding = await unwrap(await api.client.GET(
+      '/api/v1/customers/{customerId}/prescription-coding',
+      { params: { path: { customerId: props.customerId } } },
+    )) as { contact?: Record<string, unknown> | null }
+    const contact = coding.contact
+    if (!contact) {
+      emit('retrieve', false)
+      return
+    }
+    const text = (value: unknown): string => value == null ? '' : String(value)
+    form.issuedOn = typeof contact.issuedOn === 'string'
+      ? contact.issuedOn.slice(0, 10)
+      : form.issuedOn
+    form.issuedByDoctorId = Number(contact.issuedByDr ?? 0) || null
+    form.issuedByDoctor = text(contact.prescriberName)
+    for (const [side, prefix] of [['right', 'right'], ['left', 'left']] as const) {
+      const eye = form[side]
+      eye.sphere = text(contact[`${prefix}Power`])
+      eye.cylinder = text(contact[`${prefix}Cylinder`])
+      eye.axis = text(contact[`${prefix}Axis`])
+      eye.kReadingV = text(contact[`${prefix}KReadingV`])
+      eye.kReadingH = text(contact[`${prefix}KReadingH`])
+      eye.palp = text(contact[`${prefix}Palp`])
+      eye.corn = text(contact[`${prefix}Corn`])
+      eye.pupil = text(contact[`${prefix}Pupil`])
+    }
+    for (const key of ['history', 'medical', 'allergy', 'reason', 'evaluation', 'test'] as const)
+      form[key] = text(contact[key])
+    emit('retrieve', true)
+  } catch {
+    actionError.value = 'Unable to retrieve the customer contact lens prescription.'
+  }
+}
+
 onMounted(() => {
   void loadDoctorOptions()
 })
@@ -113,6 +169,9 @@ onMounted(() => {
       </v-card-title>
       <v-card-text class="contact-body">
         <div class="contact-content">
+          <v-alert v-if="actionError" type="error" density="compact" class="mb-2">
+            {{ actionError }}
+          </v-alert>
           <v-card variant="outlined" class="pa-3">
             <div class="text-caption text-medium-emphasis mb-2">Prescription</div>
             <div class="d-flex align-center ga-3 mb-2">
@@ -128,7 +187,8 @@ onMounted(() => {
               <v-select v-model="form.issuedByDoctor"
                 :items="withCurrent(doctorOptions, form.issuedByDoctor)"
                 label="Issued by Doctor" density="compact" hide-details class="contact-doctor"
-                :disabled="!loaded" data-testid="contact-doctor" />
+                :disabled="!loaded" data-testid="contact-doctor"
+                @update:model-value="updateDoctor" />
             </div>
             <div class="contact-rx-row">
               <span class="contact-eye-label" />
@@ -179,7 +239,7 @@ onMounted(() => {
           <v-btn variant="tonal" :disabled="!loaded" data-testid="contact-cancel"
             @click="close">Cancel</v-btn>
           <v-btn variant="tonal" :disabled="!loaded" data-testid="contact-retrieve"
-            @click="emit('retrieve')">Retrieve</v-btn>
+            @click="retrieve">Retrieve</v-btn>
           <v-btn variant="tonal" :disabled="!loaded" data-testid="contact-store"
             @click="store">Store</v-btn>
         </div>

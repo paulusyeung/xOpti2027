@@ -16,14 +16,21 @@ interface Frame {
 }
 interface Lens {
   lineNumber: number; prescriptionVersionId: number | null
+  issuedOn: string | null; issuedByDoctorId: number
   right: EyeValues; left: EyeValues
   rightStyle: string; leftStyle: string; type: string; hardening: string
   material: string; coating: string; tint: string; others: string
   hardCoat: boolean; arCoat: boolean; uv: boolean
 }
+interface ContactEyeValues {
+  sphere: number | null; cylinder: number | null; axis: number | null
+  kReadingV: number | null; kReadingH: number | null; palp: number | null
+  corn: number | null; pupil: number | null
+}
 interface Contact {
   lineNumber: number; prescriptionVersionId: number | null
-  right: EyeValues; left: EyeValues
+  issuedOn: string | null; issuedByDoctorId: number
+  right: ContactEyeValues; left: ContactEyeValues
   history: string; medical: string; allergy: string; reason: string
   evaluation: string; test: string; specialInstruction: string
 }
@@ -49,13 +56,18 @@ const frame = reactive<Frame>({
   r1: '', r2: '', r3: '', a: '', b: '', specialInstruction: '',
 })
 const lens = reactive<Lens>({
-  lineNumber: 1, prescriptionVersionId: null, right: eye(), left: eye(),
+  lineNumber: 1, prescriptionVersionId: null, issuedOn: null, issuedByDoctorId: 0,
+  right: eye(), left: eye(),
   rightStyle: 'SV', leftStyle: 'SV', type: 'Single vision', hardening: 'Standard',
   material: 'CR', coating: 'AR', tint: 'Clear', others: '',
   hardCoat: true, arCoat: true, uv: true,
 })
 const contact = reactive<Contact>({
-  lineNumber: 1, prescriptionVersionId: null, right: eye(), left: eye(),
+  lineNumber: 1, prescriptionVersionId: null, issuedOn: null, issuedByDoctorId: 0,
+  right: { sphere: 0, cylinder: 0, axis: 0, kReadingV: null, kReadingH: null,
+    palp: null, corn: null, pupil: null },
+  left: { sphere: 0, cylinder: 0, axis: 0, kReadingV: null, kReadingH: null,
+    palp: null, corn: null, pupil: null },
   history: '', medical: '', allergy: '', reason: '', evaluation: '', test: '',
   specialInstruction: '',
 })
@@ -92,6 +104,19 @@ function payloadEye(values: EyeValues) {
   }
 }
 
+function payloadContactEye(values: ContactEyeValues) {
+  return {
+    sphere: values.sphere === null ? null : Number(values.sphere),
+    cylinder: values.cylinder === null ? null : Number(values.cylinder),
+    axis: values.axis === null ? null : Number(values.axis),
+    kReadingV: values.kReadingV === null ? null : Number(values.kReadingV),
+    kReadingH: values.kReadingH === null ? null : Number(values.kReadingH),
+    palp: values.palp === null ? null : Number(values.palp),
+    corn: values.corn === null ? null : Number(values.corn),
+    pupil: values.pupil === null ? null : Number(values.pupil),
+  }
+}
+
 async function load(): Promise<void> {
   if (!txNumber.value.trim()) return
   busy.value = true
@@ -115,6 +140,8 @@ async function save(): Promise<void> {
         lenses: includeLens.value ? [{
           lineNumber: Number(lens.lineNumber),
           prescriptionVersionId: lens.prescriptionVersionId,
+          issuedOn: lens.issuedOn,
+          issuedByDoctorId: lens.issuedByDoctorId,
           right: payloadEye(lens.right), left: payloadEye(lens.left),
           rightStyle: lens.rightStyle, leftStyle: lens.leftStyle, type: lens.type,
           hardening: lens.hardening, material: lens.material, coating: lens.coating,
@@ -124,7 +151,9 @@ async function save(): Promise<void> {
         contacts: includeContact.value ? [{
           lineNumber: Number(contact.lineNumber),
           prescriptionVersionId: contact.prescriptionVersionId,
-          right: payloadEye(contact.right), left: payloadEye(contact.left),
+          issuedOn: contact.issuedOn,
+          issuedByDoctorId: contact.issuedByDoctorId,
+          right: payloadContactEye(contact.right), left: payloadContactEye(contact.left),
           history: contact.history, medical: contact.medical, allergy: contact.allergy,
           reason: contact.reason, evaluation: contact.evaluation, test: contact.test,
           specialInstruction: contact.specialInstruction,

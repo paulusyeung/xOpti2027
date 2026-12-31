@@ -29,6 +29,7 @@ import type {
   CatalogueSku,
   ContactDetails,
   CustomerRecord,
+  EyePrescription,
   FrameDetails,
   LensDetails,
   OrderLine,
@@ -773,6 +774,9 @@ async function loadOpticalDetails(txNumber: string): Promise<void> {
       const base = emptyLens()
       lensDetails.value = {
         ...base,
+        issuedOn: String(lens.issuedOn ?? base.issuedOn).slice(0, 10),
+        issuedByDoctorId: Number(lens.issuedByDoctorId ?? 0) || null,
+        issuedByDoctor: String(lens.issuedByDoctor ?? ''),
         right: { ...base.right, ...(lens.right as Record<string, string> | undefined) },
         left: { ...base.left, ...(lens.left as Record<string, string> | undefined) },
         type: String(lens.type ?? ''), coating: String(lens.coating ?? ''),
@@ -784,10 +788,27 @@ async function loadOpticalDetails(txNumber: string): Promise<void> {
     const contact = optical.contacts?.[0]
     if (contact) {
       const base = emptyContact()
+      const contactEye = (value: unknown, initial: EyePrescription): EyePrescription => {
+        const eye = (value ?? {}) as Record<string, unknown>
+        return {
+          ...initial,
+          sphere: String(eye.sphere ?? ''),
+          cylinder: String(eye.cylinder ?? ''),
+          axis: String(eye.axis ?? ''),
+          kReadingV: String(eye.kReadingV ?? ''),
+          kReadingH: String(eye.kReadingH ?? ''),
+          palp: String(eye.palp ?? ''),
+          corn: String(eye.corn ?? ''),
+          pupil: String(eye.pupil ?? ''),
+        }
+      }
       contactDetails.value = {
         ...base,
-        right: { ...base.right, ...(contact.right as Record<string, string> | undefined) },
-        left: { ...base.left, ...(contact.left as Record<string, string> | undefined) },
+        issuedOn: String(contact.issuedOn ?? base.issuedOn).slice(0, 10),
+        issuedByDoctorId: Number(contact.issuedByDoctorId ?? 0) || null,
+        issuedByDoctor: String(contact.issuedByDoctor ?? ''),
+        right: contactEye(contact.right, base.right),
+        left: contactEye(contact.left, base.left),
         history: String(contact.history ?? ''), medical: String(contact.medical ?? ''),
         allergy: String(contact.allergy ?? ''), reason: String(contact.reason ?? ''),
         evaluation: String(contact.evaluation ?? ''), test: String(contact.test ?? ''),
@@ -1000,26 +1021,38 @@ function opticalLensPayload(details: LensDetails): Record<string, unknown> {
   return {
     lineNumber: 1,
     prescriptionVersionId: null,
+    issuedOn: details.issuedOn ? `${details.issuedOn}T00:00:00Z` : null,
+    issuedByDoctorId: details.issuedByDoctorId ?? 0,
     right: { ...opticalEyePayload(details.right as unknown as Record<string, string>), pd: asNumber(details.right.pdNear) },
     left: { ...opticalEyePayload(details.left as unknown as Record<string, string>), pd: asNumber(details.left.pdNear) },
     rightStyle: details.right.style, leftStyle: details.left.style,
     type: details.type, hardening: details.hardening, material: details.material,
     coating: details.coating, tint: details.tint, others: details.others,
     hardCoat: details.hardCoat, arCoat: details.arCoat, uv: details.uv,
-    issuedOn: details.issuedOn, issuedByDoctor: details.issuedByDoctor,
   }
 }
 
 function opticalContactPayload(details: ContactDetails): Record<string, unknown> {
+  const eyePayload = (side: 'right' | 'left') => ({
+    sphere: asNumber(details[side].sphere),
+    cylinder: asNumber(details[side].cylinder),
+    axis: asNumber(details[side].axis),
+    kReadingV: asNumber(details[side].kReadingV),
+    kReadingH: asNumber(details[side].kReadingH),
+    palp: asNumber(details[side].palp),
+    corn: asNumber(details[side].corn),
+    pupil: asNumber(details[side].pupil),
+  })
   return {
     lineNumber: 1,
     prescriptionVersionId: null,
-    right: opticalEyePayload(details.right as unknown as Record<string, string>),
-    left: opticalEyePayload(details.left as unknown as Record<string, string>),
+    issuedOn: details.issuedOn ? `${details.issuedOn}T00:00:00Z` : null,
+    issuedByDoctorId: details.issuedByDoctorId ?? 0,
+    right: eyePayload('right'),
+    left: eyePayload('left'),
     history: details.history, medical: details.medical, allergy: details.allergy,
     reason: details.reason, evaluation: details.evaluation, test: details.test,
     specialInstruction: details.specialInstruction,
-    issuedOn: details.issuedOn, issuedByDoctor: details.issuedByDoctor,
   }
 }
 
@@ -1222,10 +1255,15 @@ function handleApplyFrame(details: FrameDetails): void {
   notice.value = 'Frame details saved.'
 }
 
-function handleApplyLens(details: LensDetails): void {
+async function handleApplyLens(details: LensDetails): Promise<void> {
   lensDetails.value = applyOpticalDetails(lensDetails.value, details)
   if (editingTxNumber.value) void saveOpticalDetails(editingTxNumber.value)
-  notice.value = 'Lens details saved.'
+  if (await storeCustomerLensPrescription(details))
+    notice.value = 'Lens details saved and customer lens prescription stored.'
+  else if (customer.value)
+    notice.value = 'Lens details saved, but the customer lens prescription could not be stored.'
+  else
+    notice.value = 'Lens details saved. Select a customer to store a reusable prescription.'
 }
 
 function handleApplyContact(details: ContactDetails): void {
@@ -1234,14 +1272,130 @@ function handleApplyContact(details: ContactDetails): void {
   notice.value = 'Contact lens details saved.'
 }
 
-function handleRetrievePrescription(kind: 'lens' | 'contact'): void {
-  notice.value = kind === 'lens'
-    ? 'No customer lens prescription record available.'
+function handleLensRetrieved(found: boolean): void {
+  notice.value = found
+    ? 'Customer lens prescription retrieved.'
+    : 'No customer lens prescription record available.'
+}
+
+function handleContactRetrieved(found: boolean): void {
+  notice.value = found
+    ? 'Customer contact lens prescription retrieved.'
     : 'No customer contact lens prescription record available.'
 }
 
-function handleStorePrescription(): void {
-  notice.value = 'Prescription stored with the order details.'
+async function storeCustomerLensPrescription(details: LensDetails): Promise<boolean> {
+  const customerId = customer.value?.id
+  if (!customerId) return false
+  const numberOrZero = (value: string): number => {
+    const parsed = Number(value)
+    return value.trim() === '' || !Number.isFinite(parsed) ? 0 : parsed
+  }
+  const eyePayload = (side: 'right' | 'left') => ({
+    sphere: numberOrZero(details[side].sphere),
+    cylinder: numberOrZero(details[side].cylinder),
+    axis: numberOrZero(details[side].axis),
+    pdDist: numberOrZero(details[side].pdDist),
+    pdNear: numberOrZero(details[side].pdNear),
+    prism: numberOrZero(details[side].prism),
+    add: numberOrZero(details[side].add),
+    pupil: numberOrZero(details[side].pupil),
+  })
+  const right = eyePayload('right')
+  const left = eyePayload('left')
+  try {
+    const response = await api.request(
+      `/api/v1/customers/${customerId}/prescription-coding?reason=${encodeURIComponent('store lens prescription from order entry')}`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          issuedOn: details.issuedOn ? `${details.issuedOn}T00:00:00Z` : null,
+          issuedByDr: details.issuedByDoctorId ?? 0,
+          rightSphere: right.sphere,
+          rightCylinder: right.cylinder,
+          rightAxis: right.axis,
+          rightPdDist: right.pdDist,
+          rightPdNear: right.pdNear,
+          rightPrism: right.prism,
+          rightAdd: right.add,
+          rightPupil: right.pupil,
+          leftSphere: left.sphere,
+          leftCylinder: left.cylinder,
+          leftAxis: left.axis,
+          leftPdDist: left.pdDist,
+          leftPdNear: left.pdNear,
+          leftPrism: left.prism,
+          leftAdd: left.add,
+          leftPupil: left.pupil,
+        }),
+      },
+    )
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+async function handleStoreLensPrescription(details: LensDetails): Promise<void> {
+  if (await storeCustomerLensPrescription(details))
+    notice.value = 'Customer lens prescription stored.'
+  else
+    notice.value = customer.value
+      ? 'Unable to store the customer lens prescription.'
+      : 'Select a customer before storing a prescription.'
+}
+
+async function handleStoreContactPrescription(details: ContactDetails): Promise<void> {
+  const customerId = customer.value?.id
+  if (!customerId) {
+    notice.value = 'Select a customer before storing a prescription.'
+    return
+  }
+  const numberOrZero = (value: string): number => {
+    const parsed = Number(value)
+    return value.trim() === '' || !Number.isFinite(parsed) ? 0 : parsed
+  }
+  try {
+    const response = await api.request(
+      `/api/v1/customers/${customerId}/prescription-coding/contact?reason=${encodeURIComponent('store contact prescription from order entry')}`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          issuedOn: details.issuedOn ? `${details.issuedOn}T00:00:00Z` : null,
+          issuedByDr: details.issuedByDoctorId ?? 0,
+          rightPower: numberOrZero(details.right.sphere),
+          rightCylinder: numberOrZero(details.right.cylinder),
+          rightAxis: numberOrZero(details.right.axis),
+          rightKReadingV: numberOrZero(details.right.kReadingV),
+          rightKReadingH: numberOrZero(details.right.kReadingH),
+          rightPalp: numberOrZero(details.right.palp),
+          rightCorn: numberOrZero(details.right.corn),
+          rightPupil: numberOrZero(details.right.pupil),
+          leftPower: numberOrZero(details.left.sphere),
+          leftCylinder: numberOrZero(details.left.cylinder),
+          leftAxis: numberOrZero(details.left.axis),
+          leftKReadingV: numberOrZero(details.left.kReadingV),
+          leftKReadingH: numberOrZero(details.left.kReadingH),
+          leftPalp: numberOrZero(details.left.palp),
+          leftCorn: numberOrZero(details.left.corn),
+          leftPupil: numberOrZero(details.left.pupil),
+          history: details.history || null,
+          medical: details.medical || null,
+          allergy: details.allergy || null,
+          reason: details.reason || null,
+          evaluation: details.evaluation || null,
+          test: details.test || null,
+        }),
+      },
+    )
+    notice.value = response.ok
+      ? 'Customer contact lens prescription stored.'
+      : 'Unable to store the customer contact lens prescription.'
+  } catch {
+    notice.value = 'Unable to store the customer contact lens prescription.'
+  }
 }
 
 onMounted(async () => {
@@ -1683,10 +1837,12 @@ onMounted(async () => {
     <SkuLookupDialog v-model="skuLookupOpen" @select="applySku($event, selectedLineIndex ?? undefined)" />
     <PriceWizardDialog v-model="priceWizardOpen" @apply="handlePriceWizard" />
     <FrameDialog v-model="frameOpen" :initial="frameDetails" @apply="handleApplyFrame" />
-    <LensDialog v-model="lensOpen" :initial="lensDetails" @apply="handleApplyLens"
-      @retrieve="handleRetrievePrescription('lens')" @store="handleStorePrescription" />
-    <ContactLensDialog v-model="contactOpen" :initial="contactDetails" @apply="handleApplyContact"
-      @retrieve="handleRetrievePrescription('contact')" @store="handleStorePrescription" />
+    <LensDialog v-model="lensOpen" :initial="lensDetails" :customer-id="customer?.id ?? null"
+      @apply="handleApplyLens" @retrieve="handleLensRetrieved"
+      @store="handleStoreLensPrescription" />
+    <ContactLensDialog v-model="contactOpen" :initial="contactDetails"
+      :customer-id="customer?.id ?? null" @apply="handleApplyContact"
+      @retrieve="handleContactRetrieved" @store="handleStoreContactPrescription" />
     <RemarksDialog v-model="remarksOpen" :customer-id="customer?.id ?? null"
       :customer-name="customer?.fullName ?? 'No customer selected'"
       @saved="notice = 'Customer remarks saved.'" />

@@ -8193,7 +8193,73 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        put: {
+            parameters: {
+                query?: {
+                    reason?: string;
+                };
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LegacyLensPrescriptionInput"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customerId}/prescription-coding/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    reason?: string;
+                };
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LegacyContactPrescriptionInput"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -12411,13 +12477,36 @@ export interface components {
             token: string;
             newPassword: string;
         };
+        ContactEyeValues: {
+            /** Format: double */
+            sphere: null | number | string;
+            /** Format: double */
+            cylinder: null | number | string;
+            /** Format: int32 */
+            axis: null | number | string;
+            /** Format: double */
+            kReadingV: null | number | string;
+            /** Format: double */
+            kReadingH: null | number | string;
+            /** Format: double */
+            palp: null | number | string;
+            /** Format: double */
+            corn: null | number | string;
+            /** Format: double */
+            pupil: null | number | string;
+        };
         ContactDetailDto: {
             /** Format: int32 */
             lineNumber: number | string;
             /** Format: int64 */
             prescriptionVersionId: null | number | string;
-            right: components["schemas"]["OpticalEyeValues"];
-            left: components["schemas"]["OpticalEyeValues"];
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDoctorId: number | string;
+            issuedByDoctor: null | string;
+            right: components["schemas"]["ContactEyeValues"];
+            left: components["schemas"]["ContactEyeValues"];
             history: null | string;
             medical: null | string;
             allergy: null | string;
@@ -12431,8 +12520,12 @@ export interface components {
             lineNumber: number | string;
             /** Format: int64 */
             prescriptionVersionId: null | number | string;
-            right: components["schemas"]["OpticalEyeValues"];
-            left: components["schemas"]["OpticalEyeValues"];
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDoctorId: number | string;
+            right: components["schemas"]["ContactEyeValues"];
+            left: components["schemas"]["ContactEyeValues"];
             history: null | string;
             medical: null | string;
             allergy: null | string;
@@ -13831,6 +13924,11 @@ export interface components {
             lineNumber: number | string;
             /** Format: int64 */
             prescriptionVersionId: null | number | string;
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDoctorId: number | string;
+            issuedByDoctor: null | string;
             right: components["schemas"]["OpticalEyeValues"];
             left: components["schemas"]["OpticalEyeValues"];
             rightStyle: null | string;
@@ -13850,6 +13948,10 @@ export interface components {
             lineNumber: number | string;
             /** Format: int64 */
             prescriptionVersionId: null | number | string;
+            /** Format: date-time */
+            issuedOn: null | string;
+            /** Format: int32 */
+            issuedByDoctorId: number | string;
             right: components["schemas"]["OpticalEyeValues"];
             left: components["schemas"]["OpticalEyeValues"];
             rightStyle: null | string;

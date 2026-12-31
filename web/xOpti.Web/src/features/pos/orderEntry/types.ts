@@ -114,6 +114,7 @@ export interface EyePrescription {
 
 export interface LensDetails {
   issuedOn: string
+  issuedByDoctorId: number | null
   issuedByDoctor: string
   right: EyePrescription
   left: EyePrescription
@@ -130,6 +131,7 @@ export interface LensDetails {
 
 export interface ContactDetails {
   issuedOn: string
+  issuedByDoctorId: number | null
   issuedByDoctor: string
   right: EyePrescription
   left: EyePrescription

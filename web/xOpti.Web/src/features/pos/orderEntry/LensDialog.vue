@@ -8,17 +8,19 @@ import type { LensDetails } from './types'
 const props = defineProps<{
   modelValue: boolean
   initial: LensDetails | null
+  customerId: number | null
 }>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   apply: [details: LensDetails]
-  retrieve: []
+  retrieve: [found: boolean]
   store: [details: LensDetails]
 }>()
 
 const drag = useDialogDrag()
 const loaded = ref(false)
 const dateMenu = ref(false)
+const actionError = ref<string | null>(null)
 const form = reactive<LensDetails>(emptyLens())
 const sides = ['right', 'left'] as const
 const rxColumns = ['Sphere', 'Cylinder', 'Axis', 'PD Dist', 'PD Near', 'Prism', 'Add']
@@ -33,6 +35,7 @@ const noteColumns = [
 const noteFields = ['style', 'segHeight', 'oc', 'base', 'vd'] as const
 
 const doctorOptions = ref<string[]>([])
+const doctorIdsByName = new Map<string, number>()
 const typeOptions = ref<string[]>([])
 const coatingOptions = ref<string[]>([])
 const hardeningOptions = ['Standard', 'Hard Coat', 'AR Coat', 'UV', 'Anti-Scratch']
@@ -52,12 +55,35 @@ async function loadReference(kind: 'Doctor' | 'Category' | 'Add', target: Return
   }
 }
 
+async function loadDoctors(): Promise<void> {
+  try {
+    const page = await unwrap(await api.client.GET('/api/v1/admin/reference/{kind}', {
+      params: { path: { kind: 'Doctor' }, query: { pageSize: 100 } },
+    }))
+    const doctors = page.items as Array<{ key: string; name: string }>
+    doctorIdsByName.clear()
+    for (const doctor of doctors) {
+      const id = Number(doctor.key)
+      if (doctor.name && Number.isInteger(id) && id > 0) doctorIdsByName.set(doctor.name, id)
+    }
+    doctorOptions.value = doctors.map((doctor) => doctor.name).filter(Boolean)
+  } catch {
+    doctorOptions.value = []
+    doctorIdsByName.clear()
+  }
+}
+
 async function loadOptions(): Promise<void> {
   await Promise.all([
-    loadReference('Doctor', doctorOptions),
+    loadDoctors(),
     loadReference('Category', typeOptions),
     loadReference('Add', coatingOptions),
   ])
+}
+
+function updateDoctor(name: string | null): void {
+  form.issuedByDoctor = name ?? ''
+  form.issuedByDoctorId = name ? doctorIdsByName.get(name) ?? null : null
 }
 
 function selectIssuedOn(value: unknown): void {
@@ -102,6 +128,47 @@ function store(): void {
   emit('store', JSON.parse(JSON.stringify(form)) as LensDetails)
 }
 
+async function retrieve(): Promise<void> {
+  actionError.value = null
+  if (!props.customerId) {
+    actionError.value = 'Select a customer before retrieving a prescription.'
+    return
+  }
+  try {
+    const coding = await unwrap(await api.client.GET(
+      '/api/v1/customers/{customerId}/prescription-coding',
+      { params: { path: { customerId: props.customerId } } },
+    )) as { lens?: Record<string, unknown> | null }
+    const lens = coding.lens
+    if (!lens) {
+      emit('retrieve', false)
+      return
+    }
+
+    const text = (value: unknown): string => value == null ? '' : String(value)
+    const numberText = (value: unknown): string => value == null ? '' : String(value)
+    form.issuedOn = typeof lens.issuedOn === 'string'
+      ? lens.issuedOn.slice(0, 10)
+      : form.issuedOn
+    form.issuedByDoctorId = Number(lens.issuedByDr ?? 0) || null
+    form.issuedByDoctor = text(lens.prescriberName)
+    for (const [side, prefix] of [['right', 'right'], ['left', 'left']] as const) {
+      const eye = form[side]
+      eye.sphere = numberText(lens[`${prefix}Sphere`])
+      eye.cylinder = numberText(lens[`${prefix}Cylinder`])
+      eye.axis = numberText(lens[`${prefix}Axis`])
+      eye.pdDist = numberText(lens[`${prefix}PdDist`])
+      eye.pdNear = numberText(lens[`${prefix}PdNear`])
+      eye.prism = numberText(lens[`${prefix}Prism`])
+      eye.add = numberText(lens[`${prefix}Add`])
+      eye.pupil = numberText(lens[`${prefix}Pupil`])
+    }
+    emit('retrieve', true)
+  } catch {
+    actionError.value = 'Unable to retrieve the customer lens prescription.'
+  }
+}
+
 onMounted(() => {
   void loadOptions()
 })
@@ -122,6 +189,9 @@ onMounted(() => {
       </v-card-title>
       <v-card-text class="lens-body">
         <div class="lens-content">
+          <v-alert v-if="actionError" type="error" density="compact" class="mb-2">
+            {{ actionError }}
+          </v-alert>
           <v-card variant="outlined" class="pa-3">
             <div class="text-caption text-medium-emphasis mb-2">Prescription</div>
             <div class="d-flex align-center ga-3 mb-2">
@@ -137,7 +207,8 @@ onMounted(() => {
               <v-select v-model="form.issuedByDoctor"
                 :items="withCurrent(doctorOptions, form.issuedByDoctor)"
                 label="Issued by Doctor" density="compact" hide-details class="lens-doctor"
-                :disabled="!loaded" data-testid="lens-doctor" />
+                :disabled="!loaded" data-testid="lens-doctor"
+                @update:model-value="updateDoctor" />
             </div>
             <div class="lens-rx-row">
               <span class="lens-eye-label" />
@@ -211,7 +282,7 @@ onMounted(() => {
           <v-btn variant="tonal" :disabled="!loaded" data-testid="lens-cancel"
             @click="close">Cancel</v-btn>
           <v-btn variant="tonal" :disabled="!loaded" data-testid="lens-retrieve"
-            @click="emit('retrieve')">Retrieve</v-btn>
+            @click="retrieve">Retrieve</v-btn>
           <v-btn variant="tonal" :disabled="!loaded" data-testid="lens-store"
             @click="store">Store</v-btn>
         </div>
