@@ -1674,7 +1674,7 @@ onMounted(async () => {
                 :data-testid="`order-line-fixed-${index}`" @click="selectedLineIndex = index">
                 <td>
                   <v-checkbox :model-value="selectedLineIndexes.includes(index)"
-                    density="compact" hide-details
+                    density="compact" hide-details class="xs-checkbox"
                     :aria-label="`Select line ${index + 1}`"
                     :data-testid="`order-line-${index}-select`"
                     @click.stop="toggleLineSelection(index)" />
@@ -2024,6 +2024,22 @@ onMounted(async () => {
   background: rgba(255, 235, 59, 0.3);
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 3px;
+}
+
+.xs-checkbox {
+  /* Shrinks the clickable ripple circle (default is ~40px, compact is ~28px) */
+  --v-selection-control-size: 20px;
+}
+
+.xs-checkbox :deep(.v-icon) {
+  /* Shrinks the actual square checkbox icon (default is 24px) */
+  font-size: 16px;
+}
+
+.xs-checkbox :deep(.v-label) {
+  /* Optional: scale down label text to match */
+  font-size: 0.85rem;
+  padding-inline-start: 4px;
 }
 
 </style>
