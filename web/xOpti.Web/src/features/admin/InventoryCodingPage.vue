@@ -670,6 +670,17 @@ async function retire(): Promise<void> {
 </template>
 
 <style scoped>
+[data-testid="inventory-coding-dialog"] :deep(input[type="number"]) {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+[data-testid="inventory-coding-dialog"] :deep(input[type="number"]::-webkit-inner-spin-button),
+[data-testid="inventory-coding-dialog"] :deep(input[type="number"]::-webkit-outer-spin-button) {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .inventory-remarks :deep(.v-field) {
   height: 134px;
 }
