@@ -1821,6 +1821,7 @@ onMounted(async () => {
                     </td>
                     <td>
                       <v-text-field v-model.number="row.tender" type="number" density="compact"
+                        class="tender-amount-no-spin"
                         hide-details variant="plain" :readonly="!canEditTender"
                         :data-testid="`tender-line-${index}-tender`" @change="recalcTender(index)" />
                     </td>
@@ -1976,6 +1977,17 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.tender-amount-no-spin :deep(input[type="number"]) {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.tender-amount-no-spin :deep(input[type="number"]::-webkit-inner-spin-button),
+.tender-amount-no-spin :deep(input[type="number"]::-webkit-outer-spin-button) {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .order-ribbon {
   display: flex;
   flex-wrap: wrap;

@@ -1534,6 +1534,8 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await wrapper.get('[data-testid="tender-line-0-type"] input').setValue('Visa')
     await flushPromises()
     expect(wrapper.find('[data-testid="tender-line-0-exchange"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="tender-line-0-tender"]').classes())
+      .toContain('tender-amount-no-spin')
     await wrapper.get('[data-testid="tender-line-0-tender"] input').setValue('100')
     await wrapper.get('[data-testid="tender-line-0-exchange"] input').setValue('1.2')
     await flushPromises()
