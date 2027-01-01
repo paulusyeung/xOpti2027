@@ -541,13 +541,13 @@ public static class Endpoints
             string? search, string? cursor, int? pageSize, int? page,
             string? sortBy, string? sortDirection,
             string? departmentCode, string? classCode, string? categoryCode,
-            string? supplierCode, string? brandCode, string? model,
+            string? supplierCode, string? brandCode, string? model, string? size,
             IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
                 new ListCatalogueQuery(search, cursor, pageSize ?? 50, page, sortBy, sortDirection,
-                    departmentCode, classCode, categoryCode, supplierCode, brandCode, model),
+                    departmentCode, classCode, categoryCode, supplierCode, brandCode, model, size),
                 cancellationToken);
             return Results.Json(result);
         })
@@ -3736,11 +3736,13 @@ public static class Endpoints
 
         v1.MapGet("/sales/items", async (
             string? search, int? limit, string? supplierCode, string? brandCode,
+            string? model, string? size,
             IRequestDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var result = await dispatcher.DispatchAsync(
-                new SearchPosItemsQuery(search, limit ?? 20, supplierCode, brandCode), cancellationToken);
+                new SearchPosItemsQuery(search, limit ?? 20, supplierCode, brandCode, model, size),
+                cancellationToken);
             return Results.Json(result);
         })
         .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")

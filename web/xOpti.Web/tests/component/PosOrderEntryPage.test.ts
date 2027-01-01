@@ -524,6 +524,7 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     await flushPromises()
     expect(dialogOpen('sku-info-dialog')).toBe(true)
     expect(dialogElement('sku-info-dialog')?.textContent).toContain('SKU 99000001')
+    expect(dialogElement('sku-info-dialog')?.querySelectorAll('input[type="number"]')).toHaveLength(0)
     ;(dialogElement('sku-info-close') as HTMLElement).click()
     await flushPromises()
 
@@ -569,6 +570,39 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     expect(calls.some((call) =>
       call.url.includes('/api/v1/admin/skus?') && call.url.includes('supplierCode=CARTIA'))).toBe(true)
     expect(dialogElement('sku-lookup-row-99000002')?.textContent).toContain('CARTIA')
+    wrapper.unmount()
+  })
+
+  it('hides Color for All Category and filters Frame Eye Size exactly', async () => {
+    const sizeFour = { ...catalogueSku, sku: '99000004', model: 'SMALL-4', size: '4' }
+    const sizeFortyFour = { ...catalogueSku, sku: '99000044', model: 'LARGE-44', size: '44' }
+    const { calls } = stubApi((call) =>
+      call.method === 'GET' && call.url.includes('/api/v1/admin/skus?')
+        ? json({ items: [sizeFour, sizeFortyFour], totalCount: 2 })
+        : undefined)
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/', pinia: loggedInClerkPinia() })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="mini-lookup-sku"]').trigger('click')
+    await flushPromises()
+
+    dialogElement('sku-group-all')?.querySelector('input')?.click()
+    await flushPromises()
+    expect(dialogElement('sku-criteria-1')).toBeNull()
+
+    dialogElement('sku-group-frame')?.querySelector('input')?.click()
+    await flushPromises()
+    await dialogField('sku-criteria-1').setValue('4')
+    ;(dialogElement('sku-lookup-find') as HTMLElement).click()
+    await flushPromises()
+
+    const lookup = calls.find((call) =>
+      call.method === 'GET' && call.url.includes('/api/v1/admin/skus?')
+      && call.url.includes('size=4'))
+    expect(lookup).toBeDefined()
+    expect(document.body.querySelectorAll('[data-testid^="sku-lookup-row-"]')).toHaveLength(1)
+    expect(dialogElement('sku-lookup-row-99000004')).not.toBeNull()
+    expect(dialogElement('sku-lookup-row-99000044')).toBeNull()
     wrapper.unmount()
   })
 

@@ -31,7 +31,8 @@ public sealed record CustomerLookupDto(int Id, string? FullName, string? VipCode
 
 public sealed record SalesItemLookupDto(
     string Sku, string? Name, decimal? RetailPrice, string? TaxCode, int QtyOnHand,
-    string? SupplierCode, string? SupplierName, string? BrandCode, string? BrandDescription);
+    string? SupplierCode, string? SupplierName, string? BrandCode, string? BrandDescription,
+    string? Model = null, string? Size = null);
 
 public sealed record PosLookupOptionDto(string Code, string Name);
 
@@ -90,7 +91,8 @@ public interface IOrderStore
         string? search, int limit, CancellationToken ct);
     Task<IReadOnlyList<PosStaffOptionDto>> StaffOptionsAsync(CancellationToken ct);
     Task<IReadOnlyList<SalesItemLookupDto>> SearchItemsAsync(
-        string? search, int limit, string? supplierCode, string? brandCode, CancellationToken ct);
+        string? search, int limit, string? supplierCode, string? brandCode, CancellationToken ct,
+        string? model = null, string? size = null);
     Task<PosItemFilterOptionsDto> ItemFilterOptionsAsync(CancellationToken ct);
     Task<IReadOnlyList<string>> MissingSkusAsync(IEnumerable<string> skus, CancellationToken ct);
     Task<IReadOnlyDictionary<string, decimal?>> RetailPricesAsync(
@@ -547,7 +549,8 @@ public sealed class SearchPosCustomersHandler(IOrderStore store)
 }
 
 public sealed record SearchPosItemsQuery(
-    string? Search, int Limit, string? SupplierCode, string? BrandCode)
+    string? Search, int Limit, string? SupplierCode, string? BrandCode,
+    string? Model = null, string? Size = null)
     : IQuery<IReadOnlyList<SalesItemLookupDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.SalesOrderCreate };
@@ -559,7 +562,7 @@ public sealed class SearchPosItemsHandler(IOrderStore store)
     public Task<IReadOnlyList<SalesItemLookupDto>> Handle(
         SearchPosItemsQuery request, CancellationToken ct) =>
         store.SearchItemsAsync(request.Search, Math.Clamp(request.Limit, 1, 50),
-            request.SupplierCode, request.BrandCode, ct);
+            request.SupplierCode, request.BrandCode, ct, request.Model, request.Size);
 }
 
 public sealed record GetPosItemFilterOptionsQuery : IQuery<PosItemFilterOptionsDto>, IHasPermissions

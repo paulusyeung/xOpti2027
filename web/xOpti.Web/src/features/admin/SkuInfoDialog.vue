@@ -236,12 +236,12 @@ watch([visible, () => props.sku], ([open, sku]) => {
                 <v-text-field readonly v-model="form.size" label="Size" />
               </v-col>
               <v-col cols="12" md="4">
-                <v-text-field readonly v-model.number="form.bridge" label="Bridge" type="number" />
-                <v-text-field readonly v-model.number="form.temple" label="Temple" type="number" />
-                <v-text-field readonly v-model.number="form.sphere" label="Sphere" type="number" step="0.01" />
-                <v-text-field readonly v-model.number="form.cylinder" label="Cylinder" type="number" step="0.01" />
-                <v-text-field readonly v-model.number="form.diameter" label="Diameter" type="number" step="0.01" />
-                <v-text-field readonly v-model.number="form.baseCurve" label="Base Curve" type="number" step="0.01" />
+                <v-text-field readonly v-model.number="form.bridge" label="Bridge" type="text" />
+                <v-text-field readonly v-model.number="form.temple" label="Temple" type="text" />
+                <v-text-field readonly v-model.number="form.sphere" label="Sphere" type="text" />
+                <v-text-field readonly v-model.number="form.cylinder" label="Cylinder" type="text" />
+                <v-text-field readonly v-model.number="form.diameter" label="Diameter" type="text" />
+                <v-text-field readonly v-model.number="form.baseCurve" label="Base Curve" type="text" />
                 <v-textarea readonly v-model="form.remarks" label="Remarks" rows="3" data-testid="sku-info-remarks" />
               </v-col>
             </v-row>
@@ -250,11 +250,11 @@ watch([visible, () => props.sku], ([open, sku]) => {
           <v-window-item value="summary">
             <v-row dense>
               <v-col cols="12" md="3">
-                <v-text-field readonly v-model.number="form.retailPrice" label="Retail Price" type="number" step="0.01" />
-                <v-text-field readonly v-model.number="form.retailMarkdownAmount" label="Markdown ($)" type="number" step="0.01" />
-                <v-text-field readonly v-model.number="form.leastSellingPrice" label="Least Selling Price" type="number" step="0.01" />
-                <v-text-field readonly v-model.number="form.reorderLevel" label="Reorder Level" type="number" />
-                <v-text-field readonly v-model.number="form.reorderQty" label="Reorder Qty" type="number" />
+                <v-text-field readonly v-model.number="form.retailPrice" label="Retail Price" type="text" />
+                <v-text-field readonly v-model.number="form.retailMarkdownAmount" label="Markdown ($)" type="text" />
+                <v-text-field readonly v-model.number="form.leastSellingPrice" label="Least Selling Price" type="text" />
+                <v-text-field readonly v-model.number="form.reorderLevel" label="Reorder Level" type="text" />
+                <v-text-field readonly v-model.number="form.reorderQty" label="Reorder Qty" type="text" />
               </v-col>
               <v-col cols="12" md="3">
                 <v-text-field readonly :model-value="String(form.qtyOnHand)" label="Onhand" />

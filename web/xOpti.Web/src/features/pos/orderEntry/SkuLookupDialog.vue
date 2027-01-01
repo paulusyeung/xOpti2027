@@ -46,7 +46,7 @@ const criteriaLabels = computed(() => {
     case 'Frame': return ['Model', 'Eye Size', '', '']
     case 'Lens': return ['Len Style', 'Cylinder', 'Sphere', 'Base Curve']
     case 'Contact Lens': return ['Len Style', 'Cylinder', 'Sphere', 'Base Curve']
-    default: return ['Model', 'Color', '', '']
+    default: return ['Model', '', '', '']
   }
 })
 
@@ -84,16 +84,32 @@ function showSkuInfo(sku: string): void {
 function matchesCriteria(row: CatalogueSku): boolean {
   if (supplier.value && row.supplierCode !== supplier.value) return false
   if (brand.value && row.brandCode !== brand.value) return false
-  const terms = criteria.value.map((value) => value.trim().toLowerCase()).filter(Boolean)
-  const haystack = [
-    row.model, row.color, row.size, row.cylinder, row.sphere, row.baseCurve,
-  ].filter((value) => value !== null && value !== undefined).map(String).join(' ').toLowerCase()
-  return terms.every((term) => haystack.includes(term))
+  const model = criteria.value[0]?.trim().toLowerCase() ?? ''
+  if (model && !String(row.model ?? '').toLowerCase().includes(model)) return false
+  const exact = (value: string | number | null | undefined, criterion: string): boolean =>
+    !criterion.trim() || String(value ?? '').trim() === criterion.trim()
+  switch (group.value) {
+    case 'Frame':
+      return exact(row.size, criteria.value[1] ?? '')
+    case 'Lens':
+    case 'Contact Lens':
+      return exact(row.cylinder, criteria.value[1] ?? '')
+        && exact(row.sphere, criteria.value[2] ?? '')
+        && exact(row.baseCurve, criteria.value[3] ?? '')
+    default:
+      return true
+  }
 }
 
-function searchTerm(): string {
-  const terms = criteria.value.map((value) => value.trim()).filter(Boolean)
-  return terms[0] ?? ''
+function modelFilter(): string | undefined {
+  const model = criteria.value[0]?.trim()
+  return model || undefined
+}
+
+function frameSizeFilter(): string | undefined {
+  if (group.value !== 'Frame') return undefined
+  const size = criteria.value[1]?.trim()
+  return size || undefined
 }
 
 function sortOptions(options: SkuFilterOption[]): SkuFilterOption[] {
@@ -148,9 +164,10 @@ async function fetchPage(targetPage: number): Promise<void> {
       params: { query: {
         page: targetPage,
         pageSize: pageSize.value,
-        ...(searchTerm() ? { search: searchTerm() } : {}),
         ...(supplier.value ? { supplierCode: supplier.value } : {}),
         ...(brand.value ? { brandCode: brand.value } : {}),
+        ...(modelFilter() ? { model: modelFilter() } : {}),
+        ...(frameSizeFilter() ? { size: frameSizeFilter() } : {}),
       } },
     }))
     const rows = Array.isArray(response)
@@ -170,19 +187,23 @@ async function fetchPage(targetPage: number): Promise<void> {
     try {
       const items = await unwrap(await api.client.GET('/api/v1/sales/items', {
         params: { query: {
-          search: searchTerm() || undefined,
           limit: pageSize.value,
           ...(supplier.value ? { supplierCode: supplier.value } : {}),
           ...(brand.value ? { brandCode: brand.value } : {}),
+          ...(modelFilter() ? { model: modelFilter() } : {}),
+          ...(frameSizeFilter() ? { size: frameSizeFilter() } : {}),
         } },
       })) as Array<{
         sku: string; name: string | null; retailPrice: number | null; taxCode: string | null;
         qtyOnHand: number; supplierCode?: string | null; supplierName?: string | null;
         brandCode?: string | null; brandDescription?: string | null;
+        model?: string | null; size?: string | null;
       }>
       lookupRows.value = items.map((item) => ({
         sku: item.sku,
         name: item.name,
+        model: item.model,
+        size: item.size,
         qtyOnHand: item.qtyOnHand,
         retailPrice: item.retailPrice,
         taxCode: item.taxCode,

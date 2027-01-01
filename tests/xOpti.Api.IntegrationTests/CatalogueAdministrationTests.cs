@@ -344,9 +344,20 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
             sku, name = "Test SKU", departmentCode = "AC", classCode = "CL", categoryCode = "01",
             supplierCode = "S001", brandCode = "B001", materialCode = "ZY",
             lotTracked = false, retailPriceFlag = true, wholesalePriceFlag = true, reason = "name test",
-            model = "Filter Model",
+            model = "Filter Model", size = "4",
         });
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+
+        var otherSku = "7" + Guid.NewGuid().ToString("N")[..8];
+        var otherCreate = await manager.PostAsync("/api/v1/admin/skus", new
+        {
+            sku = otherSku, name = "Other Test SKU",
+            departmentCode = "AC", classCode = "CL", categoryCode = "01",
+            supplierCode = "S001", brandCode = "B001", materialCode = "ZY",
+            lotTracked = false, retailPriceFlag = true, wholesalePriceFlag = true,
+            reason = "eye size filter test", model = "Filter Model", size = "44",
+        });
+        Assert.Equal(HttpStatusCode.Created, otherCreate.StatusCode);
 
         var filtered = await manager.GetAsync(
             $"/api/v1/admin/skus?page=1&pageSize=10&departmentCode=AC&classCode=CL" +
@@ -356,6 +367,16 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
         {
             var filteredItems = filteredBody.RootElement.GetProperty("items").EnumerateArray().ToArray();
             Assert.Contains(filteredItems, item => item.GetProperty("sku").GetString() == sku);
+        }
+
+        var sizeFiltered = await manager.GetAsync("/api/v1/admin/skus?page=1&pageSize=10&size=4");
+        Assert.Equal(HttpStatusCode.OK, sizeFiltered.StatusCode);
+        using (var sizeBody = JsonDocument.Parse(await sizeFiltered.Content.ReadAsStringAsync()))
+        {
+            var sizeItems = sizeBody.RootElement.GetProperty("items").EnumerateArray().ToArray();
+            var matched = Assert.Single(sizeItems, item => item.GetProperty("sku").GetString() == sku);
+            Assert.Equal("4", matched.GetProperty("size").GetString());
+            Assert.DoesNotContain(sizeItems, item => item.GetProperty("sku").GetString() == otherSku);
         }
 
         var detail = await BodyAsync(await manager.GetAsync($"/api/v1/admin/skus/{sku}"));

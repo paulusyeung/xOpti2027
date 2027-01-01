@@ -1045,6 +1045,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9847,6 +9854,20 @@
           },
           {
             "name": "brandCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
             "in": "query",
             "schema": {
               "type": "string"
@@ -27694,6 +27715,18 @@
             ]
           },
           "brandDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
             "type": [
               "null",
               "string"

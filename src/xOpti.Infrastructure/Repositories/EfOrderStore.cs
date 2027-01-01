@@ -51,13 +51,21 @@ public sealed class EfOrderStore(
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<SalesItemLookupDto>> SearchItemsAsync(
-        string? search, int limit, string? supplierCode, string? brandCode, CancellationToken ct)
+        string? search, int limit, string? supplierCode, string? brandCode, CancellationToken ct,
+        string? model = null, string? size = null)
     {
         var query = context.InventoryItems.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(supplierCode))
             query = query.Where(row => row.SupplierCode == supplierCode);
         if (!string.IsNullOrWhiteSpace(brandCode))
             query = query.Where(row => row.BrandCode == brandCode);
+        if (!string.IsNullOrWhiteSpace(model))
+        {
+            var modelTerm = $"%{model.Trim()}%";
+            query = query.Where(row => EF.Functions.ILike(row.Model ?? string.Empty, modelTerm));
+        }
+        if (!string.IsNullOrWhiteSpace(size))
+            query = query.Where(row => row.Size == size.Trim());
         var term = search?.Trim() ?? string.Empty;
         if (term.Length > 0)
         {
@@ -82,7 +90,9 @@ public sealed class EfOrderStore(
                     .Select(supplier => supplier.SupplierName).FirstOrDefault(),
                 row.BrandCode,
                 context.Brands.Where(brand => brand.BrandCode == row.BrandCode)
-                    .Select(brand => brand.BrandDescription).FirstOrDefault()))
+                    .Select(brand => brand.BrandDescription).FirstOrDefault(),
+                row.Model,
+                row.Size))
             .ToListAsync(ct);
     }
 

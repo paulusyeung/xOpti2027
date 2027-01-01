@@ -56,7 +56,8 @@ public interface ICatalogueStore
         string? search, string? afterSku, int limit, int? page, string? sortBy,
         string? sortDirection, CancellationToken ct,
         string? departmentCode = null, string? classCode = null, string? categoryCode = null,
-        string? supplierCode = null, string? brandCode = null, string? model = null);
+        string? supplierCode = null, string? brandCode = null, string? model = null,
+        string? size = null);
     Task<bool> SkuExistsAsync(string sku, CancellationToken ct);
     Task<bool> CategoryExistsAsync(string department, string @class, string category, CancellationToken ct);
     Task<bool> SupplierExistsAsync(string code, CancellationToken ct);
@@ -103,7 +104,8 @@ public sealed record ListCatalogueQuery(
     string? Search, string? Cursor, int PageSize,
     int? Page = null, string? SortBy = null, string? SortDirection = null,
     string? DepartmentCode = null, string? ClassCode = null, string? CategoryCode = null,
-    string? SupplierCode = null, string? BrandCode = null, string? Model = null)
+    string? SupplierCode = null, string? BrandCode = null, string? Model = null,
+    string? Size = null)
     : IQuery<PagedResult<CatalogueItemDto>>, IHasPermissions
 {
     public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
@@ -119,7 +121,7 @@ public sealed class ListCatalogueHandler(ICatalogueStore store)
             request.Search, request.AfterSku, request.PageSize, request.Page,
             request.SortBy, request.SortDirection, ct,
             request.DepartmentCode, request.ClassCode, request.CategoryCode,
-            request.SupplierCode, request.BrandCode, request.Model);
+            request.SupplierCode, request.BrandCode, request.Model, request.Size);
         var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
         return new PagedResult<CatalogueItemDto>(page,
             hasMore ? KeysetCursor.Encode(page[^1].Sku) : null, total);

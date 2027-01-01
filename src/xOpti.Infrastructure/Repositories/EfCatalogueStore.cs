@@ -24,7 +24,8 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
         string? search, string? afterSku, int limit, int? page, string? sortBy,
         string? sortDirection, CancellationToken ct,
         string? departmentCode = null, string? classCode = null, string? categoryCode = null,
-        string? supplierCode = null, string? brandCode = null, string? model = null)
+        string? supplierCode = null, string? brandCode = null, string? model = null,
+        string? size = null)
     {
         var retired = context.EntityRetirements
             .Where(row => row.EntityType == "Inventory")
@@ -46,6 +47,8 @@ public sealed class EfCatalogueStore(XOptiDbContext context) : ICatalogueStore
             var modelTerm = $"%{model.Trim()}%";
             query = query.Where(row => EF.Functions.ILike(row.Model ?? string.Empty, modelTerm));
         }
+        if (!string.IsNullOrWhiteSpace(size))
+            query = query.Where(row => row.Size == size.Trim());
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = $"%{search.Trim()}%";

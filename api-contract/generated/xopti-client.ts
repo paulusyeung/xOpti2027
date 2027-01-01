@@ -1034,6 +1034,7 @@ export interface paths {
                     supplierCode?: string;
                     brandCode?: string;
                     model?: string;
+                    size?: string;
                 };
                 header?: never;
                 path?: never;
@@ -9832,6 +9833,8 @@ export interface paths {
                     limit?: number | string;
                     supplierCode?: string;
                     brandCode?: string;
+                    model?: string;
+                    size?: string;
                 };
                 header?: never;
                 path?: never;
@@ -15358,6 +15361,8 @@ export interface components {
             supplierName: null | string;
             brandCode: null | string;
             brandDescription: null | string;
+            model?: null | string;
+            size?: null | string;
         };
         SalesReportDto: {
             /** Format: date */
