@@ -376,7 +376,6 @@ function slug(value: string): string {
  */
 export function buildNavTree(
   session: {
-    hasPermission(permission: string): boolean
     hasMenuAccess?(menuKey: string): boolean
   },
   config: RuntimeConfig,
@@ -414,7 +413,6 @@ export function buildNavTree(
 function toNode(
   item: NavItem,
   session: {
-    hasPermission(permission: string): boolean
     hasMenuAccess?(menuKey: string): boolean
   },
   config: RuntimeConfig,
@@ -459,19 +457,15 @@ export function isFeatureEnabled(feature: NavItem['feature'], config: RuntimeCon
   return true
 }
 
-/** A nav entry is shown only when its user holds its permission and its feature is enabled. */
+/** User visibility comes from the editable menu policy; features remain deployment controls. */
 export function isNavItemVisible(
   item: NavItem,
   session: {
-    hasPermission(permission: string): boolean
     hasMenuAccess?(menuKey: string): boolean
   },
   config: RuntimeConfig,
 ): boolean {
   if (!isFeatureEnabled(item.feature, config)) {
-    return false
-  }
-  if (item.permission !== undefined && !session.hasPermission(item.permission)) {
     return false
   }
   if (!item.children?.length && item.to && session.hasMenuAccess
@@ -494,8 +488,8 @@ export function buildMenuAccessTree(): MenuAccessNode[] {
 }
 
 /**
- * A route is allowed when at least one matching menu entry is explicitly enabled.
- * A configured policy denies missing keys; null means there is no policy.
+ * A route is allowed unless a matching menu entry is explicitly denied.
+ * Missing keys are allowed; null means there is no policy.
  * Menu groups derive their access from their leaves.
  */
 export function isMenuAccessAllowedForPath(
@@ -506,16 +500,16 @@ export function isMenuAccessAllowedForPath(
 
   const matches: boolean[] = []
   if (HOME_ITEM.to === path) {
-    matches.push(values[path] === true)
+    matches.push(values[path] !== false)
   }
   const visit = (items: readonly NavItem[]) => {
     for (const item of items) {
       if (item.to === path) {
         if (item.children?.length) {
           const descendantKeys = leafMenuKeys(item.children)
-          matches.push(descendantKeys.some((key) => values[key] === true))
+          matches.push(descendantKeys.some((key) => values[key] !== false))
         } else {
-          matches.push(values[path] === true)
+          matches.push(values[path] !== false)
         }
       }
       if (item.children?.length) visit(item.children)

@@ -103,7 +103,7 @@ public sealed class ReportingTests(ApiPostgresFixture fixture)
         using var clerk = new TestClient(factory);
         await clerk.FetchCsrfTokenAsync();
         await clerk.SignInAsync("clerk", SeedData.Password);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync("/api/v1/reports")).StatusCode);
     }
 
@@ -430,9 +430,9 @@ public sealed class ReportingTests(ApiPostgresFixture fixture)
         using var clerk = new TestClient(factory);
         await clerk.FetchCsrfTokenAsync();
         await clerk.SignInAsync("clerk", SeedData.Password);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync("/api/v1/analytics/views/sales_by_cost")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync($"/api/v1/analytics/saved/{savedId}")).StatusCode);
     }
 }

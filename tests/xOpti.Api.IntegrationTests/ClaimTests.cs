@@ -235,9 +235,9 @@ public sealed class ClaimTests(ApiPostgresFixture fixture)
         using var clerk = new TestClient(factory);
         await clerk.FetchCsrfTokenAsync();
         await clerk.SignInAsync("clerk", SeedData.Password);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync($"/api/v1/claims/{claimId}/receipt")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync(
                 $"/api/v1/claims/rbic?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}")).StatusCode);
 

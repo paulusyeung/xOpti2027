@@ -17,7 +17,7 @@ public sealed class AvailabilityAndMovementTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task AvailabilityAndMovements_ReflectMigratedRows_AndRequireInventoryPermission()
+    public async Task AvailabilityAndMovements_AreNotGatedByPermissionClaims()
     {
         var sku = "5" + Guid.NewGuid().ToString("N")[..8];
         await using (var context = fixture.NewContext())
@@ -67,7 +67,14 @@ public sealed class AvailabilityAndMovementTests(ApiPostgresFixture fixture)
         Assert.Equal(10, movement.GetProperty("qty").GetInt32());
 
         using var clerk = await SignInAsync("clerk");
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await clerk.GetAsync($"/api/v1/inventory/{sku}/availability")).StatusCode);
+        var clerkAvailability = await clerk.GetAsync($"/api/v1/inventory/{sku}/availability");
+        Assert.Equal(HttpStatusCode.OK, clerkAvailability.StatusCode);
+
+        var clerkMovements = await clerk.GetAsync($"/api/v1/inventory/{sku}/movements");
+        Assert.Equal(HttpStatusCode.OK, clerkMovements.StatusCode);
+        using var clerkMovementsBody = JsonDocument.Parse(await clerkMovements.Content.ReadAsStringAsync());
+        var clerkMovement = Assert.Single(clerkMovementsBody.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(43.65m, clerkMovement.GetProperty("amount").GetProperty("amount").GetDecimal());
+        Assert.Equal(4.3650m, clerkMovement.GetProperty("unitAmount").GetProperty("amount").GetDecimal());
     }
 }

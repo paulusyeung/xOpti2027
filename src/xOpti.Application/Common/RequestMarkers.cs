@@ -6,7 +6,7 @@ public interface IRequiresIdempotencyKey
     string? IdempotencyKey { get; }
 }
 
-/// <summary>Requests declaring the permission claims they require.</summary>
+/// <summary>Legacy permission metadata retained for request-contract compatibility.</summary>
 public interface IHasPermissions
 {
     IReadOnlyList<string> RequiredPermissions { get; }

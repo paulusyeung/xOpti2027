@@ -15,7 +15,7 @@ public interface IClock
     DateTimeOffset UtcNow { get; }
 }
 
-/// <summary>The acting user, branch, and resolved permission claims for the current request.</summary>
+/// <summary>The acting user and branch for the current request.</summary>
 public interface ICurrentPrincipal
 {
     string? UserId { get; }

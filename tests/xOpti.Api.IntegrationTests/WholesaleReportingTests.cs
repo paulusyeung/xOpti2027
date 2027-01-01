@@ -130,10 +130,12 @@ public sealed class WholesaleReportingTests(ApiPostgresFixture fixture)
         using var purchasing = new TestClient(factory);
         await purchasing.FetchCsrfTokenAsync();
         await purchasing.SignInAsync("purchasing", SeedData.Password);
-        var denied = await purchasing.GetAsync(
-            $"/api/v1/wholesale/invoices/{invoice}/packing-list?includePrices=true");
-        Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
-        Assert.Contains("price-visibility", await denied.Content.ReadAsStringAsync());
+        var purchasingPacking = await BodyAsync(await purchasing.GetAsync(
+            $"/api/v1/wholesale/invoices/{invoice}/packing-list?includePrices=true"),
+            factory, HttpStatusCode.OK);
+        Assert.True(purchasingPacking.GetProperty("includesPrices").GetBoolean());
+        Assert.Equal(20m, purchasingPacking.GetProperty("lines").EnumerateArray().Single()
+            .GetProperty("unitAmount").GetDecimal());
 
         var print = await manager.PostAsync(
             $"/api/v1/wholesale/invoices/{invoice}/packing-list/prints", new

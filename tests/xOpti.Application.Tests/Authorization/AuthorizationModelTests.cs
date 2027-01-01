@@ -50,7 +50,26 @@ public class PermissionNamesTests
 public class PermissionBehaviorDenialTests
 {
     [Fact]
-    public async Task DeniedDispatch_ProducesAuthorizationError_AndNoSideEffects()
+    public async Task DeclaredPermissionDoesNotBlockReadQueries()
+    {
+        var behavior = new PermissionBehavior<GuardedReadQuery, string>(new FakePrincipal());
+        var executed = false;
+
+        var result = await behavior.Handle(
+            new GuardedReadQuery(),
+            CancellationToken.None,
+            () =>
+            {
+                executed = true;
+                return Task.FromResult("read");
+            });
+
+        Assert.Equal("read", result);
+        Assert.True(executed);
+    }
+
+    [Fact]
+    public async Task DeclaredCommandPermission_DoesNotBlockAuthenticatedDispatch()
     {
         var principal = new FakePrincipal(); // no permissions
         var uow = new FakeUnitOfWork();
@@ -67,12 +86,11 @@ public class PermissionBehaviorDenialTests
         var provider = services.BuildServiceProvider();
         var dispatcher = provider.GetRequiredService<IRequestDispatcher>();
 
-        var error = await Assert.ThrowsAsync<AuthorizationFailedException>(() =>
-            dispatcher.DispatchAsync(new GuardedCommand(PermissionNames.InventoryAdjust)));
+        var result = await dispatcher.DispatchAsync(new GuardedCommand(PermissionNames.InventoryAdjust));
 
-        Assert.Equal("inventory:adjust", error.Permission);
-        Assert.Equal(0, log.GuardedExecuted);
-        Assert.Equal(0, uow.Started);
+        Assert.Equal("guarded", result);
+        Assert.Equal(1, log.GuardedExecuted);
+        Assert.Equal(1, uow.Started);
     }
 
     [Fact]
@@ -96,6 +114,11 @@ public class PermissionBehaviorDenialTests
         Assert.Equal("guarded", result);
         Assert.Equal(1, log.GuardedExecuted);
     }
+}
+
+public sealed record GuardedReadQuery : IQuery<string>, IHasPermissions
+{
+    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
 }
 
 // ---- inventory-shaped fixture DTOs for cost visibility ----

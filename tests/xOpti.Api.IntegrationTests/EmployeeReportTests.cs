@@ -122,7 +122,7 @@ public sealed class EmployeeReportTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task EmployeeListing_RequiresMasterDataPermission()
+    public async Task EmployeeListing_IsAvailableToAuthenticatedStaff()
     {
         using var clerk = new TestClient(new XOptiApiFactory(fixture));
         await clerk.FetchCsrfTokenAsync();
@@ -130,7 +130,7 @@ public sealed class EmployeeReportTests(ApiPostgresFixture fixture)
         Assert.Equal(HttpStatusCode.OK, outcome.Status);
 
         var response = await clerk.GetAsync("/api/v1/admin/reports/employees");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

@@ -288,7 +288,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PagedResult<BranchCodingDto>>();
 
         v1.MapGet("/admin/branches/{code}", async (
@@ -298,7 +298,7 @@ public static class Endpoints
                 new GetBranchCodingQuery(code), cancellationToken);
             return result is null ? Results.NotFound() : Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<BranchCodingDto>()
         .Produces(StatusCodes.Status404NotFound);
 
@@ -311,7 +311,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/admin/branches/{result.BranchCode}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<BranchCodingDto>(StatusCodes.Status201Created);
 
         v1.MapPut("/admin/branches/{code}", async (
@@ -322,7 +322,7 @@ public static class Endpoints
                 code, ToBranchCodingInput(request), request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<BranchCodingDto>();
 
         v1.MapGet("/admin/payment-methods", async (
@@ -334,7 +334,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PagedResult<PaymentCodingDto>>();
 
         v1.MapGet("/admin/payment-methods/{code}", async (
@@ -344,7 +344,7 @@ public static class Endpoints
                 new GetPaymentCodingQuery(code), cancellationToken);
             return result is null ? Results.NotFound() : Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PaymentCodingDto>()
         .Produces(StatusCodes.Status404NotFound);
 
@@ -357,7 +357,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/admin/payment-methods/{result.Code}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PaymentCodingDto>(StatusCodes.Status201Created);
 
         v1.MapPut("/admin/payment-methods/{code}", async (
@@ -368,7 +368,7 @@ public static class Endpoints
                 code, ToPaymentCodingInput(request), request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PaymentCodingDto>();
 
         v1.MapGet("/admin/staff/{id}", async (
@@ -379,7 +379,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetStaffQuery(id), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<StaffAccountDto>();
 
         v1.MapPost("/admin/staff", async (
@@ -392,7 +392,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/admin/staff/{result.Account.Id}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<StaffCredentialsDto>(StatusCodes.Status201Created);
 
         v1.MapPost("/admin/staff/{id}/disable", async (
@@ -404,7 +404,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new DisableStaffCommand(id, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<StaffAccountDto>();
 
         v1.MapPost("/admin/staff/{id}/enable", async (
@@ -416,7 +416,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new EnableStaffCommand(id, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<StaffAccountDto>();
 
         v1.MapPost("/admin/staff/{id}/force-reset", async (
@@ -428,7 +428,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new ForceStaffResetCommand(id, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<StaffCredentialsDto>();
 
         v1.MapPut("/admin/staff/{id}/role", async (
@@ -441,7 +441,7 @@ public static class Endpoints
                 new ChangeStaffRoleCommand(id, request.Role, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<StaffAccountDto>();
 
         v1.MapPut("/admin/staff/{id}/branch", async (
@@ -454,7 +454,7 @@ public static class Endpoints
                 new SetStaffBranchCommand(id, request.BranchCode, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<StaffAccountDto>();
 
         v1.MapPost("/admin/import", async (
@@ -465,7 +465,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<ImportResultDto>();
 
         v1.MapGet("/admin/preferences", async (
@@ -474,7 +474,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetPreferencesQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PreferenceSettingsDto>();
 
         v1.MapPut("/admin/preferences", async (
@@ -492,7 +492,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PreferencesDto>();
 
         v1.MapPut("/admin/preferences/transaction-numbers/{prefix}", async (
@@ -505,7 +505,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<CounterDto>();
 
         v1.MapGet("/inventory/{sku}/valuation", async (
@@ -514,7 +514,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetInventoryValuationQuery(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryValuationDto>();
 
         v1.MapGet("/inventory/{sku}/availability", async (
@@ -523,7 +523,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetSkuAvailabilityQuery(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<SkuAvailabilityDto>();
 
         v1.MapGet("/inventory/{sku}/movements", async (
@@ -534,7 +534,7 @@ public static class Endpoints
                 new ListSkuMovementsQuery(sku, cursor, pageSize ?? 50), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<PagedResult<MovementDto>>();
 
         v1.MapGet("/admin/skus", async (
@@ -551,7 +551,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<PagedResult<CatalogueItemDto>>();
 
         v1.MapPost("/admin/skus/generate", async (
@@ -560,7 +560,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GenerateSkuCommand(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<GeneratedSkuDto>();
 
         v1.MapGet("/admin/skus/{sku}", async (
@@ -569,7 +569,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetSkuQuery(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<CatalogueItemDto>();
 
         v1.MapPost("/admin/skus", async (
@@ -584,7 +584,7 @@ public static class Endpoints
                 request.Remarks, request.ReorderLevel, request.ReorderQty), cancellationToken);
             return Results.Created($"/api/v1/admin/skus/{result.Sku}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<CatalogueItemDto>(StatusCodes.Status201Created);
 
         v1.MapPut("/admin/skus/{sku}", async (
@@ -600,7 +600,7 @@ public static class Endpoints
                 request.Remarks, request.ReorderLevel, request.ReorderQty), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<CatalogueItemDto>();
 
         v1.MapPost("/admin/skus/{sku}/retire", async (
@@ -611,7 +611,7 @@ public static class Endpoints
                 new RetireSkuCommand(sku, request.Reason, request.ConfirmOnHand), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<CatalogueItemDto>();
 
         v1.MapGet("/admin/skus/{sku}/prices", async (
@@ -620,7 +620,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetSkuPricesQuery(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<SkuPricesDto>();
 
         v1.MapPut("/admin/skus/{sku}/prices", async (
@@ -633,7 +633,7 @@ public static class Endpoints
                 request.GradeA, request.GradeB, request.GradeC, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<SkuPricesDto>();
 
         v1.MapPost("/admin/skus/{sku}/barcode", async (
@@ -644,7 +644,7 @@ public static class Endpoints
                 new GenerateBarcodeTagCommand(sku, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<BarcodeTagDto>();
 
         v1.MapGet("/admin/skus/{sku}/barcode", async (
@@ -653,7 +653,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new ReprintBarcodeTagCommand(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<BarcodeTagDto>();
 
         v1.MapGet("/admin/suppliers", async (
@@ -665,7 +665,7 @@ public static class Endpoints
                 new ListSuppliersQuery(search, cursor, pageSize ?? 50, page, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PagedResult<SupplierDto>>();
 
         v1.MapGet("/admin/suppliers/coding-options", async (
@@ -675,7 +675,7 @@ public static class Endpoints
                 new GetSupplierCodingOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<SupplierCodingOptionsDto>();
 
         v1.MapPost("/admin/suppliers", async (
@@ -695,7 +695,7 @@ public static class Endpoints
                 request.TollFreeFax1, request.TollFreeFax2), cancellationToken);
             return Results.Created($"/api/v1/admin/suppliers/{result.SupplierCode}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<SupplierDto>(StatusCodes.Status201Created);
 
         v1.MapGet("/admin/suppliers/{code}", async (
@@ -704,7 +704,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetSupplierQuery(code), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<SupplierDto>();
 
         v1.MapPut("/admin/suppliers/{code}", async (
@@ -716,7 +716,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<SupplierDto>();
 
         v1.MapPost("/admin/suppliers/{code}/retire", async (
@@ -727,7 +727,7 @@ public static class Endpoints
                 new RetireSupplierCommand(code, request.Reason), cancellationToken);
             return Results.NoContent();
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces(StatusCodes.Status204NoContent);
 
         v1.MapGet("/admin/suppliers/{code}/contacts", async (
@@ -736,7 +736,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new ListSupplierContactsQuery(code), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<SupplierContactDto>>();
 
         v1.MapPost("/admin/suppliers/{code}/contacts", async (
@@ -748,7 +748,7 @@ public static class Endpoints
                 request.JobTitle, request.Phone, request.Reason), cancellationToken);
             return Results.Created($"/api/v1/admin/suppliers/{code}/contacts", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<SupplierContactDto>(StatusCodes.Status201Created);
 
         v1.MapGet("/admin/doctors/coding-options", async (
@@ -758,7 +758,7 @@ public static class Endpoints
                 new GetSupplierCodingOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<SupplierCodingOptionsDto>();
 
         v1.MapGet("/admin/doctors", async (
@@ -770,7 +770,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PagedResult<DoctorDto>>();
 
         v1.MapPost("/admin/doctors", async (
@@ -782,7 +782,7 @@ public static class Endpoints
                 request.Fax, request.Emergency), cancellationToken);
             return Results.Created($"/api/v1/admin/doctors/{result.Id}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<DoctorDto>(StatusCodes.Status201Created);
 
         v1.MapGet("/admin/doctors/{id:int}", async (
@@ -791,7 +791,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetDoctorQuery(id), cancellationToken);
             return result is null ? Results.NotFound() : Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<DoctorDto>()
         .Produces(StatusCodes.Status404NotFound);
 
@@ -806,7 +806,7 @@ public static class Endpoints
                 new UpdateDoctorCommand(input, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<DoctorDto>();
 
         v1.MapPost("/admin/branches/{code}/deactivate", async (
@@ -817,7 +817,7 @@ public static class Endpoints
                 new DeactivateBranchCommand(code, request.Reason, request.TargetBranchCode), cancellationToken);
             return Results.Ok(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<bool>();
 
         v1.MapGet("/admin/reference/{kind}", async (
@@ -839,7 +839,7 @@ public static class Endpoints
                     page, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PagedResult<ReferenceItemDto>>();
 
         v1.MapGet("/admin/reference/{kind}/export", async (
@@ -856,7 +856,7 @@ public static class Endpoints
                     kind, search, includeRetired ?? false, sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/customer-reports/options", async (
             IRequestDispatcher dispatcher,
@@ -866,7 +866,7 @@ public static class Endpoints
                 new GetCustomerReportOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerReportOptionsDto>();
 
         v1.MapGet("/admin/customer-reports/{kind}", async (
@@ -888,7 +888,7 @@ public static class Endpoints
                     page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerReportPageDto>();
 
         v1.MapGet("/admin/customer-reports/{kind}/export", async (
@@ -908,7 +908,7 @@ public static class Endpoints
                     sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/insufficient-stock/options", async (
             IRequestDispatcher dispatcher,
@@ -918,7 +918,7 @@ public static class Endpoints
                 new GetInsufficientStockOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InsufficientStockOptionsDto>();
 
         v1.MapGet("/admin/inventory-reports/insufficient-stock", async (
@@ -938,7 +938,7 @@ public static class Endpoints
                     sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InsufficientStockPageDto>();
 
         v1.MapGet("/admin/inventory-reports/insufficient-stock/export", async (
@@ -955,7 +955,7 @@ public static class Endpoints
                     department, @class, category, sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/special-on-hand/export", async (
             bool? includeLocal,
@@ -968,7 +968,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/special-on-hand", async (
             bool? includeLocal,
@@ -981,7 +981,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryOnHandSummaryDto>();
 
         v1.MapGet("/admin/inventory-reports/special-purchase/export", async (
@@ -999,7 +999,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/special-purchase", async (
             DateOnly? dateFrom,
@@ -1016,7 +1016,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryOnHandSummaryDto>();
 
         v1.MapGet("/admin/inventory-reports/restocking/export", async (
@@ -1032,7 +1032,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/restocking", async (
             DateOnly? dateFrom,
@@ -1047,7 +1047,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<RestockingReportDto>();
 
         v1.MapGet("/admin/inventory-reports/sales-by-category/export", async (
@@ -1058,7 +1058,7 @@ public static class Endpoints
                 new ExportSalesByCategoryQuery(), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/sales-by-category", async (
             IRequestDispatcher dispatcher,
@@ -1068,7 +1068,7 @@ public static class Endpoints
                 new GetSalesByCategoryQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<SalesByCategoryDto>();
 
         v1.MapGet("/admin/inventory-reports/on-hand-summary/export", async (
@@ -1080,7 +1080,7 @@ public static class Endpoints
                 new ExportInventoryOnHandSummaryQuery(includeLsp ?? false), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/on-hand-summary", async (
             bool? includeLsp,
@@ -1091,7 +1091,7 @@ public static class Endpoints
                 new GetInventoryOnHandSummaryQuery(includeLsp ?? false), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryOnHandSummaryDto>();
 
         v1.MapGet("/admin/inventory-reports/slow-movement/export", async (
@@ -1106,7 +1106,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/slow-movement", async (
             long? days,
@@ -1123,7 +1123,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<SlowMovementPageDto>();
 
         v1.MapGet("/admin/inventory-reports/stock-adjustment/export", async (
@@ -1139,7 +1139,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/stock-adjustment", async (
             DateOnly? dateFrom,
@@ -1154,7 +1154,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockAdjustmentListingDto>();
 
         v1.MapGet("/admin/inventory-reports/stock-received/export", async (
@@ -1170,7 +1170,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/stock-received", async (
             DateOnly? dateFrom,
@@ -1185,7 +1185,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockReceivedListingDto>();
 
         v1.MapGet("/admin/inventory-reports/stock-received-by-supplier/export", async (
@@ -1203,7 +1203,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/stock-received-by-supplier", async (
             DateOnly? dateFrom,
@@ -1220,7 +1220,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockReceivedBySupplierDto>();
 
         v1.MapGet("/admin/inventory-reports/stock-rejected/export", async (
@@ -1236,7 +1236,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/stock-rejected", async (
             DateOnly? dateFrom,
@@ -1251,7 +1251,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockRejectedListingDto>();
 
         v1.MapGet("/admin/inventory-reports/cost-margin/options", async (
@@ -1262,7 +1262,7 @@ public static class Endpoints
                 new GetCostMarginOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.CostView}")
+        .RequireAuthorization()
         .Produces<InsufficientStockOptionsDto>();
 
         v1.MapGet("/admin/inventory-reports/cost-margin/export", async (
@@ -1279,7 +1279,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.CostView}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/cost-margin", async (
             string? department,
@@ -1298,7 +1298,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.CostView}")
+        .RequireAuthorization()
         .Produces<CostMarginPageDto>();
 
         v1.MapGet("/admin/pos/daily-closing/{reportId}/pdf", async (
@@ -1311,7 +1311,7 @@ public static class Endpoints
                 new GetDailyClosingReportPdfQuery(reportId, date), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces(StatusCodes.Status200OK, contentType: "application/pdf");
 
         v1.MapGet("/admin/inventory-reports/daily-cash-receipts/export", async (
@@ -1327,7 +1327,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/daily-cash-receipts", async (
             DateOnly? dateFrom,
@@ -1342,7 +1342,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<DailyCashReceiptsDto>();
 
         v1.MapGet("/admin/inventory-reports/exceptional-sales/export", async (
@@ -1362,7 +1362,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/exceptional-sales", async (
             DateOnly? dateFrom,
@@ -1381,7 +1381,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ExceptionalSalesDto>();
 
         v1.MapGet("/admin/inventory-reports/invoice-list-by-date/export", async (
@@ -1397,7 +1397,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/invoice-list-by-date", async (
             DateOnly? dateFrom,
@@ -1412,7 +1412,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<InvoiceListByDateDto>();
 
         v1.MapGet("/admin/inventory-reports/invoice-list-by-invoice-no/export", async (
@@ -1428,7 +1428,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/invoice-list-by-invoice-no", async (
             string? txNumberFrom,
@@ -1443,7 +1443,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<InvoiceListByInvoiceNoDto>();
 
         v1.MapGet("/admin/inventory-reports/orders-by-date/export", async (
@@ -1459,7 +1459,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/orders-by-date", async (
             DateOnly? dateFrom,
@@ -1474,7 +1474,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<OrdersByDateDto>();
 
         v1.MapGet("/admin/inventory-reports/orders-by-order-no/export", async (
@@ -1490,7 +1490,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/orders-by-order-no", async (
             string? txNumberFrom,
@@ -1505,7 +1505,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<OrdersByOrderNoDto>();
 
         v1.MapGet("/admin/inventory-reports/outstanding-orders/export", async (
@@ -1521,7 +1521,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/outstanding-orders", async (
             DateOnly? dateFrom,
@@ -1536,7 +1536,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<OutstandingOrdersDto>();
 
         v1.MapGet("/admin/inventory-reports/receipts/export", async (
@@ -1552,7 +1552,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/receipts", async (
             DateOnly? dateFrom,
@@ -1567,7 +1567,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ReceiptsReportDto>();
 
         v1.MapGet("/admin/inventory-reports/sales-return-journal/export", async (
@@ -1583,7 +1583,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/sales-return-journal", async (
             DateOnly? dateFrom,
@@ -1598,7 +1598,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<SalesReturnJournalDto>();
 
         v1.MapGet("/admin/inventory-reports/sales-report/export", async (
@@ -1614,7 +1614,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/sales-report", async (
             DateOnly? dateFrom,
@@ -1629,7 +1629,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<SalesReportDto>();
 
         v1.MapGet("/admin/inventory-reports/wholesales-summary-by-date/export", async (
@@ -1645,7 +1645,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/wholesales-summary-by-date", async (
             DateOnly? dateFrom,
@@ -1660,7 +1660,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<WholesalesSummaryByDateDto>();
 
         v1.MapGet("/admin/inventory-reports/wholesales-summary-by-no/export", async (
@@ -1676,7 +1676,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/wholesales-summary-by-no", async (
             string? txNumberFrom,
@@ -1691,7 +1691,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<WholesalesSummaryByNoDto>();
 
         v1.MapGet("/admin/inventory-reports/olap-sales-by-cost", async (
@@ -1707,7 +1707,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<OlapSalesByCostDto>();
 
         v1.MapGet("/admin/inventory-reports/olap-sales-by-lsp", async (
@@ -1723,7 +1723,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<OlapSalesByLspDto>();
 
         v1.MapGet("/admin/inventory-reports/olap-order-in-progress", async (
@@ -1739,7 +1739,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<OlapOrderInProgressDto>();
 
         v1.MapGet("/admin/inventory-reports/short/export", async (
@@ -1759,7 +1759,7 @@ public static class Endpoints
                     lastReceivedBefore, sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/short", async (
             string? department,
@@ -1780,7 +1780,7 @@ public static class Endpoints
                     page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryShortPageDto>();
 
         v1.MapGet("/admin/inventory-reports/lsp/export", async (
@@ -1800,7 +1800,7 @@ public static class Endpoints
                     lastReceivedBefore, sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/lsp", async (
             string? department,
@@ -1821,7 +1821,7 @@ public static class Endpoints
                     page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryLspPageDto>();
 
         v1.MapGet("/admin/inventory-reports/ledger/export", async (
@@ -1841,7 +1841,7 @@ public static class Endpoints
                     lastReceivedBefore, sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/ledger/export-excel", async (
             string? department,
@@ -1860,7 +1860,7 @@ public static class Endpoints
                     lastReceivedBefore, sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/ledger/{sku}/lines", async (
             string sku,
@@ -1871,7 +1871,7 @@ public static class Endpoints
                 new GetInventoryLedgerLinesQuery(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryLedgerDetailDto>();
 
         v1.MapGet("/admin/inventory-reports/ledger/preview", async (
@@ -1895,7 +1895,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/admin/inventory-reports/ledger", async (
             string? department,
@@ -1916,7 +1916,7 @@ public static class Endpoints
                     page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryLedgerPageDto>();
 
         v1.MapGet("/admin/reports/employees", async (
@@ -1933,7 +1933,7 @@ public static class Endpoints
                     search, page ?? 1, pageSize ?? 50, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<EmployeeReportPageDto>();
 
         v1.MapGet("/admin/reports/employees/export", async (
@@ -1947,7 +1947,7 @@ public static class Endpoints
                 new ExportEmployeeReportQuery(search, sortBy, sortDirection), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}");
+        .RequireAuthorization();
 
         v1.MapPost("/admin/reference/{kind}", async (
             ReferenceKind kind,
@@ -1959,7 +1959,7 @@ public static class Endpoints
                 new CreateReferenceCommand(request.ToMutation(kind), request.Reason), cancellationToken);
             return Results.Created($"/api/v1/admin/reference/{kind}/{result.Key}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<ReferenceItemDto>(StatusCodes.Status201Created);
 
         v1.MapPut("/admin/reference/{kind}", async (
@@ -1972,7 +1972,7 @@ public static class Endpoints
                 new UpdateReferenceCommand(request.ToMutation(kind), request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<ReferenceItemDto>();
 
         v1.MapPost("/admin/reference/{kind}/retire", async (
@@ -1986,7 +1986,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<ReferenceItemDto>();
 
         v1.MapPost("/admin/reference/{kind}/unretire", async (
@@ -1999,7 +1999,7 @@ public static class Endpoints
                 new UnretireReferenceCommand(kind, request.Key, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<ReferenceItemDto>();
 
         v1.MapGet("/admin/roles", async (IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2007,7 +2007,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetRolesQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<RoleCatalogueDto>();
 
         v1.MapGet("/admin/permissions", async (IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2015,7 +2015,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetPermissionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PermissionCatalogueDto>();
 
         v1.MapGet("/admin/security/menu-access/{subjectType}/{subjectKey}", async (
@@ -2028,7 +2028,7 @@ public static class Endpoints
                 new GetMenuAccessPolicyQuery(subjectType, subjectKey), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<MenuAccessPolicyDto>()
         .ExcludeFromDescription();
 
@@ -2044,7 +2044,7 @@ public static class Endpoints
                     subjectType, subjectKey, request.Values), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<MenuAccessPolicyDto>()
         .ExcludeFromDescription();
 
@@ -2058,7 +2058,7 @@ public static class Endpoints
                 new DeleteMenuAccessPolicyCommand(subjectType, subjectKey), cancellationToken);
             return Results.NoContent();
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces(StatusCodes.Status204NoContent)
         .ExcludeFromDescription();
 
@@ -2071,7 +2071,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new ListStaffQuery(cursor, pageSize ?? 50), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PagedResult<StaffAccountDto>>();
 
         v1.MapGet("/admin/staff/directory", async (
@@ -2086,7 +2086,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<PagedResult<xOpti.Application.Identity.Staff.LegacyStaffDto>>();
 
         v1.MapGet("/admin/staff/options", async (
@@ -2097,7 +2097,7 @@ public static class Endpoints
                 new xOpti.Application.Identity.Staff.GetStaffFormOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<xOpti.Application.Identity.Staff.StaffFormOptionsDto>();
 
         v1.MapGet("/admin/staff/legacy/{code}", async (
@@ -2109,7 +2109,7 @@ public static class Endpoints
                 new xOpti.Application.Identity.Staff.GetLegacyStaffQuery(code), cancellationToken);
             return result is null ? Results.NotFound() : Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<xOpti.Application.Identity.Staff.LegacyStaffDetailsDto>();
 
         v1.MapPost("/admin/staff/legacy", async (
@@ -2131,7 +2131,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/admin/staff/legacy/{result.Code}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<xOpti.Application.Identity.Staff.LegacyStaffDetailsDto>(StatusCodes.Status201Created);
 
         v1.MapPut("/admin/staff/legacy/{code}", async (
@@ -2154,7 +2154,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<xOpti.Application.Identity.Staff.LegacyStaffDetailsDto>();
 
         v1.MapGet("/inventory/{sku}", async (
@@ -2165,7 +2165,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetInventorySummaryQuery(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapPatch("/branches/{branchCode}", async (
             string branchCode,
@@ -2185,7 +2185,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetSupplierDocumentQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<SupplierDocumentDto>();
 
         v1.MapGet("/purchasing/suppliers/{code}/activity", async (
@@ -2195,7 +2195,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetSupplierActivityQuery(code, from, to), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<SupplierActivityDto>();
 
         v1.MapGet("/wholesale/invoices/{txNumber}/packing-list", async (
@@ -2206,7 +2206,7 @@ public static class Endpoints
                 txNumber, includePrices ?? false), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesalePackingListDto>();
 
         v1.MapPost("/wholesale/invoices/{txNumber}/packing-list/prints", async (
@@ -2218,7 +2218,7 @@ public static class Endpoints
                 request.Reason), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
+        .RequireAuthorization();
 
         v1.MapGet("/wholesale/invoices/{txNumber}/packing-list/preview", async (
             string txNumber, bool? includePrices, bool? reprint,
@@ -2230,7 +2230,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
+        .RequireAuthorization();
 
         v1.MapGet("/wholesale/customers/{customerId:int}/balance", async (
             int customerId, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2239,7 +2239,7 @@ public static class Endpoints
                 new GetWholesaleBalanceQuery(customerId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleBalanceDto>();
 
         v1.MapGet("/wholesale/customers/{customerId:int}/statement", async (
@@ -2250,7 +2250,7 @@ public static class Endpoints
                 new GetWholesaleStatementQuery(customerId, from, to), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<WholesaleStatementDto>();
 
         v1.MapGet("/wholesale/customers/{customerId:int}/statement/render", async (
@@ -2261,7 +2261,7 @@ public static class Endpoints
                 new GetWholesaleStatementRenderQuery(customerId, from, to), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<WholesaleStatementRenderDto>();
 
         v1.MapPost("/wholesale/customers/{customerId:int}/statement/prints", async (
@@ -2273,7 +2273,7 @@ public static class Endpoints
                 request.TerminalCode, request.Reason), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/wholesale/invoices/{txNumber}/returnable", async (
             string txNumber, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2282,7 +2282,7 @@ public static class Endpoints
                 new GetWholesaleReturnableQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleReturnableInvoiceDto>();
 
         v1.MapGet("/wholesale/returns/recent", async (
@@ -2292,7 +2292,7 @@ public static class Endpoints
                 new GetRecentWholesaleReturnsQuery(limit ?? 5), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<RecentWholesaleReturnDto>>();
 
         v1.MapGet("/wholesale/returns/{txNumber}/render", async (
@@ -2302,7 +2302,7 @@ public static class Endpoints
                 new GetWholesaleReturnRenderQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleReturnRenderDto>();
 
         v1.MapPost("/wholesale/returns/{txNumber}/prints", async (
@@ -2314,7 +2314,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
+        .RequireAuthorization();
 
         v1.MapGet("/wholesale/returns/{txNumber}/preview", async (
             string txNumber, bool? reprint, IRequestDispatcher dispatcher,
@@ -2325,7 +2325,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
+        .RequireAuthorization();
 
         v1.MapGet("/wholesale/returns", async (
             int? customerId, string? status, string? cursor, int? pageSize,
@@ -2335,7 +2335,7 @@ public static class Endpoints
                 customerId, status, cursor, pageSize ?? 25), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<PagedResult<WholesaleReturnDto>>();
 
         v1.MapGet("/wholesale/returns/{txNumber}", async (
@@ -2345,7 +2345,7 @@ public static class Endpoints
                 new GetWholesaleReturnQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleReturnDto>();
 
         v1.MapPost("/wholesale/returns", async (
@@ -2360,7 +2360,7 @@ public static class Endpoints
                 request.Particulars, request.Freight ?? 0, request.ManualEntry), cancellationToken);
             return Results.Created($"/api/v1/wholesale/returns/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<WholesaleReturnDto>(StatusCodes.Status201Created);
 
@@ -2375,7 +2375,7 @@ public static class Endpoints
                 request.ManualEntry, request.SupplierCode, request.ReturnedOn), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleReturnDto>();
 
         v1.MapPost("/wholesale/returns/{txNumber}/post", async (
@@ -2387,7 +2387,7 @@ public static class Endpoints
                 txNumber, request.Tenders, request.Reason, key), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<WholesaleReturnDto>();
 
@@ -2399,7 +2399,7 @@ public static class Endpoints
                 customerId, status, cursor, pageSize ?? 25), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<PagedResult<WholesaleInvoiceDto>>();
 
         v1.MapGet("/wholesale/invoices/recent", async (
@@ -2409,7 +2409,7 @@ public static class Endpoints
                 new GetRecentWholesaleInvoicesQuery(limit ?? 5), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<RecentWholesaleInvoiceDto>>();
 
         v1.MapGet("/wholesale/tax-rates", async (
@@ -2419,7 +2419,7 @@ public static class Endpoints
                 new GetWholesaleTaxRatesQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleTaxRatesDto>();
 
         v1.MapGet("/wholesale/invoices/{txNumber}", async (
@@ -2429,7 +2429,7 @@ public static class Endpoints
                 new GetWholesaleInvoiceQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleInvoiceDto>();
 
         v1.MapPost("/wholesale/invoices", async (
@@ -2444,7 +2444,7 @@ public static class Endpoints
                 request.Freight ?? 0, request.SupplierCode), cancellationToken);
             return Results.Created($"/api/v1/wholesale/invoices/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<WholesaleInvoiceDto>(StatusCodes.Status201Created);
 
@@ -2455,7 +2455,7 @@ public static class Endpoints
                 new GetWholesaleBackordersQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<WholesaleBackorderDto>>();
 
         v1.MapGet("/wholesale/invoices/{txNumber}/render", async (
@@ -2465,7 +2465,7 @@ public static class Endpoints
                 new GetWholesaleInvoiceRenderQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleInvoiceRenderDto>();
 
         v1.MapPost("/wholesale/invoices/{txNumber}/prints", async (
@@ -2477,7 +2477,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
+        .RequireAuthorization();
 
         v1.MapGet("/wholesale/invoices/{txNumber}/preview", async (
             string txNumber, bool? reprint, IRequestDispatcher dispatcher,
@@ -2491,7 +2491,7 @@ public static class Endpoints
                 $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}");
+        .RequireAuthorization();
 
         v1.MapPost("/wholesale/invoices/{txNumber}/post", async (
             string txNumber, HttpContext http, WholesaleInvoicePostRequest request,
@@ -2502,7 +2502,7 @@ public static class Endpoints
                 txNumber, request.Tenders, request.Reason, key), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<WholesaleInvoiceDto>();
 
@@ -2517,7 +2517,7 @@ public static class Endpoints
                 request.SupplierCode), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleInvoiceDto>();
 
         v1.MapGet("/wholesale/price-lists", async (
@@ -2527,7 +2527,7 @@ public static class Endpoints
                 new ListWholesalePriceListsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<WholesalePriceListDto>>();
 
         v1.MapPost("/wholesale/price-lists", async (
@@ -2539,7 +2539,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<WholesalePriceListDto>();
 
         v1.MapPost("/wholesale/price-lists/import-legacy", async (
@@ -2550,7 +2550,7 @@ public static class Endpoints
                 new ImportLegacyWholesalePricesCommand(request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<int>();
 
         v1.MapGet("/wholesale/customers/{customerId:int}/price", async (
@@ -2561,7 +2561,7 @@ public static class Endpoints
                 customerId, sku, unitPrice, overrideReason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesalePriceQuoteDto>();
 
         v1.MapGet("/wholesale/documents/{txNumber}/lines", async (
@@ -2572,7 +2572,7 @@ public static class Endpoints
                 new GetWholesaleDocumentLinesQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<WholesaleDocumentLineDto>>();
 
         v1.MapPost("/reports/refresh", async (
@@ -2583,7 +2583,7 @@ public static class Endpoints
                 new RefreshReportingReadModelsCommand(request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<bool>();
 
         v1.MapGet("/reports", async (
@@ -2592,7 +2592,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new ListReportsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<ReportCatalogueDto>>();
 
         v1.MapGet("/reports/{reportId}", async (
@@ -2602,7 +2602,7 @@ public static class Endpoints
                 new GetReportMetadataQuery(reportId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ReportCatalogueDto>();
 
         v1.MapPost("/reports/{reportId}/preview", async (
@@ -2613,7 +2613,7 @@ public static class Endpoints
                 reportId, request.Parameters), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ReportPreviewDto>();
 
         v1.MapPost("/reports/{reportId}/print", async (
@@ -2625,7 +2625,7 @@ public static class Endpoints
                 request.Reason), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/bar-code-tag/print", async (
             BarCodeTagPrintRequest request,
@@ -2637,7 +2637,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/bar-code-tag/preview", async (
             string fromNumber,
@@ -2654,7 +2654,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/claim-receipt/print", async (
             ClaimReceiptReportPrintRequest request,
@@ -2666,7 +2666,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/claim-receipt/preview", async (
             string orderInvoiceNumber,
@@ -2679,7 +2679,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/invoice/print", async (
             InvoiceReportPrintRequest request,
@@ -2690,7 +2690,7 @@ public static class Endpoints
                 request.InvoiceNumber, request.Reason ?? "invoice print"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/invoice/preview", async (
             string invoiceNumber,
@@ -2703,7 +2703,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/order/print", async (
             OrderReportPrintRequest request,
@@ -2714,7 +2714,7 @@ public static class Endpoints
                 request.OrderNumber, request.Reason ?? "order print"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/order/preview", async (
             string orderNumber,
@@ -2727,7 +2727,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/prescription/customers", async (
             string? phone, string? fullName, IRequestDispatcher dispatcher,
@@ -2737,7 +2737,7 @@ public static class Endpoints
                 new SearchPrescriptionCustomersQuery(phone, fullName), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/prescription/print", async (
             PrintPrescriptionReportRequest request,
@@ -2748,7 +2748,7 @@ public static class Endpoints
                 request.CustomerId, request.Reason ?? "prescription print"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/prescription/preview", async (
             int customerId,
@@ -2761,7 +2761,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/prescription-by-tx/print", async (
             PrintPrescriptionByTxRequest request,
@@ -2772,7 +2772,7 @@ public static class Endpoints
                 request.ReferenceNumber, request.Reason ?? "prescription print"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/prescription-by-tx/preview", async (
             string referenceNumber,
@@ -2785,7 +2785,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/stock-adjustment/print", async (
             StockAdjustmentPrintRequest request,
@@ -2796,7 +2796,7 @@ public static class Endpoints
                 request.TransactionNumber, request.Reason ?? "stock adjustment print"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/stock-adjustment/preview", async (
             string txNumber,
@@ -2809,7 +2809,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/stock-received/print", async (
             StockReceivedPrintRequest request,
@@ -2820,7 +2820,7 @@ public static class Endpoints
                 request.TransactionNumber, request.Reason ?? "stock received print"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/stock-received/preview", async (
             string txNumber,
@@ -2833,7 +2833,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/special-reports/stock-rejected/print", async (
             StockRejectedPrintRequest request,
@@ -2844,7 +2844,7 @@ public static class Endpoints
                 request.TransactionNumber, request.Reason ?? "stock rejected print"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/special-reports/stock-rejected/preview", async (
             string txNumber,
@@ -2857,7 +2857,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapPost("/reports/{reportId}/export", async (
             string reportId, ReportExportRequest request, IRequestDispatcher dispatcher,
@@ -2867,7 +2867,7 @@ public static class Endpoints
                 reportId, request.Parameters, request.Reason), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/analytics/views", async (
             IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2876,7 +2876,7 @@ public static class Endpoints
                 new ListAnalyticsViewsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<AnalyticsViewDefinition>>();
 
         v1.MapGet("/analytics/views/{viewKey}", async (
@@ -2889,7 +2889,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<AnalyticsFeedDto>();
 
         v1.MapGet("/analytics/views/{viewKey}/export", async (
@@ -2902,7 +2902,7 @@ public static class Endpoints
                 reason ?? "analytics export"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/analytics/saved", async (
             IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -2911,7 +2911,7 @@ public static class Endpoints
                 new ListSavedAnalyticsViewsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<AnalyticsViewDto>>();
 
         v1.MapGet("/analytics/saved/{id:long}", async (
@@ -2921,7 +2921,7 @@ public static class Endpoints
                 new GetSavedAnalyticsViewQuery(id), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<AnalyticsViewDto>();
 
         v1.MapPost("/analytics/saved", async (
@@ -2933,7 +2933,7 @@ public static class Endpoints
                 request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<AnalyticsViewDto>();
 
         v1.MapDelete("/analytics/saved/{id:long}", async (
@@ -2944,7 +2944,7 @@ public static class Endpoints
                 id, reason ?? "delete saved view"), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<bool>();
 
         v1.MapGet("/wholesale/accounts/{customerId:int}", async (
@@ -2954,7 +2954,7 @@ public static class Endpoints
                 new GetWholesaleAccountQuery(customerId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.WholesaleInvoicePost}")
+        .RequireAuthorization()
         .Produces<WholesaleAccountDto>();
 
         v1.MapPut("/wholesale/accounts/{customerId:int}", async (
@@ -2965,7 +2965,7 @@ public static class Endpoints
                 customerId, request.Input, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<WholesaleAccountDto>();
 
         v1.MapGet("/claims/plans", async (
@@ -2975,7 +2975,7 @@ public static class Endpoints
                 new ListInsurancePlansQuery(currentOnly ?? true), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<PlanDto>>();
 
         v1.MapPost("/claims/plans", async (
@@ -2987,7 +2987,7 @@ public static class Endpoints
                     request.Rules), request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<PlanDto>();
 
         v1.MapGet("/claims/members", async (
@@ -2997,7 +2997,7 @@ public static class Endpoints
                 new GetInsuranceMembersQuery(customerId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<MemberDto>>();
 
         v1.MapPost("/claims/members", async (
@@ -3010,7 +3010,7 @@ public static class Endpoints
                 request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<MemberDto>();
 
         v1.MapPost("/claims", async (
@@ -3022,7 +3022,7 @@ public static class Endpoints
                     request.InvoiceRowNumbers), request.Reason), cancellationToken);
             return Results.Created($"/api/v1/claims/{result.Id}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ClaimDto>(StatusCodes.Status201Created);
 
         v1.MapGet("/claims", async (
@@ -3033,7 +3033,7 @@ public static class Endpoints
                 new ListClaimsQuery(invoiceTxNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<ClaimDto>>();
 
         v1.MapGet("/claims/reconciliation", async (
@@ -3043,7 +3043,7 @@ public static class Endpoints
                 new GetClaimReconciliationQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<ClaimReconciliationDto>>();
 
         v1.MapGet("/claims/{claimId:long}/receipt", async (
@@ -3053,7 +3053,7 @@ public static class Endpoints
                 new GetClaimReceiptQuery(claimId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ClaimReceiptDto>();
 
         v1.MapPost("/claims/{claimId:long}/receipt/prints", async (
@@ -3065,7 +3065,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/claims/rbic", async (
             DateOnly from, DateOnly to, string? reason, IRequestDispatcher dispatcher,
@@ -3075,7 +3075,7 @@ public static class Endpoints
                 from, to, reason ?? "RBIC export"), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}");
+        .RequireAuthorization();
 
         v1.MapGet("/claims/{claimId:long}", async (
             long claimId, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -3083,7 +3083,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetClaimQuery(claimId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ClaimDto>();
 
         v1.MapPost("/claims/{claimId:long}/adjudicate", async (
@@ -3095,7 +3095,7 @@ public static class Endpoints
                 request.Note), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ClaimDto>();
 
         v1.MapPost("/claims/{claimId:long}/reject", async (
@@ -3106,7 +3106,7 @@ public static class Endpoints
                 new RejectClaimCommand(claimId, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ClaimDto>();
 
         v1.MapPost("/claims/{claimId:long}/resubmit", async (
@@ -3117,7 +3117,7 @@ public static class Endpoints
                 claimId, request.Reason, request.Reference), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ClaimDto>();
 
         v1.MapPost("/claims/{claimId:long}/payments", async (
@@ -3129,7 +3129,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<ClaimDto>();
 
         v1.MapGet("/customers", async (
@@ -3141,7 +3141,7 @@ public static class Endpoints
                 new SearchCustomersQuery(search, cursor, pageSize ?? 25, page, sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<PagedResult<CustomerSummaryDto>>();
 
         v1.MapGet("/customers/duplicates", async (
@@ -3152,7 +3152,7 @@ public static class Endpoints
                 new FindCustomerDuplicatesQuery(fullName, phone, email), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<CustomerDuplicateDto>>();
 
         v1.MapGet("/customers/{customerId:int}", async (
@@ -3162,7 +3162,7 @@ public static class Endpoints
                 new GetCustomerQuery(customerId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerViewDto>();
 
         v1.MapGet("/customers/coding-options", async (
@@ -3172,7 +3172,7 @@ public static class Endpoints
                 new GetCustomerCodingOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerCodingOptionsDto>();
 
         v1.MapGet("/customers/{customerId:int}/prescription-coding", async (
@@ -3182,7 +3182,7 @@ public static class Endpoints
                 new GetCustomerPrescriptionCodingQuery(customerId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<LegacyPrescriptionCodingDto>();
 
         v1.MapPut("/customers/{customerId:int}/prescription-coding", async (
@@ -3194,7 +3194,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.NoContent();
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces(StatusCodes.Status204NoContent);
 
         v1.MapPut("/customers/{customerId:int}/prescription-coding/contact", async (
@@ -3206,7 +3206,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.NoContent();
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces(StatusCodes.Status204NoContent);
 
         v1.MapPost("/customers", async (
@@ -3218,7 +3218,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/customers/{result.Customer.Id}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerViewDto>(StatusCodes.Status201Created);
 
         v1.MapPut("/customers/{customerId:int}", async (
@@ -3231,7 +3231,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerViewDto>();
 
         v1.MapPost("/customers/{customerId:int}/retire", async (
@@ -3242,7 +3242,7 @@ public static class Endpoints
                 new RetireCustomerCommand(customerId, request.Reason), cancellationToken);
             return Results.NoContent();
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces(StatusCodes.Status204NoContent);
 
         v1.MapGet("/customers/{customerId:int}/prescriptions", async (
@@ -3252,7 +3252,7 @@ public static class Endpoints
                 new GetPrescriptionHistoryQuery(customerId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.PrescriptionView}")
+        .RequireAuthorization()
         .Produces<PrescriptionHistoryDto>();
 
         v1.MapPost("/customers/{customerId:int}/prescriptions/spectacle", async (
@@ -3270,7 +3270,7 @@ public static class Endpoints
                     request.Notes), request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.PrescriptionEnter}")
+        .RequireAuthorization()
         .Produces<PrescriptionHistoryDto>();
 
         v1.MapPost("/customers/{customerId:int}/prescriptions/contact", async (
@@ -3285,7 +3285,7 @@ public static class Endpoints
                     request.Notes), request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.PrescriptionEnter}")
+        .RequireAuthorization()
         .Produces<PrescriptionHistoryDto>();
 
         v1.MapPost("/customers/{customerId:int}/prescriptions/verify", async (
@@ -3297,7 +3297,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.PrescriptionEnter}")
+        .RequireAuthorization()
         .Produces<PrescriptionHistoryDto>();
 
         v1.MapPost("/customers/{customerId:int}/medical-notes", async (
@@ -3309,7 +3309,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.PrescriptionEnter}")
+        .RequireAuthorization()
         .Produces<PrescriptionHistoryDto>();
 
         v1.MapPost("/customers/{customerId:int}/attachments", async (
@@ -3330,7 +3330,7 @@ public static class Endpoints
                 form["reason"].ToString()), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.PrescriptionEnter}")
+        .RequireAuthorization()
         .Produces<PrescriptionHistoryDto>();
 
         v1.MapGet("/customers/attachments/{attachmentId:long}", async (
@@ -3341,7 +3341,7 @@ public static class Endpoints
             return Results.File(result.Content, result.Metadata.ContentType,
                 result.Metadata.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.PrescriptionView}");
+        .RequireAuthorization();
 
         v1.MapGet("/customers/{customerId:int}/account", async (
             int customerId, IRequestDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -3350,7 +3350,7 @@ public static class Endpoints
                 new GetCustomerAccountQuery(customerId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerBalanceDto>();
 
         v1.MapGet("/customers/{customerId:int}/history", async (
@@ -3361,7 +3361,7 @@ public static class Endpoints
                 new GetCustomerHistoryQuery(customerId, from, to), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<CustomerHistoryDto>();
 
         v1.MapGet("/customers/{customerId:int}/statement", async (
@@ -3372,7 +3372,7 @@ public static class Endpoints
                 new GetCustomerStatementQuery(customerId, from, to), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<CustomerStatementDto>();
 
         v1.MapPost("/customers/merge", async (
@@ -3384,7 +3384,7 @@ public static class Endpoints
                 request.FullName, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.MasterDataMaintain}")
+        .RequireAuthorization()
         .Produces<CustomerViewDto>();
 
         v1.MapGet("/cash/sessions/open", async (
@@ -3394,7 +3394,7 @@ public static class Endpoints
                 new ListOpenCashSessionsQuery(branchCode), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<CashSessionDto>>();
 
         v1.MapGet("/cash/sessions", async (
@@ -3405,7 +3405,7 @@ public static class Endpoints
                 new ListCashSessionsQuery(branchCode, businessDate), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<CashSessionDto>>();
 
         v1.MapGet("/cash/sessions/{sessionId:long}", async (
@@ -3414,7 +3414,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetCashSessionQuery(sessionId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashSessionDetailDto>();
 
         v1.MapGet("/cash/sessions/{sessionId:long}/count-context", async (
@@ -3424,7 +3424,7 @@ public static class Endpoints
                 new GetCashCountContextQuery(sessionId), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashCountContextDto>();
 
         v1.MapPost("/cash/sessions", async (
@@ -3436,7 +3436,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/cash/sessions/{result.Id}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashSessionDto>(StatusCodes.Status201Created);
 
         v1.MapPost("/cash/sessions/{sessionId:long}/suspend", async (
@@ -3447,7 +3447,7 @@ public static class Endpoints
                 new SuspendCashSessionCommand(sessionId, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashSessionDto>();
 
         v1.MapPost("/cash/sessions/{sessionId:long}/resume", async (
@@ -3458,7 +3458,7 @@ public static class Endpoints
                 new ResumeCashSessionCommand(sessionId, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashSessionDto>();
 
         v1.MapPost("/cash/sessions/{sessionId:long}/close", async (
@@ -3470,7 +3470,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashSessionDto>();
 
         v1.MapPost("/cash/sessions/{sessionId:long}/counts", async (
@@ -3481,7 +3481,7 @@ public static class Endpoints
                 sessionId, request.Kind, request.Amount, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashSessionDetailDto>();
 
         v1.MapPost("/cash/sessions/{sessionId:long}/movements", async (
@@ -3493,7 +3493,7 @@ public static class Endpoints
                 request.DestinationReference), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<CashSessionDetailDto>();
 
         v1.MapGet("/cash/journal", async (
@@ -3504,7 +3504,7 @@ public static class Endpoints
                 new GetCashJournalQuery(branchCode, businessDate), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<CashJournalDto>();
 
         v1.MapPost("/cash/daily-closes", async (
@@ -3515,7 +3515,7 @@ public static class Endpoints
                 request.BranchCode, request.BusinessDate, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.ReportFinancial}")
+        .RequireAuthorization()
         .Produces<CashJournalDto>();
 
         v1.MapGet("/sales/payment-methods", async (
@@ -3524,7 +3524,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new ListPaymentMethodsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<PaymentMethodDto>>();
 
         v1.MapPost("/sales/invoices", async (
@@ -3541,7 +3541,7 @@ public static class Endpoints
                 request.SessionId, request.Reason, key), cancellationToken);
             return Results.Created($"/api/v1/sales/documents/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<SalesDocumentDto>(StatusCodes.Status201Created);
 
@@ -3552,7 +3552,7 @@ public static class Endpoints
                 new GetRefundableInvoiceQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces<RefundableInvoiceDto>();
 
         v1.MapPost("/sales/refunds", async (
@@ -3573,7 +3573,7 @@ public static class Endpoints
                 request.SessionId, request.Reason, key), cancellationToken);
             return Results.Created($"/api/v1/sales/documents/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<SalesDocumentDto>(StatusCodes.Status201Created);
 
@@ -3588,7 +3588,7 @@ public static class Endpoints
                 ToOrderEntryFields(request.Fields)), cancellationToken);
             return Results.Created($"/api/v1/sales/orders/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<SalesDocumentDto>(StatusCodes.Status201Created);
 
@@ -3602,7 +3602,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<SalesDocumentDto>();
 
         v1.MapGet("/sales/orders/{txNumber}/optical", async (
@@ -3612,7 +3612,7 @@ public static class Endpoints
                 new GetOpticalOrderQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<OpticalOrderDto>();
 
         v1.MapPut("/sales/orders/{txNumber}/optical", async (
@@ -3624,7 +3624,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<OpticalOrderDto>();
 
         v1.MapPost("/sales/orders/{txNumber}/optical/status", async (
@@ -3636,7 +3636,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<OpticalOrderDto>();
 
         v1.MapPost("/sales/orders/{txNumber}/deposits", async (
@@ -3649,7 +3649,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<SalesDocumentDto>();
 
@@ -3661,7 +3661,7 @@ public static class Endpoints
                 new CancelOrderCommand(txNumber, request.Reason), cancellationToken);
             return Results.Ok(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<bool>();
 
         v1.MapPost("/sales/orders/{txNumber}/convert", async (
@@ -3675,7 +3675,7 @@ public static class Endpoints
                 request.SessionId, request.Reason, key, request.DeliverOn), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<SalesDocumentDto>();
 
@@ -3689,7 +3689,7 @@ public static class Endpoints
                 new ListOrderPlannerQuery(from, to, selected), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<OrderPlannerItemDto>>();
 
         v1.MapGet("/sales/orders/recent", async (
@@ -3699,7 +3699,7 @@ public static class Endpoints
                 new ListRecentOrdersQuery(Math.Clamp(limit ?? 50, 1, 100)), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<SalesDocumentDto>>();
 
         v1.MapGet("/sales/orders", async (
@@ -3710,7 +3710,7 @@ public static class Endpoints
                 new ListOrdersQuery(customerId, status, cursor, pageSize ?? 25), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<PagedResult<SalesDocumentDto>>();
 
         v1.MapPost("/sales/orders/next-number", async (
@@ -3720,7 +3720,7 @@ public static class Endpoints
                 new ReserveNextSalesOrderNumberCommand(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<NextSalesOrderNumberDto>();
 
         v1.MapGet("/sales/customers", async (
@@ -3731,7 +3731,7 @@ public static class Endpoints
                 new SearchPosCustomersQuery(search, limit ?? 20), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<CustomerLookupDto>>();
 
         v1.MapGet("/sales/items", async (
@@ -3745,7 +3745,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<SalesItemLookupDto>>();
 
         v1.MapGet("/sales/items/filter-options", async (
@@ -3755,7 +3755,7 @@ public static class Endpoints
                 new GetPosItemFilterOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<PosItemFilterOptionsDto>();
 
         v1.MapGet("/sales/order-entry/context", async (
@@ -3764,7 +3764,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetPosContextQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<PosContextDto>();
 
         v1.MapGet("/sales/order-entry/staff", async (
@@ -3774,7 +3774,7 @@ public static class Endpoints
                 new GetPosStaffOptionsQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<PosStaffOptionDto>>();
 
         v1.MapPost("/sales/documents/{txNumber}/prints", async (
@@ -3786,7 +3786,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .Produces(StatusCodes.Status200OK, contentType: "application/pdf");
 
         v1.MapGet("/sales/documents/{txNumber}", async (
@@ -3795,7 +3795,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetSalesDocumentQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<SalesDocumentDto>();
 
         v1.MapGet("/sales/documents", async (
@@ -3806,7 +3806,7 @@ public static class Endpoints
                 new ListSalesDocumentsQuery(customerId, status, cursor, pageSize ?? 25), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesOrderCreate}")
+        .RequireAuthorization()
         .Produces<PagedResult<SalesDocumentDto>>();
 
         v1.MapPost("/inventory/issues", async (
@@ -3820,7 +3820,7 @@ public static class Endpoints
                 request.Sku, request.BranchCode, request.Quantity, request.Reason, key), cancellationToken);
             return Results.Created($"/api/v1/inventory/issues/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<IssueStockResult>(StatusCodes.Status201Created);
 
@@ -3831,7 +3831,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetInventorySummariesQuery(from, to), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventorySummariesDto>();
 
         v1.MapGet("/inventory/reconciliation", async (
@@ -3840,7 +3840,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetInventoryReconciliationQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<InventoryReconciliationDto>();
 
         v1.MapGet("/inventory/stock-takes/worksheets", async (
@@ -3852,7 +3852,7 @@ public static class Endpoints
                     sortBy, sortDirection), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeWorksheetListPage>();
 
         v1.MapGet("/inventory/stock-takes/worksheets/filters/{kind}", async (
@@ -3865,7 +3865,7 @@ public static class Endpoints
                     department, @class, class2, category, supplier)), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<StockTakeFilterOption>>();
 
         v1.MapPost("/inventory/stock-takes/worksheets", async (
@@ -3876,7 +3876,7 @@ public static class Endpoints
                 new CreateStockTakeWorksheetCommand(request.Name, request.Reason), cancellationToken);
             return Results.Created($"/api/v1/inventory/stock-takes/worksheets/{result.Id}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeWorksheetDto>(StatusCodes.Status201Created);
 
         v1.MapGet("/inventory/stock-takes/worksheets/{id:int}", async (
@@ -3888,7 +3888,7 @@ public static class Endpoints
                     skip ?? 0, take ?? 50), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeWorksheetPageDto>();
 
         v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/skus", async (
@@ -3900,7 +3900,7 @@ public static class Endpoints
                     request.Reason), cancellationToken);
             return Results.Json(new { added = result });
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapPatch("/inventory/stock-takes/worksheets/{id:int}/counts", async (
             int id, SetStockTakeCountRequest request, IRequestDispatcher dispatcher,
@@ -3911,7 +3911,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeWorksheetRowDto>();
 
         v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/status", async (
@@ -3923,7 +3923,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeWorksheetDto>();
 
         v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/import/select", async (
@@ -3935,7 +3935,7 @@ public static class Endpoints
                     request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeImportSelectResult>();
 
         v1.MapGet("/inventory/stock-takes/worksheets/{id:int}/import/errors", async (
@@ -3945,7 +3945,7 @@ public static class Endpoints
                 new GetStockTakeImportErrorsQuery(id), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<StockTakeImportErrorDto>>();
 
         v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/import/write", async (
@@ -3956,7 +3956,7 @@ public static class Endpoints
                 new WriteStockTakeImportCommand(id, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeImportWriteResult>();
 
         v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/update", async (
@@ -3967,7 +3967,7 @@ public static class Endpoints
                 new UpdateStockTakeWorksheetCommand(id, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeWorksheetUpdateResult>();
 
         v1.MapGet("/inventory/stock-takes/worksheets/{id:int}/render", async (
@@ -3978,7 +3978,7 @@ public static class Endpoints
                 new GetStockTakeRenderQuery(id, report), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeRenderDto>();
 
         v1.MapPost("/inventory/stock-takes/worksheets/{id:int}/prints", async (
@@ -3990,7 +3990,7 @@ public static class Endpoints
                     request.TerminalCode, request.Reason), cancellationToken);
             return Results.File(result.Content, result.ContentType, result.FileName);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapGet("/inventory/stock-takes/worksheets/{id:int}/preview", async (
             int id, string? report, bool? reprint, IRequestDispatcher dispatcher,
@@ -4002,7 +4002,7 @@ public static class Endpoints
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{result.FileName}\"";
             return Results.File(result.Content, result.ContentType, enableRangeProcessing: true);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}");
+        .RequireAuthorization();
 
         v1.MapPost("/inventory/stock-takes", async (
             CreateStockTakeRequest request, IRequestDispatcher dispatcher,
@@ -4013,7 +4013,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/inventory/stock-takes/{result.Id}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeDto>(StatusCodes.Status201Created);
 
         v1.MapPost("/inventory/stock-takes/{id}/counts", async (
@@ -4025,7 +4025,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<ImportStockTakeCountsResult>();
 
         v1.MapGet("/inventory/stock-takes/{id}/variances", async (
@@ -4034,7 +4034,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetStockTakeVariancesQuery(id), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeVarianceDto>();
 
         v1.MapPost("/inventory/stock-takes/{id}/approve", async (
@@ -4045,7 +4045,7 @@ public static class Endpoints
                 new ApproveStockTakeCommand(id, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockTakeVarianceDto>();
 
         v1.MapPost("/inventory/stock-takes/{id}/post", async (
@@ -4056,7 +4056,7 @@ public static class Endpoints
                 new PostStockTakeVariancesCommand(id, request.Reason), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<PostStockTakeVariancesResult>();
 
         v1.MapGet("/inventory/documents/{txNumber}", async (
@@ -4065,7 +4065,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new GetStockDocumentQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<StockDocumentDto>();
 
         v1.MapPost("/inventory/transfers", async (
@@ -4080,7 +4080,7 @@ public static class Endpoints
                 request.Quantity, request.Reason, key), cancellationToken);
             return Results.Created($"/api/v1/inventory/transfers/{result.TransferId}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<TransferStockResult>(StatusCodes.Status201Created);
 
@@ -4096,7 +4096,7 @@ public static class Endpoints
                 request.ReasonCode, request.Reason, request.AllowNegative, key), cancellationToken);
             return Results.Created($"/api/v1/inventory/adjustments/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<AdjustStockResult>(StatusCodes.Status201Created);
 
@@ -4109,7 +4109,7 @@ public static class Endpoints
                 new GetRecentAdjustmentDocumentsQuery(limit ?? 5), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<RecentAdjustmentDocumentDto>>();
 
         v1.MapGet("/inventory/adjustments/{txNumber}", async (
@@ -4121,7 +4121,7 @@ public static class Endpoints
                 new GetAdjustmentDocumentQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<AdjustmentDocumentDto>();
 
         v1.MapPost("/inventory/adjustments/drafts", async (
@@ -4135,7 +4135,7 @@ public static class Endpoints
                 ToSaveAdjustmentCommand(null, request, key), cancellationToken);
             return Results.Created($"/api/v1/inventory/adjustments/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<AdjustmentDocumentDto>(StatusCodes.Status201Created);
 
@@ -4151,7 +4151,7 @@ public static class Endpoints
                 ToSaveAdjustmentCommand(txNumber, request, key), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<AdjustmentDocumentDto>();
 
@@ -4165,7 +4165,7 @@ public static class Endpoints
                 new PostAdjustmentDocumentCommand(txNumber, request.BranchCode), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryAdjust}")
+        .RequireAuthorization()
         .Produces<AdjustmentDocumentDto>();
 
         v1.MapGet("/purchasing/skus", async (
@@ -4178,7 +4178,7 @@ public static class Endpoints
                 new SearchReceivingSkusQuery(search, pageSize ?? 20), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<ReceivingSkuSummaryDto>>();
 
         v1.MapGet("/purchasing/skus/{sku}", async (
@@ -4190,7 +4190,7 @@ public static class Endpoints
                 new GetReceivingSkuQuery(sku), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<ReceivingSkuDto>();
 
         v1.MapGet("/purchasing/staff", async (
@@ -4201,7 +4201,7 @@ public static class Endpoints
                 new ListReceivingStaffQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<ReceivingStaffDto>>();
 
         v1.MapGet("/purchasing/suppliers", async (
@@ -4212,7 +4212,7 @@ public static class Endpoints
                 new ListReceivingSuppliersQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<ReceivingSupplierDto>>();
 
         v1.MapGet("/purchasing/branches", async (
@@ -4223,7 +4223,7 @@ public static class Endpoints
                 new GetReceivingBranchesQuery(), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<ReceivingBranchesDto>();
 
         v1.MapPost("/purchasing/receipts", async (
@@ -4245,7 +4245,7 @@ public static class Endpoints
                 cancellationToken);
             return Results.Created($"/api/v1/purchasing/receipts/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<ReceiveStockResult>(StatusCodes.Status201Created);
 
@@ -4264,7 +4264,7 @@ public static class Endpoints
                     request.OriginalTxNumber, lines, key, request.Reason), cancellationToken);
             return Results.Created($"/api/v1/purchasing/rejections/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<RejectStockResult>(StatusCodes.Status201Created);
 
@@ -4277,7 +4277,7 @@ public static class Endpoints
                 new GetRecentRejectDocumentsQuery(limit ?? 5), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<RecentRejectDocumentDto>>();
 
         v1.MapGet("/purchasing/rejections/{txNumber}", async (
@@ -4289,7 +4289,7 @@ public static class Endpoints
                 new GetRejectDocumentQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<RejectDocumentDto>();
 
         v1.MapPost("/purchasing/rejections/drafts", async (
@@ -4303,7 +4303,7 @@ public static class Endpoints
                 ToSaveRejectCommand(null, request, key), cancellationToken);
             return Results.Created($"/api/v1/purchasing/rejections/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<RejectDocumentDto>(StatusCodes.Status201Created);
 
@@ -4319,7 +4319,7 @@ public static class Endpoints
                 ToSaveRejectCommand(txNumber, request, key), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<RejectDocumentDto>();
 
@@ -4333,7 +4333,7 @@ public static class Endpoints
                 new PostRejectDocumentCommand(txNumber, request.BranchCode), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<RejectDocumentDto>();
 
         v1.MapGet("/purchasing/receipts/recent", async (
@@ -4345,7 +4345,7 @@ public static class Endpoints
                 new GetRecentStockReceiptsQuery(limit ?? 5), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<IReadOnlyList<RecentStockReceiptDto>>();
 
         v1.MapGet("/purchasing/receipts/{txNumber}", async (
@@ -4357,7 +4357,7 @@ public static class Endpoints
                 new GetStockReceiptQuery(txNumber), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<StockReceiptDto>();
 
         v1.MapPost("/purchasing/receipts/drafts", async (
@@ -4371,7 +4371,7 @@ public static class Endpoints
                 ToSaveReceiptCommand(null, request, key), cancellationToken);
             return Results.Created($"/api/v1/purchasing/receipts/{result.TxNumber}", result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<StockReceiptDto>(StatusCodes.Status201Created);
 
@@ -4387,7 +4387,7 @@ public static class Endpoints
                 ToSaveReceiptCommand(txNumber, request, key), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>()
         .Produces<StockReceiptDto>();
 
@@ -4401,7 +4401,7 @@ public static class Endpoints
                 new PostStockReceiptCommand(txNumber, request.BranchCode), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.InventoryReceive}")
+        .RequireAuthorization()
         .Produces<StockReceiptDto>();
 
         // Financial reference endpoint: idempotency key enforced by filter,
@@ -4416,7 +4416,7 @@ public static class Endpoints
             var result = await dispatcher.DispatchAsync(new HoldSaleCommand(key), cancellationToken);
             return Results.Json(result);
         })
-        .RequireAuthorization($"perm:{PermissionNames.SalesInvoicePost}")
+        .RequireAuthorization()
         .AddEndpointFilter<IdempotencyKeyFilter>();
     }
 

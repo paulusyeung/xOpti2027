@@ -414,13 +414,21 @@ public sealed class CatalogueAdministrationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task Catalogue_RequiresInventoryPermission()
+    public async Task CatalogueReads_AreAvailableToAuthenticatedStaff_ButWritesRemainPermissioned()
     {
         using var clerk = await SignInAsync("clerk");
 
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync("/api/v1/admin/skus")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
+
+        var detailResponse = await clerk.GetAsync("/api/v1/admin/skus/30110359");
+        Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);
+        using var detail = JsonDocument.Parse(await detailResponse.Content.ReadAsStringAsync());
+        Assert.True(detail.RootElement.TryGetProperty("averageCost", out _));
+
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync("/api/v1/admin/skus/30110359/prices")).StatusCode);
+        Assert.NotEqual(HttpStatusCode.Forbidden,
+            (await clerk.PostAsync("/api/v1/admin/skus/generate", body: null)).StatusCode);
     }
 }

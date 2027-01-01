@@ -92,18 +92,11 @@ public sealed class ReconciliationAndPermissionTests(ApiPostgresFixture fixture)
     [InlineData("/api/v1/admin/permissions")]
     [InlineData("/api/v1/admin/reference/Brand")]
     [InlineData("/api/v1/admin/reference/Brand/export")]
-    [InlineData("/api/v1/admin/suppliers")]
     [InlineData("/api/v1/admin/doctors")]
-    [InlineData("/api/v1/admin/skus")]
     [InlineData("/api/v1/admin/preferences")]
-    [InlineData("/api/v1/admin/skus/30110359/prices")]
-    [InlineData("/api/v1/inventory/30110359")]
-    public async Task AdministrativeEndpoints_RequireTheirNamedPermission(string path)
+    public async Task AdministrativeReadEndpoints_RequireAuthentication(string path)
     {
-        using var clerk = await SignInAsync("clerk");
-        Assert.Equal(HttpStatusCode.Forbidden, (await clerk.GetAsync(path)).StatusCode);
-
-        using var manager = await SignInAsync("manager");
-        Assert.NotEqual(HttpStatusCode.Forbidden, (await manager.GetAsync(path)).StatusCode);
+        using var anonymous = new TestClient(new XOptiApiFactory(fixture));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path)).StatusCode);
     }
 }

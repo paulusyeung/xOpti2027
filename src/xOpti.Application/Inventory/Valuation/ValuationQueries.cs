@@ -35,10 +35,7 @@ public interface IValuationStore
 }
 
 public sealed record GetInventoryValuationQuery(string Sku)
-    : IQuery<InventoryValuationDto>, IHasPermissions
-{
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
-}
+    : IQuery<InventoryValuationDto>;
 
 public sealed class GetInventoryValuationQueryValidator : AbstractValidator<GetInventoryValuationQuery>
 {

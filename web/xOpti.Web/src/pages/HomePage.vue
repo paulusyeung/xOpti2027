@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api, unwrap } from '@/api/client'
-import { PermissionNames } from '@/security/permissions'
 import { useSessionStore } from '@/stores/session'
 
 interface QuickAction {
@@ -10,7 +9,6 @@ interface QuickAction {
   description: string
   icon: string
   to: string
-  permission: string
 }
 
 const session = useSessionStore()
@@ -30,7 +28,6 @@ const allQuickActions: QuickAction[] = [
     description: 'Start a customer order',
     icon: 'mdi-cash-register',
     to: '/admin/pos',
-    permission: PermissionNames.SalesOrderCreate,
   },
   {
     id: 'find-customer',
@@ -38,7 +35,6 @@ const allQuickActions: QuickAction[] = [
     description: 'Look up customer details',
     icon: 'mdi-account-search-outline',
     to: '/admin/customers',
-    permission: PermissionNames.SalesOrderCreate,
   },
   {
     id: 'order-planner',
@@ -46,7 +42,6 @@ const allQuickActions: QuickAction[] = [
     description: 'Review and plan orders',
     icon: 'mdi-calendar-clock-outline',
     to: '/admin/order-planner',
-    permission: PermissionNames.SalesOrderCreate,
   },
   {
     id: 'receive-stock',
@@ -54,7 +49,6 @@ const allQuickActions: QuickAction[] = [
     description: 'Record an incoming shipment',
     icon: 'mdi-truck-delivery-outline',
     to: '/admin/stock-received',
-    permission: PermissionNames.InventoryReceive,
   },
   {
     id: 'inventory',
@@ -62,7 +56,6 @@ const allQuickActions: QuickAction[] = [
     description: 'Search stock and SKU details',
     icon: 'mdi-package-variant-closed',
     to: '/admin/catalogue',
-    permission: PermissionNames.InventoryAdjust,
   },
   {
     id: 'daily-closing',
@@ -70,19 +63,15 @@ const allQuickActions: QuickAction[] = [
     description: 'Review today’s cash activity',
     icon: 'mdi-cash-lock',
     to: '/admin/pos/cash',
-    permission: PermissionNames.ReportFinancial,
   },
 ]
 
 const quickActions = computed(() =>
-  allQuickActions.filter((action) =>
-    session.hasPermission(action.permission) && session.hasMenuAccess(action.to)))
+  allQuickActions.filter((action) => session.hasMenuAccess(action.to)))
 const canViewSales = computed(() =>
-  session.hasPermission(PermissionNames.ReportFinancial)
-  && session.hasMenuAccess('/admin/reports/sales/sales-report'))
+  session.hasMenuAccess('/admin/reports/sales/sales-report'))
 const canViewInventory = computed(() =>
-  session.hasPermission(PermissionNames.InventoryAdjust)
-  && session.hasMenuAccess('/admin/reports/inventory/insufficient-stock'))
+  session.hasMenuAccess('/admin/reports/inventory/insufficient-stock'))
 
 const refreshing = ref(false)
 const salesSummary = ref<{

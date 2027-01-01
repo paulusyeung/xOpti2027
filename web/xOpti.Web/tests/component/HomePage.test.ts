@@ -13,7 +13,7 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-function piniaFor(permissions: string[]) {
+function piniaFor(permissions: string[], menuAccess: Record<string, boolean> | null = null) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const session = useSessionStore(pinia)
@@ -22,7 +22,7 @@ function piniaFor(permissions: string[]) {
     username: 'dashboard-user',
     displayName: 'Dashboard User',
     permissions,
-    menuAccess: null,
+    menuAccess,
   }
   return pinia
 }
@@ -87,13 +87,19 @@ describe('HomePage', () => {
     wrapper.unmount()
   })
 
-  it('hides financial and inventory widgets and avoids their API calls when permissions are absent', async () => {
+  it('hides dashboard actions and widgets only when menu access explicitly denies them', async () => {
     const fetchMock = vi.fn(async () => json({}))
     vi.stubGlobal('fetch', fetchMock)
 
     const { wrapper } = await mountInApp(HomePage, {
       path: '/',
-      pinia: piniaFor([PermissionNames.SalesOrderCreate]),
+      pinia: piniaFor([PermissionNames.SalesOrderCreate], {
+        '/admin/stock-received': false,
+        '/admin/pos/cash': false,
+        '/admin/catalogue': false,
+        '/admin/reports/sales/sales-report': false,
+        '/admin/reports/inventory/insufficient-stock': false,
+      }),
     })
     await flushPromises()
 

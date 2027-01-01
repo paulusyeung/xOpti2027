@@ -53,20 +53,18 @@ public class SecurityAndErrorsTests(ApiPostgresFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    // ---- task 2.4: permission policies ----
+    // Permission claims are not an API access gate; authentication remains required.
 
     [Fact]
-    public async Task ClerkSession_SalesHoldIsDenied_AndConsumesNoControlNumber()
+    public async Task ClerkSession_SalesHoldIsNotBlockedByPermissionClaims()
     {
         var before = fixture.PrefCounter("RC");
         var client = await SignedInAsync("clerk");
 
         var response = await client.PostAsync("/api/v1/sales/holds", body: null, idempotencyKey: "denied-1");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("https://errors.xopti/authorization", doc.RootElement.GetProperty("type").GetString());
-        Assert.Equal(before, fixture.PrefCounter("RC"));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(before + 1, fixture.PrefCounter("RC"));
     }
 
     [Fact]

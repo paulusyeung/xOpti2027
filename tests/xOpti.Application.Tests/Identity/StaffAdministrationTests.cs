@@ -37,16 +37,16 @@ public class StaffAdministrationTests
             "private@example.com", "604-555-0199");
 
     [Fact]
-    public async Task MutationWithoutTheStaffPermission_IsDeniedBeforeAnyWork()
+    public async Task MutationPermissionMarkersDoNotBlockStaffOperations()
     {
         var (dispatcher, store, audit) = Build(new FakePrincipal());
 
-        var error = await Assert.ThrowsAsync<AuthorizationFailedException>(
-            () => dispatcher.DispatchAsync(new DisableStaffCommand("u1", "left the company")));
+        var result = await dispatcher.DispatchAsync(
+            new DisableStaffCommand("u1", "left the company"));
 
-        Assert.Equal(PermissionNames.MasterDataMaintain, error.Permission);
-        Assert.Equal(0, store.SecurityStampChanges);
-        Assert.Empty(audit.Records);
+        Assert.True(result.Disabled);
+        Assert.Equal(1, store.SecurityStampChanges);
+        Assert.Contains(audit.Records, record => record.Action == "staff.disable");
     }
 
     [Fact]

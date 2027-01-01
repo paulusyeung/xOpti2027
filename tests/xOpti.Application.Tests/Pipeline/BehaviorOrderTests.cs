@@ -24,7 +24,7 @@ public class BehaviorOrderTests
     }
 
     [Fact]
-    public async Task PermissionRunsBeforeIdempotencyAndTransaction()
+    public async Task PermissionMarkersDoNotBlockCommands()
     {
         var principal = new FakePrincipal(); // no permissions
         var store = new FakeIdempotencyStore();
@@ -32,11 +32,11 @@ public class BehaviorOrderTests
         var provider = TestProviders.Build(principal, uow, store, new FakeExecutionLog());
         var dispatcher = provider.GetRequiredService<IRequestDispatcher>();
 
-        await Assert.ThrowsAsync<AuthorizationFailedException>(() =>
-            dispatcher.DispatchAsync(new DualGuardCommand("k1", PermissionNames.ReportFinancial)));
+        var result = await dispatcher.DispatchAsync(new DualGuardCommand("k1", PermissionNames.ReportFinancial));
 
-        Assert.Equal(0, store.AcquireCalls);
-        Assert.Equal(0, uow.Started);
+        Assert.Equal("dual", result);
+        Assert.Equal(1, store.AcquireCalls);
+        Assert.Equal(1, uow.Started);
     }
 
     [Fact]

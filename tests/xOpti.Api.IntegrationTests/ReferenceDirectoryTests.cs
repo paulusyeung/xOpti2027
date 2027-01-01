@@ -274,12 +274,12 @@ public sealed class ReferenceDirectoryTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task ReferenceDirectory_RequiresMasterDataPermission()
+    public async Task ReferenceDirectory_IsAvailableToAuthenticatedStaff()
     {
         using var clerk = await SignInAsync("clerk");
 
         var response = await clerk.GetAsync("/api/v1/admin/reference/Brand");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

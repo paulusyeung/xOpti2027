@@ -106,13 +106,12 @@ public sealed record ListCatalogueQuery(
     string? DepartmentCode = null, string? ClassCode = null, string? CategoryCode = null,
     string? SupplierCode = null, string? BrandCode = null, string? Model = null,
     string? Size = null)
-    : IQuery<PagedResult<CatalogueItemDto>>, IHasPermissions
+    : IQuery<PagedResult<CatalogueItemDto>>
 {
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
     public string? AfterSku => Cursor is null ? null : KeysetCursor.Decode(Cursor);
 }
 
-public sealed class ListCatalogueHandler(ICatalogueStore store)
+public sealed class ListCatalogueHandler(ICatalogueStore store, ICurrentPrincipal principal)
     : IRequestHandler<ListCatalogueQuery, PagedResult<CatalogueItemDto>>
 {
     public async Task<PagedResult<CatalogueItemDto>> Handle(ListCatalogueQuery request, CancellationToken ct)
@@ -122,31 +121,34 @@ public sealed class ListCatalogueHandler(ICatalogueStore store)
             request.SortBy, request.SortDirection, ct,
             request.DepartmentCode, request.ClassCode, request.CategoryCode,
             request.SupplierCode, request.BrandCode, request.Model, request.Size);
-        var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
+        var page = (hasMore ? rows.Take(request.PageSize) : rows)
+            .Select(ApplyCostVisibility)
+            .ToList();
         return new PagedResult<CatalogueItemDto>(page,
             hasMore ? KeysetCursor.Encode(page[^1].Sku) : null, total);
     }
+
+    private CatalogueItemDto ApplyCostVisibility(CatalogueItemDto item) =>
+        principal.HasPermission(PermissionNames.CostView) ? item : item with { AverageCost = 0 };
 }
 
-public sealed record GetSkuQuery(string Sku) : IQuery<CatalogueItemDto>, IHasPermissions
-{
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
-}
+public sealed record GetSkuQuery(string Sku) : IQuery<CatalogueItemDto>;
 
-public sealed class GetSkuHandler(ICatalogueStore store) : IRequestHandler<GetSkuQuery, CatalogueItemDto>
+public sealed class GetSkuHandler(ICatalogueStore store, ICurrentPrincipal principal)
+    : IRequestHandler<GetSkuQuery, CatalogueItemDto>
 {
-    public async Task<CatalogueItemDto> Handle(GetSkuQuery request, CancellationToken ct) =>
-        await store.FindAsync(request.Sku, ct)
+    public async Task<CatalogueItemDto> Handle(GetSkuQuery request, CancellationToken ct)
+    {
+        var item = await store.FindAsync(request.Sku, ct)
         ?? throw new ValidationFailedException(new[]
         {
             new ValidationFieldError("Sku", "not-found", $"SKU '{request.Sku}' was not found."),
         });
+        return principal.HasPermission(PermissionNames.CostView) ? item : item with { AverageCost = 0 };
+    }
 }
 
-public sealed record GetSkuPricesQuery(string Sku) : IQuery<SkuPricesDto>, IHasPermissions
-{
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
-}
+public sealed record GetSkuPricesQuery(string Sku) : IQuery<SkuPricesDto>;
 
 public sealed class GetSkuPricesHandler(ICatalogueStore store) : IRequestHandler<GetSkuPricesQuery, SkuPricesDto>
 {

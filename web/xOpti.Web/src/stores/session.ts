@@ -31,16 +31,15 @@ export const useSessionStore = defineStore('session', () => {
   /** Username of the last authenticated user; kept across expiry for the resume check. */
   const lastUsername = ref<string | null>(null)
 
-  const permissionSet = computed(() => new Set(identity.value?.permissions ?? []))
   const isShellVisible = computed(() => status.value === 'authenticated' || status.value === 'expired')
 
-  function hasPermission(permission: string): boolean {
-    return permissionSet.value.has(permission)
+  function hasPermission(_permission: string): boolean {
+    return status.value === 'authenticated'
   }
 
   function hasMenuAccess(menuKey: string): boolean {
     const values = identity.value?.menuAccess
-    return values === null || values === undefined || values[menuKey] === true
+    return values === null || values === undefined || values[menuKey] !== false
   }
 
   async function loadIdentity(): Promise<SessionIdentity> {

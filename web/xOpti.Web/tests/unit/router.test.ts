@@ -54,10 +54,10 @@ describe('route guards', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 
-  it('sends users without the permission to the forbidden page', async () => {
+  it('does not use the predefined permission list as a route-access gate', async () => {
     const { router } = setup({ status: 'authenticated', permissions: [], analytics: true })
     await router.push('/analytics')
-    expect(router.currentRoute.value.path).toBe('/forbidden')
+    expect(router.currentRoute.value.path).toBe('/analytics')
   })
 
   it('hides a feature-gated route when the feature is disabled', async () => {
@@ -66,8 +66,8 @@ describe('route guards', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 
-  it('allows the route when the permission and feature are both present', async () => {
-    const { router } = setup({ status: 'authenticated', permissions: ['report:financial'], analytics: true })
+  it('allows a feature-enabled route without a permission-matrix grant', async () => {
+    const { router } = setup({ status: 'authenticated', permissions: [], analytics: true })
     await router.push('/analytics')
     expect(router.currentRoute.value.path).toBe('/analytics')
   })
@@ -82,14 +82,23 @@ describe('route guards', () => {
     expect(router.currentRoute.value.path).toBe('/forbidden')
   })
 
-  it('treats a configured policy with no allowed entries as deny-all for menu routes', async () => {
+  it('treats missing keys in a configured policy as allowed', async () => {
     const { router } = setup({
       status: 'authenticated',
       permissions: ['report:financial'],
       menuAccess: {},
     })
     await router.push('/admin/pos/cash')
-    expect(router.currentRoute.value.path).toBe('/forbidden')
+    expect(router.currentRoute.value.path).toBe('/admin/pos/cash')
+  })
+
+  it('allows a group route when its leaves are not explicitly denied', async () => {
+    const { router } = setup({
+      status: 'authenticated',
+      menuAccess: { '/admin/reports/sales/sales-report': false },
+    })
+    await router.push('/admin/reports')
+    expect(router.currentRoute.value.path).toBe('/admin/reports')
   })
 
   it('applies menu policy to the Home route as well', async () => {

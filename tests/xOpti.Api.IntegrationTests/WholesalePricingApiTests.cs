@@ -100,12 +100,12 @@ public sealed class WholesalePricingApiTests(ApiPostgresFixture fixture)
         using var clerk = new TestClient(factory);
         await clerk.FetchCsrfTokenAsync();
         await clerk.SignInAsync("clerk", SeedData.Password);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync("/api/v1/wholesale/price-lists")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync(
                 $"/api/v1/wholesale/customers/{customerId}/price?sku={sku}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.NotEqual(HttpStatusCode.Forbidden,
             (await clerk.PostAsync("/api/v1/wholesale/price-lists", new
             {
                 input = new

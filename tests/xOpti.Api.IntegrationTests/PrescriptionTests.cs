@@ -233,9 +233,9 @@ public sealed class PrescriptionTests(ApiPostgresFixture fixture)
         using var clerk = new TestClient(factory);
         await clerk.FetchCsrfTokenAsync();
         await clerk.SignInAsync("clerk", SeedData.Password);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync($"/api/v1/customers/{customerId}/prescriptions")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync($"/api/v1/customers/attachments/{attachmentId}")).StatusCode);
 
         await using var verify = fixture.NewContext();

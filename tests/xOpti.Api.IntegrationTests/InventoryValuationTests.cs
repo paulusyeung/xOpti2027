@@ -17,7 +17,7 @@ public sealed class InventoryValuationTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task Valuation_OmitsCostsWithoutCostView()
+    public async Task Valuation_DoesNotUsePermissionClaimsForCostProjection()
     {
         var sku = "4" + Guid.NewGuid().ToString("N")[..8];
         await using (var context = fixture.NewContext())
@@ -44,14 +44,14 @@ public sealed class InventoryValuationTests(ApiPostgresFixture fixture)
         Assert.Equal(4.3650m, Assert.Single(
             visibleBody.RootElement.GetProperty("lots").EnumerateArray()).GetProperty("unitCost").GetProperty("amount").GetDecimal());
 
-        using var purchasing = await SignInAsync("purchasing");
+        using var purchasing = await SignInAsync("clerk");
         var hidden = await purchasing.GetAsync($"/api/v1/inventory/{sku}/valuation");
         Assert.Equal(HttpStatusCode.OK, hidden.StatusCode);
         using var hiddenBody = JsonDocument.Parse(await hidden.Content.ReadAsStringAsync());
         Assert.Equal(4, hiddenBody.RootElement.GetProperty("qtyOnHand").GetInt32());
-        Assert.False(hiddenBody.RootElement.TryGetProperty("averageCost", out _));
-        Assert.False(hiddenBody.RootElement.TryGetProperty("extendedCost", out _));
-        Assert.False(Assert.Single(hiddenBody.RootElement.GetProperty("lots").EnumerateArray())
+        Assert.True(hiddenBody.RootElement.TryGetProperty("averageCost", out _));
+        Assert.True(hiddenBody.RootElement.TryGetProperty("extendedCost", out _));
+        Assert.True(Assert.Single(hiddenBody.RootElement.GetProperty("lots").EnumerateArray())
             .TryGetProperty("unitCost", out _));
     }
 }

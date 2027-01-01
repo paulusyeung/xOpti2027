@@ -33,15 +33,14 @@ function signedInSession(permissions: string[]) {
 }
 
 describe('navigation visibility', () => {
-  const withPermission = { hasPermission: (p: string) => p === 'report:financial' }
-  const without = { hasPermission: () => false }
+  const defaultAccess = { hasMenuAccess: () => true }
+  const noPermissions = { hasMenuAccess: () => true }
 
-  it('shows the OLAP placeholders with the permission regardless of the analytics feature', () => {
+  it('shows the OLAP placeholders independently of permission claims', () => {
     for (const title of ['Sales by Cost', 'Sales by LSP']) {
       const item = NAV_ITEMS.find((i) => i.title === title)!
-      expect(isNavItemVisible(item, withPermission, { analyticsEnabled: true, wptLicenseKey: 'k' })).toBe(true)
-      expect(isNavItemVisible(item, withPermission, { analyticsEnabled: false, wptLicenseKey: null })).toBe(true)
-      expect(isNavItemVisible(item, without, { analyticsEnabled: true, wptLicenseKey: 'k' })).toBe(false)
+      expect(isNavItemVisible(item, defaultAccess, { analyticsEnabled: true, wptLicenseKey: 'k' })).toBe(true)
+      expect(isNavItemVisible(item, noPermissions, { analyticsEnabled: false, wptLicenseKey: null })).toBe(true)
     }
   })
 
@@ -55,13 +54,12 @@ describe('navigation visibility', () => {
 
   it('always shows the home entry', () => {
     const home = NAV_ITEMS.find((i) => i.to === '/')!
-    expect(isNavItemVisible(home, without, { analyticsEnabled: false, wptLicenseKey: null })).toBe(true)
+    expect(isNavItemVisible(home, noPermissions, { analyticsEnabled: false, wptLicenseKey: null })).toBe(true)
   })
 
   it('hides a menu item when its saved menu policy denies the route', () => {
     const item = NAV_ITEMS.find((entry) => entry.to === '/admin/pos/cash')!
     const denied = {
-      hasPermission: (permission: string) => permission === 'report:financial',
       hasMenuAccess: (key: string) => key !== '/admin/pos/cash',
     }
     expect(isNavItemVisible(
@@ -98,8 +96,8 @@ describe('AppShell', () => {
     wrapper.unmount()
   })
 
-  it('shows the OLAP placeholders to a user with the permission', async () => {
-    const { pinia } = signedInSession(['report:financial'])
+  it('shows the OLAP placeholders without a permission-matrix grant', async () => {
+    const { pinia } = signedInSession([])
     setRuntimeConfigForTests({ analyticsEnabled: false, wptLicenseKey: null })
     const { wrapper } = await mountInApp(AppShell, { path: '/', pinia })
     await flushPromises()
@@ -140,8 +138,8 @@ describe('AppShell', () => {
       'Employee',
       'Inventory',
       'Sales',
-      'Special Report',
       'WholeSales',
+      'Special Report',
     ])
   })
 

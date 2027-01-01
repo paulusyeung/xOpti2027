@@ -533,10 +533,6 @@ export function createAppRouter(history: RouterHistory = createWebHistory(import
       return { path: '/' }
     }
 
-    if (to.meta.permission && !session.hasPermission(to.meta.permission)) {
-      return { path: '/forbidden' }
-    }
-
     if (!isMenuAccessAllowedForPath(to.path, session.identity?.menuAccess)) {
       return { path: '/forbidden' }
     }

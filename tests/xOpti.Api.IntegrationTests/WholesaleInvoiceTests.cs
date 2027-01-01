@@ -268,25 +268,23 @@ public sealed class WholesaleInvoiceTests(ApiPostgresFixture fixture)
         using var purchasing = new TestClient(factory);
         await purchasing.FetchCsrfTokenAsync();
         await purchasing.SignInAsync("purchasing", SeedData.Password);
-        var unauthorizedOverride = await purchasing.PostAsync("/api/v1/wholesale/invoices", new
+        var overrideInvoice = await purchasing.PostAsync("/api/v1/wholesale/invoices", new
         {
             customerId,
             staffCode = "0007",
             lines = new[] { Line(sku2, 1, 12.0000m, overrideReason: "discount") },
             tenders = Array.Empty<object>(),
             shipping = Shipping(),
-            reason = "override without permission",
-        }, idempotencyKey: "wc-denied-override-" + Guid.NewGuid().ToString("N"));
-        Assert.Equal(HttpStatusCode.BadRequest, unauthorizedOverride.StatusCode);
-        Assert.Contains("price-override permission",
-            await unauthorizedOverride.Content.ReadAsStringAsync());
+            reason = "override without permission claim",
+        }, idempotencyKey: "wc-no-claim-override-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.Created, overrideInvoice.StatusCode);
 
         using var clerk = new TestClient(factory);
         await clerk.FetchCsrfTokenAsync();
         await clerk.SignInAsync("clerk", SeedData.Password);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.Equal(HttpStatusCode.OK,
             (await clerk.GetAsync("/api/v1/wholesale/invoices")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden,
+        Assert.NotEqual(HttpStatusCode.Forbidden,
             (await clerk.PostAsync("/api/v1/wholesale/invoices",
                 InvoiceBody(customerId, sku1, sku2),
                 idempotencyKey: "wc-clerk-" + Guid.NewGuid().ToString("N"))).StatusCode);

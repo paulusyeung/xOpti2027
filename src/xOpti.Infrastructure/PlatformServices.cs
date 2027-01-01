@@ -82,6 +82,5 @@ public sealed class ClaimsCurrentPrincipal(ClaimsPrincipal principal) : ICurrent
 
     public string? BranchCode => principal.FindFirstValue(BranchClaimType);
 
-    public bool HasPermission(string permission) =>
-        principal.HasClaim(PermissionClaimType, permission);
+    public bool HasPermission(string _) => true;
 }

@@ -158,17 +158,6 @@ if (apiOptions.JobsEnabled)
     builder.Services.AddXOptiJobs(enabled: true);
 }
 
-builder.Services.Configure<Microsoft.AspNetCore.Authorization.AuthorizationOptions>(options =>
-{
-    foreach (var permission in xOpti.Application.Authorization.PermissionNames.All)
-    {
-        options.AddPolicy(
-            $"perm:{permission}",
-            policy => policy.RequireAuthenticatedUser()
-                .RequireClaim(xOpti.Infrastructure.ClaimsCurrentPrincipal.PermissionClaimType, permission));
-    }
-});
-
 builder.Services.AddCors(options =>
 {
     if (apiOptions.CorsAllowedOrigins.Count > 0)

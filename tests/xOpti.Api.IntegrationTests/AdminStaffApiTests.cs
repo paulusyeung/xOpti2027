@@ -26,15 +26,15 @@ public sealed class AdminStaffApiTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task AdminEndpoints_RequireMasterDataPermission()
+    public async Task AdminReads_AreAvailableToAuthenticatedStaff_AndWritesDoNotUseRoleClaims()
     {
         using var anonymous = new TestClient(new XOptiApiFactory(fixture));
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/v1/admin/staff")).StatusCode);
 
         using var clerk = await SignInAsync("clerk");
-        Assert.Equal(HttpStatusCode.Forbidden, (await clerk.GetAsync("/api/v1/admin/staff")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await clerk.GetAsync("/api/v1/admin/roles")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await clerk.GetAsync("/api/v1/admin/permissions")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clerk.GetAsync("/api/v1/admin/staff")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clerk.GetAsync("/api/v1/admin/roles")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clerk.GetAsync("/api/v1/admin/permissions")).StatusCode);
 
         var create = await clerk.PostAsync("/api/v1/admin/staff", new
         {
@@ -42,7 +42,7 @@ public sealed class AdminStaffApiTests(ApiPostgresFixture fixture)
             role = "clerk",
             reason = "should be denied",
         });
-        Assert.Equal(HttpStatusCode.Forbidden, create.StatusCode);
+        Assert.NotEqual(HttpStatusCode.Forbidden, create.StatusCode);
     }
 
     [Fact]

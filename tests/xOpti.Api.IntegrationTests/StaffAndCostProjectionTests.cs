@@ -22,7 +22,7 @@ public sealed class StaffAndCostProjectionTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task StaffDirectory_OmitsPii_WithoutStaffPii_AndIncludesItForAdmin()
+    public async Task StaffDirectory_DoesNotUseRoleClaimsToGatePii()
     {
         using var manager = await SignInAsync("manager");
         var managerResponse = await manager.GetAsync("/api/v1/admin/staff?pageSize=50");
@@ -30,39 +30,38 @@ public sealed class StaffAndCostProjectionTests(ApiPostgresFixture fixture)
 
         using var managerBody = JsonDocument.Parse(await managerResponse.Content.ReadAsStringAsync());
         var managerRow = Find(managerBody.RootElement, "manager");
-        Assert.False(managerRow.TryGetProperty("email", out _));
-        Assert.False(managerRow.TryGetProperty("phoneNumber", out _));
+        Assert.Equal("manager@example.test", managerRow.GetProperty("email").GetString());
+        Assert.Equal("604-555-0100", managerRow.GetProperty("phoneNumber").GetString());
         Assert.Equal("01", managerRow.GetProperty("branchCode").GetString());
 
-        using var admin = await SignInAsync("admin");
-        var adminResponse = await admin.GetAsync("/api/v1/admin/staff?pageSize=50");
-        Assert.Equal(HttpStatusCode.OK, adminResponse.StatusCode);
-
-        using var adminBody = JsonDocument.Parse(await adminResponse.Content.ReadAsStringAsync());
-        var adminRow = Find(adminBody.RootElement, "manager");
-        Assert.Equal("manager@example.test", adminRow.GetProperty("email").GetString());
-        Assert.Equal("604-555-0100", adminRow.GetProperty("phoneNumber").GetString());
+        using var clerk = await SignInAsync("clerk");
+        var clerkResponse = await clerk.GetAsync("/api/v1/admin/staff?pageSize=50");
+        Assert.Equal(HttpStatusCode.OK, clerkResponse.StatusCode);
+        using var clerkBody = JsonDocument.Parse(await clerkResponse.Content.ReadAsStringAsync());
+        var clerkRow = Find(clerkBody.RootElement, "manager");
+        Assert.Equal("manager@example.test", clerkRow.GetProperty("email").GetString());
+        Assert.Equal("604-555-0100", clerkRow.GetProperty("phoneNumber").GetString());
     }
 
     [Fact]
-    public async Task StaffDirectory_RequiresMasterDataPermission()
+    public async Task StaffDirectory_IsAvailableToAuthenticatedStaff()
     {
         using var clerk = await SignInAsync("clerk");
 
         var response = await clerk.GetAsync("/api/v1/admin/staff");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
-    public async Task InventoryCost_IsOmittedWithoutCostView_AndPresentWithIt()
+    public async Task InventoryCost_IsAvailableRegardlessOfRolePermissionClaims()
     {
         using var purchasing = await SignInAsync("purchasing");
         var hidden = await purchasing.GetAsync("/api/v1/inventory/30110359");
         Assert.Equal(HttpStatusCode.OK, hidden.StatusCode);
 
         using var hiddenBody = JsonDocument.Parse(await hidden.Content.ReadAsStringAsync());
-        Assert.False(hiddenBody.RootElement.TryGetProperty("averageCost", out _));
+        Assert.True(hiddenBody.RootElement.TryGetProperty("averageCost", out _));
         Assert.Equal("30110359", hiddenBody.RootElement.GetProperty("sku").GetString());
 
         using var manager = await SignInAsync("manager");
@@ -74,13 +73,13 @@ public sealed class StaffAndCostProjectionTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task InventoryEndpoint_RequiresInventoryPermission()
+    public async Task InventoryEndpoint_IsAvailableWithoutRoleClaims()
     {
         using var clerk = await SignInAsync("clerk");
 
         var response = await clerk.GetAsync("/api/v1/inventory/30110359");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

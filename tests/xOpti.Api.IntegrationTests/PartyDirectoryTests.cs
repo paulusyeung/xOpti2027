@@ -16,6 +16,14 @@ public sealed class PartyDirectoryTests(ApiPostgresFixture fixture)
         return client;
     }
 
+    private async Task<TestClient> ClerkAsync()
+    {
+        var client = new TestClient(new XOptiApiFactory(fixture));
+        await client.FetchCsrfTokenAsync();
+        Assert.Equal(HttpStatusCode.OK, (await client.SignInAsync("clerk", SeedData.Password)).Status);
+        return client;
+    }
+
     private static async Task<JsonElement> BodyAsync(HttpResponseMessage response)
     {
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -74,6 +82,22 @@ public sealed class PartyDirectoryTests(ApiPostgresFixture fixture)
         using var listBody = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
         Assert.Equal(code, Assert.Single(listBody.RootElement.GetProperty("items").EnumerateArray())
             .GetProperty("supplierCode").GetString());
+    }
+
+    [Fact]
+    public async Task SupplierInfo_ReadEndpointsAreAvailableToAuthenticatedStaff()
+    {
+        using var clerk = await ClerkAsync();
+
+        var listResponse = await clerk.GetAsync("/api/v1/admin/suppliers?pageSize=1");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var list = await BodyAsync(listResponse);
+        var supplier = Assert.Single(list.GetProperty("items").EnumerateArray());
+
+        var code = supplier.GetProperty("supplierCode").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(code));
+        Assert.Equal(HttpStatusCode.OK,
+            (await clerk.GetAsync($"/api/v1/admin/suppliers/{code}")).StatusCode);
     }
 
     [Fact]

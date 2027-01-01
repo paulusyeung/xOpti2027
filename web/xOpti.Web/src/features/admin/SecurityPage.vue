@@ -281,7 +281,7 @@ function applyStoredValues(nodes: MenuAccessNode[], values: Record<string, boole
     for (const node of items) {
       if (node.children?.length) {
         walk(node.children)
-      } else if (values[node.id] === true) {
+      } else if (values[node.id] !== false) {
         selected.add(node.id)
       }
     }

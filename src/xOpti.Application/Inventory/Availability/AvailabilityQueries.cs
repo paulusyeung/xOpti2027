@@ -40,10 +40,7 @@ public interface IAvailabilityStore
 }
 
 public sealed record GetSkuAvailabilityQuery(string Sku)
-    : IQuery<SkuAvailabilityDto>, IHasPermissions
-{
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
-}
+    : IQuery<SkuAvailabilityDto>;
 
 public sealed class GetSkuAvailabilityQueryValidator : AbstractValidator<GetSkuAvailabilityQuery>
 {
@@ -62,10 +59,8 @@ public sealed class GetSkuAvailabilityHandler(IAvailabilityStore store)
 }
 
 public sealed record ListSkuMovementsQuery(string Sku, string? Cursor, int PageSize)
-    : IQuery<PagedResult<MovementDto>>, IHasPermissions
+    : IQuery<PagedResult<MovementDto>>
 {
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.InventoryAdjust };
-
     public string? BeforeCursor => Cursor is null ? null : KeysetCursor.Decode(Cursor);
 }
 
@@ -78,14 +73,22 @@ public sealed class ListSkuMovementsQueryValidator : AbstractValidator<ListSkuMo
     }
 }
 
-public sealed class ListSkuMovementsHandler(IAvailabilityStore store)
+public sealed class ListSkuMovementsHandler(IAvailabilityStore store, ICurrentPrincipal principal)
     : IRequestHandler<ListSkuMovementsQuery, PagedResult<MovementDto>>
 {
     public async Task<PagedResult<MovementDto>> Handle(ListSkuMovementsQuery request, CancellationToken ct)
     {
         var rows = await store.PageMovementsAsync(request.Sku, request.BeforeCursor, request.PageSize + 1, ct);
         var hasMore = rows.Count > request.PageSize;
-        var page = hasMore ? rows.Take(request.PageSize).ToList() : rows.ToList();
+        var page = (hasMore ? rows.Take(request.PageSize) : rows).ToList();
+        if (!principal.HasPermission(PermissionNames.CostView))
+        {
+            page = page.Select(movement => movement with
+            {
+                UnitAmount = Money.Zero,
+                Amount = Money.Zero,
+            }).ToList();
+        }
 
         string? next = null;
         if (hasMore)

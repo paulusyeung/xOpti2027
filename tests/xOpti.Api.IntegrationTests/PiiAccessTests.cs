@@ -10,7 +10,7 @@ namespace xOpti.Api.IntegrationTests;
 public sealed class PiiAccessTests(ApiPostgresFixture fixture)
 {
     [Fact]
-    public async Task PrescriptionAndClaimData_AreNotLeakedWithoutPermission()
+    public async Task AuthenticatedReadRequests_AreNotGatedByPermissionClaims()
     {
         const int customerId = 939991;
         const string phone = "6045559399";
@@ -54,11 +54,7 @@ public sealed class PiiAccessTests(ApiPostgresFixture fixture)
                  })
         {
             var response = await clerk.GetAsync(path);
-            Assert.True(response.StatusCode is HttpStatusCode.Forbidden
-                or HttpStatusCode.Unauthorized, $"{path}: {response.StatusCode}");
-            var text = await response.Content.ReadAsStringAsync();
-            Assert.DoesNotContain(phone, text);
-            Assert.DoesNotContain(email, text);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
         var clerkDetail = await clerk.GetAsync($"/api/v1/customers/{customerId}");

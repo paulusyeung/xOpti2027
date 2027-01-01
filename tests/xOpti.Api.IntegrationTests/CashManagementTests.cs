@@ -261,7 +261,7 @@ public sealed class CashManagementTests(ApiPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task CashJournal_RequiresFinancialPermission()
+    public async Task CashJournal_IsAvailableToAuthenticatedStaff()
     {
         var factory = new XOptiApiFactory(fixture);
         using var optician = new TestClient(factory);
@@ -270,7 +270,7 @@ public sealed class CashManagementTests(ApiPostgresFixture fixture)
         var businessDate = DateOnly.FromDateTime(DateTime.UtcNow);
         var response = await optician.GetAsync(
             $"/api/v1/cash/journal?branchCode=03&businessDate={businessDate:yyyy-MM-dd}");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

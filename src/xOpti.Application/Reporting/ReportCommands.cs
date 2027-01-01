@@ -42,10 +42,7 @@ public sealed record GetReportMetadataQuery(string ReportId)
 
 public sealed record PreviewReportQuery(
     string ReportId, IReadOnlyDictionary<string, string?> Parameters)
-    : IQuery<ReportPreviewDto>, IHasPermissions
-{
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.ReportFinancial };
-}
+    : IQuery<ReportPreviewDto>;
 
 public sealed record GenerateReportCommand(
     string ReportId, IReadOnlyDictionary<string, string?> Parameters, bool Duplicate,
@@ -141,7 +138,6 @@ public sealed class PreviewReportHandler(
         PreviewReportQuery request, CancellationToken ct)
     {
         var entry = catalogue.Get(request.ReportId);
-        ReportAuthorization.EnsureAllowed(entry, principal);
         var values = ReportParameterValues.Bind(entry, request.Parameters);
         var definition = ReportReadModels.Get(entry.ReadModel);
         var page = await data.QueryAsync(definition, entry.RowCap, values, ct);

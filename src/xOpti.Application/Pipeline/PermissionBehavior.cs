@@ -1,14 +1,12 @@
-using xOpti.Application.Authorization;
 using xOpti.Application.Common;
-using xOpti.Application.Ports;
 
 namespace xOpti.Application.Pipeline;
 
 /// <summary>
-/// Outermost behavior: denies requests whose declared permissions the current
-/// principal lacks, before validation or any other work runs.
+/// Legacy permission markers remain part of request contracts for compatibility,
+/// but user-facing access is controlled by authentication and Security > RBAC.
 /// </summary>
-public sealed class PermissionBehavior<TRequest, TResponse>(ICurrentPrincipal principal)
+public sealed class PermissionBehavior<TRequest, TResponse>
     : IBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
 {
@@ -17,17 +15,6 @@ public sealed class PermissionBehavior<TRequest, TResponse>(ICurrentPrincipal pr
         CancellationToken cancellationToken,
         RequestHandlerDelegate<TResponse> next)
     {
-        if (request is IHasPermissions guarded)
-        {
-            foreach (var permission in guarded.RequiredPermissions)
-            {
-                if (!principal.HasPermission(permission))
-                {
-                    throw new AuthorizationFailedException(permission, typeof(TRequest).Name);
-                }
-            }
-        }
-
         return next();
     }
 }

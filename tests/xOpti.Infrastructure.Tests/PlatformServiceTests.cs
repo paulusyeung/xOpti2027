@@ -332,7 +332,7 @@ public class AuditInterceptorTests(PostgresFixture fixture)
 public class PrincipalAdapterTests
 {
     [Fact]
-    public void ExtractsPermissionsBranchAndUserId()
+    public void ExtractsBranchAndUserId_AndDoesNotEnforcePermissionClaims()
     {
         var identity = new ClaimsIdentity(new[]
         {
@@ -348,7 +348,7 @@ public class PrincipalAdapterTests
         Assert.Equal("02", principal.BranchCode);
         Assert.True(principal.HasPermission(PermissionNames.CostView));
         Assert.True(principal.HasPermission("sales:invoice-post"));
-        Assert.False(principal.HasPermission(PermissionNames.InventoryAdjust));
+        Assert.True(principal.HasPermission(PermissionNames.InventoryAdjust));
     }
 
     [Fact]

@@ -110,9 +110,8 @@ public interface IPartyDirectory
 public sealed record ListSuppliersQuery(
     string? Search, string? Cursor, int PageSize,
     int? Page = null, string? SortBy = null, string? SortDirection = null)
-    : IQuery<PagedResult<SupplierDto>>, IHasPermissions
+    : IQuery<PagedResult<SupplierDto>>
 {
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
     public string? AfterKey => Cursor is null ? null : KeysetCursor.Decode(Cursor);
 }
 
@@ -182,10 +181,7 @@ public sealed record CreateSupplierCommand(
 }
 
 public sealed record GetSupplierQuery(string SupplierCode)
-    : IQuery<SupplierDto>, IHasPermissions
-{
-    public IReadOnlyList<string> RequiredPermissions => new[] { PermissionNames.MasterDataMaintain };
-}
+    : IQuery<SupplierDto>;
 
 public sealed record UpdateSupplierCommand(SupplierDto Input, string Reason)
     : ICommand<SupplierDto>, IHasPermissions
