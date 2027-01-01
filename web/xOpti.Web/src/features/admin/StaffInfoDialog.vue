@@ -547,7 +547,8 @@ async function submitAccount(): Promise<void> {
                   <v-select v-model="form.jobNature" :items="jobNatureOptions"
                     item-title="name" item-value="code" label="Job Nature" clearable
                     data-testid="staff-job-nature" />
-                  <v-text-field v-model.number="form.securityLevel" type="number" label="Security Level" />
+                  <v-text-field v-model.number="form.securityLevel" type="number" label="Security Level"
+                    class="staff-no-number-spin" data-testid="staff-security-level" />
                   <v-text-field v-model="form.password" label="Password" />
                   <v-menu v-model="dateHiredMenu" :close-on-content-click="false">
                     <template #activator="{ props: activatorProps }">
@@ -570,7 +571,8 @@ async function submitAccount(): Promise<void> {
                 </v-col>
                 <v-col cols="12" md="4">
                   <div class="text-subtitle-2 mb-1">Salary</div>
-                  <v-text-field v-model.number="form.salaryBasic" type="number" label="Basic" />
+                  <v-text-field v-model.number="form.salaryBasic" type="number" label="Basic"
+                    class="staff-no-number-spin" data-testid="staff-salary-basic" />
                   <v-select v-model="form.salaryPer" :items="salaryPerOptions"
                     item-title="name" item-value="code" label="Per" clearable
                     data-testid="staff-salary-per" />
@@ -580,9 +582,12 @@ async function submitAccount(): Promise<void> {
                 </v-col>
                 <v-col cols="12" md="4">
                   <div class="text-subtitle-2 mb-1">Commission Rates</div>
-                  <v-text-field v-model.number="form.commissionRate" type="number" label="Basic" />
-                  <v-text-field v-model.number="form.commissionBonus" type="number" label="Bonus" />
-                  <v-text-field v-model.number="form.commissionGeneral" type="number" label="General" />
+                  <v-text-field v-model.number="form.commissionRate" type="number" label="Basic"
+                    class="staff-no-number-spin" data-testid="staff-commission-rate" />
+                  <v-text-field v-model.number="form.commissionBonus" type="number" label="Bonus"
+                    class="staff-no-number-spin" data-testid="staff-commission-bonus" />
+                  <v-text-field v-model.number="form.commissionGeneral" type="number" label="General"
+                    class="staff-no-number-spin" data-testid="staff-commission-general" />
                 </v-col>
               </v-row>
             </v-window-item>
@@ -693,6 +698,17 @@ async function submitAccount(): Promise<void> {
 </template>
 
 <style scoped>
+.staff-no-number-spin :deep(input[type="number"]) {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.staff-no-number-spin :deep(input[type="number"]::-webkit-inner-spin-button),
+.staff-no-number-spin :deep(input[type="number"]::-webkit-outer-spin-button) {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .dialog-drag-handle {
   cursor: move;
   user-select: none;

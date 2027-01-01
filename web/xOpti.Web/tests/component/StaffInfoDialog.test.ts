@@ -91,6 +91,17 @@ describe('StaffInfoDialog', () => {
 
     const dialog = new DOMWrapper(document.body.querySelector('[data-testid="staff-dialog-view"]')!)
     expect(dialog.find('.staff-coding-window').classes()).toContain('staff-coding-window')
+    for (const testId of [
+      'staff-security-level',
+      'staff-salary-basic',
+      'staff-commission-rate',
+      'staff-commission-bonus',
+      'staff-commission-general',
+    ]) {
+      const field = dialog.get(`[data-testid="${testId}"]`)
+      expect(field.classes()).toContain('staff-no-number-spin')
+      expect((field.get('input').element as HTMLInputElement).type).toBe('number')
+    }
     expect(dialog.get('[data-testid="staff-job-title"]').text()).toContain('GENERAL MANAG')
     expect(dialog.get('[data-testid="staff-job-nature"]').text()).toContain('Full Time')
     expect(dialog.get('[data-testid="staff-salary-per"]').text()).toContain('Annual')
