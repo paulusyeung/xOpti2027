@@ -124,8 +124,8 @@ function stubApi(handler: (call: Call) => Response | undefined = () => undefined
       })
     }
     if (url.includes('/api/v1/sales/payment-methods')) {
-      return json([{ code: 'CA', nameShort: 'CA', nameLong: 'Cash', exchangeRate: 1 },
-        { code: 'VI', nameShort: 'VI', nameLong: 'Visa', exchangeRate: 1 }])
+      return json([{ code: 'VI', nameShort: 'VI', nameLong: 'Visa', exchangeRate: 1 },
+        { code: 'CA', nameShort: 'CA', nameLong: 'Cash', exchangeRate: 1 }])
     }
     if (url.includes('/api/v1/admin/skus/')) return json(catalogueSku)
     if (url.includes('/api/v1/admin/skus')) return json({ items: [catalogueSku], nextCursor: null })
@@ -1349,6 +1349,28 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     wrapper.unmount()
   })
 
+  it('discards unsaved edits and continues menu navigation', async () => {
+    stubApi()
+    const { wrapper, router } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="particular"] textarea').setValue('Unsaved particular')
+    await flushPromises()
+
+    const destination = '/sign-in?discard-test=1'
+    await router.push(destination)
+    await flushPromises()
+    expect(dialogOpen('order-unsaved-dialog')).toBe(true)
+    expect(router.currentRoute.value.fullPath).not.toBe(destination)
+
+    ;(dialogElement('order-unsaved-discard') as HTMLElement).click()
+    await flushPromises()
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(destination))
+    expect(dialogOpen('order-unsaved-dialog')).toBe(false)
+    wrapper.unmount()
+  })
+
   it('searches SKUs inline in the detail grid autocomplete', async () => {
     stubApi()
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
@@ -1531,7 +1553,13 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     expect(wrapper.get('[data-testid="tender-line-0-card"] input').attributes('type')).toBe('password')
     expect(wrapper.find('[data-testid="tender-line-0-exchange"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="tender-line-0-type"] input').setValue('Visa')
+    const typeSelect = wrapper.findComponent('[data-testid="tender-line-0-type"]') as unknown as {
+      vm: { $emit: (event: string, value?: unknown) => void }
+      props: (key: string) => unknown
+    }
+    expect(typeSelect.props('items')).toEqual(['Cash', 'Visa'])
+    expect(typeSelect.props('modelValue')).toBe('Cash')
+    typeSelect.vm.$emit('update:modelValue', 'Visa')
     await flushPromises()
     expect(wrapper.find('[data-testid="tender-line-0-exchange"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="tender-line-0-tender"]').classes())

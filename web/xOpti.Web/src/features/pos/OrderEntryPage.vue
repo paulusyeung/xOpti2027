@@ -155,6 +155,9 @@ const service = reactive({ mail: false, msd: false, redo: false, warranty: false
 const lines = ref<OrderLine[]>([])
 const tenders = ref<TenderLine[]>([])
 const paymentMethods = ref<PaymentMethodOption[]>([])
+const sortedPaymentMethods = computed(() => [...paymentMethods.value].sort((left, right) =>
+  left.nameLong.localeCompare(right.nameLong, undefined, { sensitivity: 'base' })
+    || left.code.localeCompare(right.code, undefined, { sensitivity: 'base' })))
 const originalDeposit = ref(0)
 
 const frameDetails = ref<FrameDetails | null>(null)
@@ -396,7 +399,12 @@ function discardChanges(): void {
     action()
     return
   }
-  if (leaveTo) void router.push(leaveTo)
+  if (leaveTo) {
+    approvedLeaveTo = leaveTo
+    void router.push(leaveTo).finally(() => {
+      if (approvedLeaveTo === leaveTo) approvedLeaveTo = null
+    })
+  }
 }
 
 function cancelDiscard(): void {
@@ -406,6 +414,7 @@ function cancelDiscard(): void {
 }
 
 let removeRouteGuard: (() => void) | null = null
+let approvedLeaveTo: string | null = null
 
 function toggleLineSelection(index: number): void {
   selectedLineIndexes.value = selectedLineIndexes.value.includes(index)
@@ -535,7 +544,7 @@ function newLine(sku = ''): OrderLine {
 
 function newTender(): TenderLine {
   return {
-    type: paymentMethods.value[0]?.nameLong ?? 'Cash',
+    type: sortedPaymentMethods.value[0]?.nameLong ?? 'Cash',
     cardNumber: '', tender: 0, exchange: 1, localCurrency: 0, approvalNumber: '',
   }
 }
@@ -1454,6 +1463,10 @@ async function handleStoreContactPrescription(details: ContactDetails): Promise<
 
 onMounted(async () => {
   removeRouteGuard = router.beforeEach((to) => {
+    if (approvedLeaveTo === to.fullPath) {
+      approvedLeaveTo = null
+      return true
+    }
     if (!isDirty.value || to.fullPath === router.currentRoute.value.fullPath) return true
     pendingLeaveTo.value = to.fullPath
     pendingAction.value = null
@@ -1809,9 +1822,10 @@ onMounted(async () => {
                     :data-testid="`tender-line-${index}`">
                     <td>{{ index + 1 }}</td>
                     <td>
-                      <v-combobox v-model="row.type" :items="paymentMethods.map((m) => m.nameLong)"
-                        density="compact" hide-details variant="plain" :readonly="!canEditTender"
-                        :data-testid="`tender-line-${index}-type`" @change="selectTenderType(index)" />
+                      <v-select v-model="row.type" :items="sortedPaymentMethods.map((method) => method.nameLong)"
+                        density="compact" hide-details :disabled="!canEditTender" aria-label="Tender Type"
+                        :data-testid="`tender-line-${index}-type`"
+                        @update:model-value="selectTenderType(index)" />
                     </td>
                     <td>
                       <v-text-field v-model="row.cardNumber" type="password" autocomplete="off"
