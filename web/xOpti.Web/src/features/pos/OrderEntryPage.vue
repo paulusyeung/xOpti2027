@@ -181,6 +181,8 @@ const selectedLineIndexes = ref<number[]>([])
 const skuOptions = ref<CatalogueSku[]>([])
 const skuLoading = ref(false)
 const skuLookupError = ref<string | null>(null)
+const resolvedSkuByLine = new WeakMap<OrderLine, string>()
+const skuSuggestionNavigation = new WeakSet<OrderLine>()
 let skuSearchTimer: number | undefined
 
 const taxDescriptions: Record<string, string> = {
@@ -307,6 +309,14 @@ const validation = computed(() => ({
     ? `Collect ${totals.value.balance.toFixed(2)} more before printing.` : null,
 }))
 
+function skuErrors(index: number): string[] {
+  const errors: string[] = []
+  const requiredError = validation.value.lines[index]?.sku
+  if (requiredError) errors.push(requiredError)
+  if (skuLookupError.value) errors.push(skuLookupError.value)
+  return errors
+}
+
 const canSave = computed(() =>
   validation.value.orderNumber === null
   && (mode.value !== 'add' || orderNumberError.value === null)
@@ -420,8 +430,8 @@ function onSkuSearch(index: number, term: string): void {
   skuLookupError.value = null
   window.clearTimeout(skuSearchTimer)
   const needle = term.trim()
+  skuOptions.value = []
   if (!needle) {
-    skuOptions.value = []
     return
   }
   skuSearchTimer = window.setTimeout(async () => {
@@ -446,7 +456,9 @@ function selectSkuCell(index: number, value: string | null): void {
   const line = lines.value[index]
   if (!line) return
   line.sku = value ?? ''
-  const match = skuOptions.value.find((item) => item.sku === value)
+  skuSuggestionNavigation.delete(line)
+  const match = skuOptions.value.find((item) =>
+    item.sku.toUpperCase() === (value ?? '').toUpperCase())
   if (match) {
     applySku(match, index)
     skuLookupError.value = null
@@ -456,6 +468,26 @@ function selectSkuCell(index: number, value: string | null): void {
 }
 
 function onGridKeydown(event: KeyboardEvent, row: number, column: EditableColumn): void {
+  const line = lines.value[row]
+  if (column === 'sku' && line) {
+    if (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) {
+      if (event.key === 'Enter' && skuSuggestionNavigation.has(line)) {
+        skuSuggestionNavigation.delete(line)
+        return
+      }
+      const inputSku = (event.target as HTMLInputElement | null)?.value.trim() || line.sku.trim()
+      if (!inputSku) return
+      event.preventDefault()
+      window.clearTimeout(skuSearchTimer)
+      void commitExactSku(row, inputSku)
+      return
+    }
+    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && skuOptions.value.length > 0) {
+      skuSuggestionNavigation.add(line)
+      return
+    }
+  }
+
   const colIndex = editableColumns.indexOf(column)
   let nextRow = row
   let nextCol = colIndex
@@ -474,6 +506,18 @@ function onGridKeydown(event: KeyboardEvent, row: number, column: EditableColumn
   const input = document.querySelector<HTMLInputElement>(`[data-testid="${testId}"] input`)
     ?? document.querySelector<HTMLInputElement>(`[data-testid="${testId}"]`)
   input?.focus()
+}
+
+async function commitExactSku(index: number, inputSku: string): Promise<void> {
+  if (!await fillLineFromSku(index, inputSku)) {
+    if (inputSku.trim()) {
+      onSkuSearch(index, inputSku)
+      skuLookupError.value = `No exact SKU match for ${inputSku.trim()}. Choose a suggestion or check the code.`
+    }
+    return
+  }
+  await nextTick()
+  document.querySelector<HTMLInputElement>(`[data-testid="pos-line-${index}-qty"] input`)?.focus()
 }
 
 onBeforeUnmount(() => {
@@ -555,6 +599,9 @@ function applySku(sku: CatalogueSku, index?: number): void {
   line.unitPrice = Number(sku.retailPrice ?? 0)
   line.markdown = Number(sku.retailMarkdownAmount ?? 0)
   line.amount = lineAmount(line.qty, line.unitPrice, line.markdown)
+  resolvedSkuByLine.set(line, line.sku)
+  skuSuggestionNavigation.delete(line)
+  skuLookupError.value = null
   if (index === undefined) lines.value.push(line)
 }
 
@@ -585,19 +632,21 @@ async function enrichLineFromSku(index: number): Promise<void> {
   }
 }
 
-async function fillLineFromSku(index: number): Promise<void> {
+async function fillLineFromSku(index: number, inputSku?: string): Promise<boolean> {
   const line = lines.value[index]
-  const sku = line?.sku.trim()
-  if (!sku) return
+  const sku = inputSku?.trim() || line?.sku.trim()
+  if (!line || !sku) return false
+  if (resolvedSkuByLine.get(line)?.toUpperCase() === sku.toUpperCase()) return true
+  skuLookupError.value = null
   try {
     const page = await unwrap(await api.client.GET('/api/v1/admin/skus', {
       params: { query: { search: sku, pageSize: 10 } },
     }))
     const rows = Array.isArray(page) ? page : (page as { items?: CatalogueSku[] }).items ?? []
-    const exact = rows.find((row) => row.sku.toUpperCase() === sku.toUpperCase()) ?? rows[0]
+    const exact = rows.find((row) => row.sku.toUpperCase() === sku.toUpperCase())
     if (exact) {
       applySku(exact, index)
-      return
+      return true
     }
   } catch {
     // Fall back to the lean POS item lookup when catalogue access is not granted.
@@ -607,11 +656,16 @@ async function fillLineFromSku(index: number): Promise<void> {
       params: { query: { search: sku, limit: 20 } },
     })) as Array<{ sku: string; name: string | null; retailPrice: number | null; taxCode: string | null; qtyOnHand: number }>
     const exact = items.find((row) => row.sku.toUpperCase() === sku.toUpperCase())
-    if (exact) applySku({ ...exact, taxCode: exact.taxCode }, index)
-    else skuLookupError.value = `SKU ${sku} was not found.`
+    if (exact) {
+      applySku({ ...exact, taxCode: exact.taxCode }, index)
+      return true
+    }
   } catch (caught) {
     handleError(caught)
+    return false
   }
+  skuLookupError.value = `No exact SKU match for ${sku}. Choose a suggestion or check the code.`
+  return false
 }
 
 function resetForm(): void {
@@ -1622,10 +1676,10 @@ onMounted(async () => {
                 <td>
                   <v-autocomplete v-model="line.sku" :items="skuItemsFor(line)" item-value="sku"
                     :item-title="skuTitle" density="compact" variant="plain"
-                    :hide-details="!validation.lines[index]?.sku && !skuLookupError"
+                    :hide-details="skuErrors(index).length === 0"
                     :loading="skuLoading" :readonly="!canEditDetails"
                     placeholder="Scan or enter SKU" persistent-placeholder
-                    :error-messages="validation.lines[index]?.sku || (skuLookupError ? [skuLookupError] : [])"
+                    :error-messages="skuErrors(index)"
                     :data-testid="`order-line-${index}-sku`"
                     @update:search="onSkuSearch(index, $event)"
                     @update:model-value="selectSkuCell(index, $event)"

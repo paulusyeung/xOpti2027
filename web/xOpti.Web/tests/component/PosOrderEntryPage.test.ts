@@ -1383,6 +1383,55 @@ describe('OrderEntryPage (legacy Sale Order Entry)', () => {
     wrapper.unmount()
   })
 
+  it('commits exact scanned SKUs on Enter and Tab and focuses Quantity', async () => {
+    const { calls } = stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="order-add-line"]').trigger('click')
+
+    const skuInput = wrapper.get('[data-testid="order-line-0-sku"] input')
+    await skuInput.setValue('99000001')
+    await skuInput.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-line-0"]').text()).toContain('Acme Optical')
+    expect(document.activeElement).toBe(
+      wrapper.get('[data-testid="pos-line-0-qty"] input').element,
+    )
+
+    await wrapper.get('[data-testid="order-add-line"]').trigger('click')
+    const secondSkuInput = wrapper.get('[data-testid="order-line-1-sku"] input')
+    await secondSkuInput.setValue('99000001')
+    await secondSkuInput.trigger('keydown', { key: 'Tab' })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-line-1"]').text()).toContain('Acme Optical')
+    expect(document.activeElement).toBe(
+      wrapper.get('[data-testid="pos-line-1-qty"] input').element,
+    )
+    expect(calls.filter((call) => call.method === 'GET'
+      && call.url.includes('/api/v1/admin/skus?search=99000001'))).toHaveLength(2)
+    wrapper.unmount()
+  })
+
+  it('does not auto-select the first partial SKU match on Enter', async () => {
+    const { calls } = stubApi()
+    const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
+    await flushPromises()
+    await wrapper.get('[data-testid="order-add"]').trigger('click')
+    await wrapper.get('[data-testid="order-add-line"]').trigger('click')
+
+    const skuInput = wrapper.get('[data-testid="order-line-0-sku"] input')
+    await skuInput.setValue('9900')
+    await skuInput.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+
+    expect(calls.some((call) => call.method === 'GET'
+      && call.url.includes('/api/v1/admin/skus?search=9900'))).toBe(true)
+    const line = wrapper.get('[data-testid="order-line-0"]')
+    expect(line.text()).not.toContain('Acme Optical')
+    wrapper.unmount()
+  })
+
   it('browses recent orders in the Order Number Lookup dialog', async () => {
     const { calls } = stubApi()
     const { wrapper } = await mountInApp(OrderEntryPage, { path: '/' })
